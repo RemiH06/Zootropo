@@ -100,6 +100,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 - Lectura de PNG (con transparencia) y JPG, con decodificadores en Rust puro que dan los mismos pixeles en nativo y en WASM.
 - Vectorización en modo regiones: cuantización a N colores con k-means sin azar, componentes conexas, absorción de manchas chicas y borde exacto de cada región con sus huecos. Una silueta de 1024 px vuelve con IoU de 0.997, y una imagen de 2048 px con 8 colores se vectoriza en 0.4 s.
 - Vectorización en modo línea: umbral, limpieza de manchas y huecos, esqueleto de Guo-Hall, poda de espolones y unión de las ramas que siguen la misma dirección en cada cruce.
+- Si se omite el color de fondo (el papel), el proyecto lo usa como color del lienzo.
 - Orden de dibujo: cada trazo empieza cerca de donde terminó el anterior. En orden secuencial se dibujan uno tras otro, con epiciclos solo en el que está en curso.
 - Relleno animable de las figuras cerradas y colores tomados de la fuente.
 - Muestreo por longitud de arco; los trazos abiertos se recorren de ida y vuelta para cerrarlos sin salto.
@@ -109,6 +110,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
+- Banco de vectorización para cualquier carpeta de imágenes: lámina original | regiones | línea y tabla de tiempos y error (`cargo run --release -p zootropo-core --example banco -- <carpeta> <salida>`). Con fotos de miles de regiones, vectorizar tarda menos de 0.2 s y el render de 10 s a 1080p menos de un minuto.
 
 ## Funciones futuras
 

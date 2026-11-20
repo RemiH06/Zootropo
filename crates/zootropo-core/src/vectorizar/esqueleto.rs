@@ -24,16 +24,27 @@ const RECTITUD_MINIMA: f64 = 0.5;
 /// del borde que se pueden quitar sin romper la conexión ni acortar un extremo, y luego
 /// se quitan. A diferencia de Zhang-Suen, no borra por completo las líneas diagonales
 /// de 2 px de grosor.
+///
+/// Solo se revisa la frontera (tinta con algún vecino de papel): un pixel rodeado de
+/// tinta nunca se borra. Al borrar uno, sus vecinos entran a la frontera. Así una
+/// mancha grande no se recorre entera en cada pasada.
 pub fn adelgazar(tinta: &mut [bool], ancho: usize, alto: usize) {
     let tablas = [tabla(0), tabla(1)];
-    let mut candidatos: Vec<usize> = (0..tinta.len()).filter(|&i| tinta[i]).collect();
+    let mut en_frontera = vec![false; tinta.len()];
+    let mut frontera: Vec<usize> = Vec::new();
+    for i in 0..tinta.len() {
+        if tinta[i] && codigo(tinta, ancho, alto, i) != u8::MAX {
+            en_frontera[i] = true;
+            frontera.push(i);
+        }
+    }
     let mut marcados = Vec::new();
     loop {
         let mut cambio = false;
         for tabla in &tablas {
             marcados.clear();
             marcados.extend(
-                candidatos
+                frontera
                     .iter()
                     .copied()
                     .filter(|&i| tabla[codigo(tinta, ancho, alto, i) as usize]),
@@ -42,7 +53,22 @@ pub fn adelgazar(tinta: &mut [bool], ancho: usize, alto: usize) {
                 tinta[i] = false;
             }
             cambio |= !marcados.is_empty();
-            candidatos.retain(|&i| tinta[i]);
+            frontera.retain(|&i| tinta[i]);
+            for &i in &marcados {
+                en_frontera[i] = false;
+                let (x, y) = ((i % ancho) as isize, (i / ancho) as isize);
+                for (dx, dy) in [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)] {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if nx < 0 || ny < 0 || nx >= ancho as isize || ny >= alto as isize {
+                        continue;
+                    }
+                    let j = ny as usize * ancho + nx as usize;
+                    if tinta[j] && !en_frontera[j] {
+                        en_frontera[j] = true;
+                        frontera.push(j);
+                    }
+                }
+            }
         }
         if !cambio {
             break;
@@ -133,10 +159,57 @@ struct Arista {
     nodos: [Option<u32>; 2],
 }
 
-/// Trazos del esqueleto. `poda` es el largo en px por debajo del cual se quitan
-/// espolones, segmentos sueltos y lazos; `alcance`, cuántos pixeles se miran desde un
-/// cruce para estimar la dirección de cada rama.
-pub fn trazos(esq: &[bool], ancho: usize, alto: usize, poda: f64, alcance: usize, tolerancia: f64) -> Vec<Contorno> {
+/// Radio de la tinta en cada pixel: distancia al papel más cercano, en pixeles
+/// (chamfer 3-4: pasos de 3 por lado y 4 por diagonal, en enteros, luego entre 3).
+/// Fuera de la imagen cuenta como papel. En el papel vale 0.
+pub fn radios(tinta: &[bool], ancho: usize, alto: usize) -> Vec<f64> {
+    const LEJOS: u32 = u32::MAX / 2;
+    let mut d: Vec<u32> = tinta.iter().map(|&t| if t { LEJOS } else { 0 }).collect();
+    let en = |d: &[u32], x: isize, y: isize| -> u32 {
+        if x < 0 || y < 0 || x >= ancho as isize || y >= alto as isize {
+            0
+        } else {
+            d[y as usize * ancho + x as usize]
+        }
+    };
+    for y in 0..alto as isize {
+        for x in 0..ancho as isize {
+            let i = y as usize * ancho + x as usize;
+            if d[i] > 0 {
+                let m = (en(&d, x - 1, y) + 3)
+                    .min(en(&d, x, y - 1) + 3)
+                    .min(en(&d, x - 1, y - 1) + 4)
+                    .min(en(&d, x + 1, y - 1) + 4);
+                d[i] = d[i].min(m);
+            }
+        }
+    }
+    for y in (0..alto as isize).rev() {
+        for x in (0..ancho as isize).rev() {
+            let i = y as usize * ancho + x as usize;
+            if d[i] > 0 {
+                let m = (en(&d, x + 1, y) + 3)
+                    .min(en(&d, x, y + 1) + 3)
+                    .min(en(&d, x + 1, y + 1) + 4)
+                    .min(en(&d, x - 1, y + 1) + 4);
+                d[i] = d[i].min(m);
+            }
+        }
+    }
+    d.iter().map(|&v| v as f64 / 3.0).collect()
+}
+
+/// Largo mínimo de cualquier trazo, en pixeles.
+const LARGO_MINIMO: f64 = 3.0;
+
+/// Trazos del esqueleto. `radio` es el de la tinta original (`radios`), y da la escala
+/// local de cada decisión:
+/// - Un espolón (rama de un extremo a un cruce) se poda si mide menos de 2 radios del
+///   cruce: es lo que sobresale una esquina redondeada, no una rama de verdad.
+/// - Un segmento suelto o un lazo se quita si mide menos de 2 veces su radio mayor.
+/// - La dirección de cada rama en un cruce se mide a 4 radios de distancia, para
+///   salir de la mancha del cruce.
+pub fn trazos(esq: &[bool], ancho: usize, alto: usize, radio: &[f64], tolerancia: f64) -> Vec<Contorno> {
     let g = Grafo { esq, ancho, alto };
     let grado: Vec<u8> = (0..esq.len())
         .map(|i| if esq[i] { g.vecinos(i).len() as u8 } else { 0 })
@@ -237,12 +310,19 @@ pub fn trazos(esq: &[bool], ancho: usize, alto: usize, poda: f64, alcance: usize
         ext
     };
     let ext = contar(&aristas);
+    let radio_mayor = |px: &[usize]| px.iter().map(|&i| radio[i]).fold(0.0, f64::max);
     aristas.retain(|a| {
-        let corta = a.pixeles.len() as f64 - 1.0 < poda;
+        let largo = a.pixeles.len() as f64 - 1.0;
         let es_extremo = |n: Option<u32>| n.is_some_and(|n| ext[n as usize] == 1);
-        !(corta && (es_extremo(a.nodos[0]) || es_extremo(a.nodos[1])))
+        let limite = match (es_extremo(a.nodos[0]), es_extremo(a.nodos[1])) {
+            (true, true) => 2.0 * radio_mayor(&a.pixeles),
+            (true, false) => 2.0 * radio[*a.pixeles.last().unwrap()],
+            (false, true) => 2.0 * radio[a.pixeles[0]],
+            (false, false) => return true,
+        };
+        largo >= limite.max(LARGO_MINIMO)
     });
-    lazos.retain(|l| l.len() as f64 >= poda);
+    lazos.retain(|l| l.len() as f64 >= (2.0 * radio_mayor(l)).max(LARGO_MINIMO));
 
     // Unir ramas en cada nodo: siempre si quedan dos, por rectitud si son más.
     let ext = contar(&aristas);
@@ -257,6 +337,12 @@ pub fn trazos(esq: &[bool], ancho: usize, alto: usize, poda: f64, alcance: usize
     let direccion = |extremo: usize| -> Punto {
         let a = &aristas[extremo / 2];
         let px = &a.pixeles;
+        let cruce = if extremo.is_multiple_of(2) {
+            px[0]
+        } else {
+            px[px.len() - 1]
+        };
+        let alcance = (4.0 * radio[cruce]).round().clamp(3.0, 24.0) as usize;
         let (origen, destino) = if extremo.is_multiple_of(2) {
             (px[0], px[alcance.min(px.len() - 1)])
         } else {
@@ -394,7 +480,7 @@ mod pruebas {
         adelgazar(&mut m, w, h);
         let filas: Vec<usize> = (0..h).filter(|y| (0..w).any(|x| m[y * w + x])).collect();
         assert_eq!(filas, [2]);
-        let t = trazos(&m, w, h, 2.0, 3, 0.5);
+        let t = trazos(&m, w, h, &radios(&m, w, h), 0.5);
         assert_eq!(t.len(), 1);
         assert!(!t[0].cerrado);
         assert_eq!(t[0].puntos.len(), 2);
@@ -418,7 +504,7 @@ mod pruebas {
             .collect();
         let filas: Vec<&str> = filas.iter().map(String::as_str).collect();
         let (m, w, h) = mascara(&filas);
-        let t = trazos(&m, w, h, 2.0, 4, 0.5);
+        let t = trazos(&m, w, h, &radios(&m, w, h), 0.5);
         assert_eq!(t.len(), 2, "{t:?}");
         for c in &t {
             assert_eq!(c.puntos.len(), 2);
@@ -430,16 +516,25 @@ mod pruebas {
     #[test]
     fn anillo_es_un_trazo_cerrado() {
         let (m, w, h) = mascara(&[".....", ".###.", ".#.#.", ".###.", "....."]);
-        let t = trazos(&m, w, h, 2.0, 2, 0.0);
+        let t = trazos(&m, w, h, &radios(&m, w, h), 0.0);
         assert_eq!(t.len(), 1);
         assert!(t[0].cerrado);
+    }
+
+    #[test]
+    fn radio_es_la_distancia_al_papel() {
+        let (m, w, h) = mascara(&[".......", ".#####.", ".#####.", ".#####.", "......."]);
+        let r = radios(&m, w, h);
+        assert_eq!(r[0], 0.0);
+        assert_eq!(r[w + 1], 1.0);
+        assert_eq!(r[2 * w + 3], 2.0);
     }
 
     #[test]
     fn espolon_corto_se_poda() {
         // Una línea larga con una rama de 2 px hacia arriba.
         let (m, w, h) = mascara(&["..........", ".....#....", ".....#....", "##########"]);
-        let t = trazos(&m, w, h, 3.0, 3, 0.5);
+        let t = trazos(&m, w, h, &radios(&m, w, h), 0.5);
         assert_eq!(t.len(), 1, "{t:?}");
         assert_eq!(t[0].puntos, [[0.5, 3.5], [9.5, 3.5]]);
     }

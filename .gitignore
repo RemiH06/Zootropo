@@ -21,3 +21,6 @@ target/
 
 # Salidas de render (videos y cuadros que genera el CLI)
 salidas/
+
+# Imágenes de prueba de terceros: solo locales, nunca se suben
+muestras/externas/

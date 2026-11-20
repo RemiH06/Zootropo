@@ -107,7 +107,8 @@ pub struct Capa {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ParametrosFourier {
-    /// N: puntos por contorno para la DFT (par).
+    /// N: puntos del contorno más largo para la DFT (par). Los demás contornos de la
+    /// capa reciben la misma densidad, con un mínimo de 8.
     pub muestras: u32,
     /// K: epiciclos usados (de 1 a N).
     pub terminos: u32,

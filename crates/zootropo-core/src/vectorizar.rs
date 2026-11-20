@@ -77,20 +77,27 @@ impl ParametrosVectorizacion {
 /// Vectoriza la imagen. Las coordenadas son pixeles de la imagen, con (0, 0) en la
 /// esquina superior izquierda del primer pixel.
 pub fn vectorizar(img: &Imagen, p: &ParametrosVectorizacion) -> Result<Vec<Figura>> {
+    vectorizar_con_fondo(img, p).map(|(figuras, _)| figuras)
+}
+
+/// Como `vectorizar`, y además el color del fondo que se omitió (modo regiones con
+/// `omitir_fondo`). Sirve de color de lienzo: sin él, en una imagen que no es un
+/// dibujo sobre papel, lo omitido se vería como huecos.
+pub fn vectorizar_con_fondo(img: &Imagen, p: &ParametrosVectorizacion) -> Result<(Vec<Figura>, Option<Rgba>)> {
     p.validar()?;
-    let figuras = match p.modo {
+    let (figuras, fondo) = match p.modo {
         Modo::Regiones => regiones(img, p),
-        Modo::Linea => linea(img, p),
+        Modo::Linea => (linea(img, p), None),
     };
     if figuras.is_empty() {
         return Err(error!(
             "la vectorización no dejó trazos; prueba otro umbral, menos área mínima u omitir_fondo = false"
         ));
     }
-    Ok(ordenar(figuras))
+    Ok((ordenar(figuras), fondo))
 }
 
-fn regiones(img: &Imagen, p: &ParametrosVectorizacion) -> Vec<Figura> {
+fn regiones(img: &Imagen, p: &ParametrosVectorizacion) -> (Vec<Figura>, Option<Rgba>) {
     let (ancho, alto) = (img.ancho as usize, img.alto as usize);
     let q = cuantizar::cuantizar(img, p.colores as usize);
     let mut et = regiones::etiquetar(&q.indices, ancho, alto, |_| false);
@@ -129,7 +136,11 @@ fn regiones(img: &Imagen, p: &ParametrosVectorizacion) -> Vec<Figura> {
             });
         }
     }
-    figuras
+    let color_fondo = fondo.map(|c| {
+        let [r, g, b] = q.paleta[c as usize];
+        Rgba([r, g, b, 255])
+    });
+    (figuras, color_fondo)
 }
 
 /// Clase más frecuente en el borde de la imagen; si es la transparente, ninguna (lo
@@ -169,18 +180,9 @@ fn linea(img: &Imagen, p: &ParametrosVectorizacion) -> Vec<Figura> {
     let mut et = regiones::etiquetar(&clases, ancho, alto, |c| c == 1);
     et.absorber_chicas(p.area_minima);
     let mut tinta: Vec<bool> = et.etiqueta.iter().map(|&e| et.clase[e as usize] == 1).collect();
-    let pixeles_tinta = tinta.iter().filter(|&&t| t).count();
-
+    let radio = esqueleto::radios(&tinta, ancho, alto);
     esqueleto::adelgazar(&mut tinta, ancho, alto);
-    let pixeles_eje = tinta.iter().filter(|&&t| t).count();
-    if pixeles_eje == 0 {
-        return Vec::new();
-    }
-    // Grosor promedio de la línea: área de tinta entre largo del eje.
-    let grosor = pixeles_tinta as f64 / pixeles_eje as f64;
-    let poda = (2.0 * grosor).max(3.0);
-    let alcance = (2.0 * grosor).round().clamp(3.0, 24.0) as usize;
-    esqueleto::trazos(&tinta, ancho, alto, poda, alcance, p.tolerancia)
+    esqueleto::trazos(&tinta, ancho, alto, &radio, p.tolerancia)
         .into_iter()
         .map(|c| Figura {
             contornos: vec![c],
@@ -192,32 +194,85 @@ fn linea(img: &Imagen, p: &ParametrosVectorizacion) -> Vec<Figura> {
 /// Orden de dibujo: desde la esquina superior izquierda, la figura siguiente es la que
 /// empieza más cerca de donde quedó la pluma. Cada trazo abierto se recorre desde su
 /// extremo más cercano y cada contorno cerrado empieza en su punto más cercano.
-fn ordenar(mut pendientes: Vec<Figura>) -> Vec<Figura> {
+///
+/// La búsqueda de la siguiente usa una rejilla: se revisan las celdas en anillos
+/// alrededor de la pluma y se para cuando ningún anillo más lejano puede ganar. Da el
+/// mismo orden que comparar contra todas, sin el costo cuadrático (miles de regiones
+/// en una foto).
+fn ordenar(figuras: Vec<Figura>) -> Vec<Figura> {
     // Puntos de entrada de cada figura (con tope, para que el costo no crezca con el detalle).
     const MUESTRAS: usize = 32;
-    let entradas = |f: &Figura| -> Vec<Punto> {
-        let c = &f.contornos[0];
-        if c.cerrado {
-            let paso = c.puntos.len().div_ceil(MUESTRAS);
-            c.puntos.iter().step_by(paso).copied().collect()
-        } else {
-            vec![c.puntos[0], *c.puntos.last().unwrap()]
-        }
+    let entradas: Vec<Vec<Punto>> = figuras
+        .iter()
+        .map(|f| {
+            let c = &f.contornos[0];
+            if c.cerrado {
+                let paso = c.puntos.len().div_ceil(MUESTRAS);
+                c.puntos.iter().step_by(paso).copied().collect()
+            } else {
+                vec![c.puntos[0], *c.puntos.last().unwrap()]
+            }
+        })
+        .collect();
+
+    // La rejilla cubre todos los puntos y el origen, así que la pluma siempre cae dentro.
+    let mut caja = [0.0f64, 0.0, 0.0, 0.0];
+    for q in figuras.iter().flat_map(|f| &f.contornos).flat_map(|c| &c.puntos) {
+        caja = [
+            caja[0].min(q[0]),
+            caja[1].min(q[1]),
+            caja[2].max(q[0]),
+            caja[3].max(q[1]),
+        ];
+    }
+    let lados = ((figuras.len() as f64).sqrt().ceil() as usize).clamp(1, 256);
+    let celda = ((caja[2] - caja[0]).max(caja[3] - caja[1]) / lados as f64).max(1.0);
+    let indice = |q: Punto| -> (usize, usize) {
+        let a = |v: f64, min: f64| (((v - min) / celda) as usize).min(lados - 1);
+        (a(q[0], caja[0]), a(q[1], caja[1]))
     };
+    let mut rejilla: Vec<Vec<(u32, Punto)>> = vec![Vec::new(); lados * lados];
+    for (i, es) in entradas.iter().enumerate() {
+        for q in es {
+            let (x, y) = indice(*q);
+            rejilla[y * lados + x].push((i as u32, *q));
+        }
+    }
+
+    let mut figuras: Vec<Option<Figura>> = figuras.into_iter().map(Some).collect();
     let mut pluma: Punto = [0.0, 0.0];
-    let mut salida = Vec::with_capacity(pendientes.len());
-    while !pendientes.is_empty() {
-        let mut mejor = (0, f64::INFINITY);
-        for (i, f) in pendientes.iter().enumerate() {
-            let d = entradas(f)
-                .iter()
-                .map(|q| distancia(pluma, *q))
-                .fold(f64::INFINITY, f64::min);
-            if d < mejor.1 {
-                mejor = (i, d);
+    let mut salida = Vec::with_capacity(figuras.len());
+    for _ in 0..figuras.len() {
+        // Menor distancia y, en empate, la figura que venía primero.
+        let mut mejor = (f64::INFINITY, u32::MAX);
+        let (px, py) = indice(pluma);
+        for anillo in 0..lados {
+            // Todo punto de este anillo o más lejos está a más de (anillo − 1) celdas.
+            if mejor.0 < (anillo as f64 - 1.0) * celda {
+                break;
+            }
+            let (x0, x1) = (px.saturating_sub(anillo), (px + anillo).min(lados - 1));
+            let (y0, y1) = (py.saturating_sub(anillo), (py + anillo).min(lados - 1));
+            for y in y0..=y1 {
+                for x in x0..=x1 {
+                    if x.abs_diff(px).max(y.abs_diff(py)) != anillo {
+                        continue;
+                    }
+                    for &(i, q) in &rejilla[y * lados + x] {
+                        let d = distancia(pluma, q);
+                        if d < mejor.0 || (d == mejor.0 && i < mejor.1) {
+                            mejor = (d, i);
+                        }
+                    }
+                }
             }
         }
-        let mut f = pendientes.remove(mejor.0);
+        let elegida = mejor.1 as usize;
+        for q in &entradas[elegida] {
+            let (x, y) = indice(*q);
+            rejilla[y * lados + x].retain(|(i, _)| *i as usize != elegida);
+        }
+        let mut f = figuras[elegida].take().unwrap();
         for c in &mut f.contornos {
             if c.cerrado {
                 let inicio = cercano(&c.puntos, pluma);

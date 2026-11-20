@@ -84,6 +84,32 @@ pub fn figuras_de(capa: &Capa, datos: &[u8]) -> Result<Vec<Figura>> {
     }
 }
 
+/// Muestras de cada contorno: el de recorrido más largo recibe `maximo` y los demás la
+/// misma densidad (muestras por unidad de recorrido), con un mínimo de 8. Un trazo
+/// abierto se recorre de ida y vuelta, así que cuenta doble. Una foto da miles de
+/// regiones chicas, y con 1 024 muestras cada una la DFT (N² por contorno) tardaría
+/// minutos en vez de segundos.
+fn muestras_por_contorno(figuras: &[Figura], maximo: usize) -> Vec<usize> {
+    let recorridos: Vec<f64> = figuras
+        .iter()
+        .flat_map(|f| &f.contornos)
+        .map(|c| if c.cerrado { c.largo() } else { 2.0 * c.largo() })
+        .collect();
+    let mayor = recorridos.iter().copied().fold(0.0, f64::max);
+    recorridos
+        .iter()
+        .map(|r| {
+            let n = (maximo as f64 * r / mayor).ceil() as usize;
+            let n = n.clamp(MUESTRAS_MINIMAS, maximo);
+            n + n % 2
+        })
+        .map(|n| n.min(maximo))
+        .collect()
+}
+
+/// Muestras mínimas por contorno: suficientes para un triángulo o un cuadrado de pixel.
+const MUESTRAS_MINIMAS: usize = 8;
+
 pub struct Renderizador {
     ajustes: Ajustes,
     cuadros: u64,
@@ -113,11 +139,11 @@ impl Renderizador {
                 .get(&capa.fuente)
                 .ok_or_else(|| error!("falta el contenido del asset {}", capa.fuente))?;
             let figuras = figuras_de(capa, datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
-            let n = capa.parametros.muestras as usize;
             let muestras: Vec<Vec<Punto>> = figuras
                 .iter()
                 .flat_map(|f| &f.contornos)
-                .map(|c| c.muestrear(n))
+                .zip(muestras_por_contorno(&figuras, capa.parametros.muestras as usize))
+                .map(|(c, n)| c.muestrear(n))
                 .collect();
             let [x0, y0, x1, y1] = contorno::caja(&muestras);
             let lado = (x1 - x0).max(y1 - y0);
@@ -415,6 +441,31 @@ mod pruebas {
         for i in [7, 2, 11, 0] {
             assert_eq!(crate::sha256(r.dibujar(i).data()), en_orden[i as usize]);
         }
+    }
+
+    #[test]
+    fn muestras_proporcionales_al_recorrido() {
+        let contorno = |largo: f64, cerrado: bool| crate::contorno::Contorno {
+            puntos: vec![[0.0, 0.0], [largo / 2.0, 0.0], [largo / 2.0, 0.001]],
+            cerrado,
+        };
+        let figuras = vec![Figura {
+            contornos: vec![
+                contorno(1000.0, true),
+                contorno(250.0, true),
+                contorno(250.0, false),
+                contorno(1.0, true),
+            ],
+            color: None,
+        }];
+        let n = muestras_por_contorno(&figuras, 1024);
+        assert_eq!(n[0], 1024);
+        assert!((256..=258).contains(&n[1]), "{n:?}");
+        // Abierto con los mismos puntos: mide la mitad (sin cierre), pero se recorre de
+        // ida y vuelta, así que recibe lo mismo que el cerrado.
+        assert!((256..=258).contains(&n[2]), "{n:?}");
+        assert_eq!(n[3], MUESTRAS_MINIMAS);
+        assert!(n.iter().all(|k| k % 2 == 0));
     }
 
     #[test]

@@ -47,3 +47,5 @@ vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no 
 ## Imágenes de prueba
 
 `muestras/` es del repo: las figuras salen de `examples/muestras.rs`, `ilustracion.jpg` es `ilustracion.png` guardada con Pillow, y `dresscat.png` es un dibujo de RemLam.
+
+`muestras/externas/` está en `.gitignore`: son imágenes de terceros que se usan solo para probar en local con el banco (`examples/banco.rs`). No se suben ni se distribuyen.

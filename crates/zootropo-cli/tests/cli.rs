@@ -119,6 +119,11 @@ fn vectorizar_a_svg() {
     let contenido = std::fs::read_to_string(&svg).unwrap();
     assert_eq!(contenido.matches("<path").count(), 6, "{contenido}");
     assert!(contenido.contains("fill=\"#e76f51\""), "{contenido}");
+    // Con la imagen como proyecto, el cielo omitido pasa a ser el fondo del lienzo.
+    let o = zootropo(&["nuevo", c.join("ilustracion.png").to_str().unwrap(), "--colores", "6"]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let json = std::fs::read_to_string(c.join("ilustracion.zoo.json")).unwrap();
+    assert!(json.contains("\"fondo\": \"#8ecae6\""), "{json}");
     // El SVG que sale se puede usar como figura de un proyecto.
     let o = zootropo(&["nuevo", svg.to_str().unwrap()]);
     assert!(o.status.success(), "{}", texto(&o));

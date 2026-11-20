@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
+use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
 use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto};
@@ -162,11 +163,12 @@ fn parametros_vectorizacion(args: &Argumentos) -> Result<ParametrosVectorizacion
     Ok(p)
 }
 
-/// Vectoriza e informa cuántas figuras y contornos salieron.
-fn vectorizar_imagen(datos: &[u8], p: &ParametrosVectorizacion) -> Result<(Imagen, Vec<Figura>)> {
+/// Vectoriza e informa cuántas figuras y contornos salieron. Devuelve también el
+/// color de fondo omitido, si lo hubo.
+fn vectorizar_imagen(datos: &[u8], p: &ParametrosVectorizacion) -> Result<(Imagen, Vec<Figura>, Option<Rgba>)> {
     let inicio = Instant::now();
     let imagen = Imagen::decodificar(datos)?;
-    let figuras = vectorizar::vectorizar(&imagen, p)?;
+    let (figuras, fondo) = vectorizar::vectorizar_con_fondo(&imagen, p)?;
     let contornos: usize = figuras.iter().map(|f| f.contornos.len()).sum();
     eprintln!(
         "{}x{}: {} figuras, {contornos} contornos en {:.2} s",
@@ -175,7 +177,7 @@ fn vectorizar_imagen(datos: &[u8], p: &ParametrosVectorizacion) -> Result<(Image
         figuras.len(),
         inicio.elapsed().as_secs_f64()
     );
-    Ok((imagen, figuras))
+    Ok((imagen, figuras, fondo))
 }
 
 fn vectorizar_cmd(args: &[String]) -> Result<()> {
@@ -183,7 +185,7 @@ fn vectorizar_cmd(args: &[String]) -> Result<()> {
     let args = Argumentos::leer(args, &permitidas)?;
     let entrada = Path::new(args.unico_posicional("la imagen")?);
     let datos = std::fs::read(entrada).map_err(|e| error!("no se pudo leer {}: {e}", entrada.display()))?;
-    let (imagen, figuras) = vectorizar_imagen(&datos, &parametros_vectorizacion(&args)?)?;
+    let (imagen, figuras, _) = vectorizar_imagen(&datos, &parametros_vectorizacion(&args)?)?;
     let salida = args
         .opcion("-o")
         .map_or_else(|| entrada.with_extension("svg"), PathBuf::from);
@@ -212,6 +214,7 @@ fn nuevo(args: &[String]) -> Result<()> {
     let datos = std::fs::read(figura).map_err(|e| error!("no se pudo leer {}: {e}", figura.display()))?;
     // Falla aquí, y no hasta el render, si la figura no sirve.
     let mut parametros = ParametrosFourier::default();
+    let mut fondo = None;
     let vectorizacion = if Formato::de(&datos) == Formato::Svg {
         if args
             .opciones
@@ -224,7 +227,8 @@ fn nuevo(args: &[String]) -> Result<()> {
         None
     } else {
         let p = parametros_vectorizacion(&args)?;
-        vectorizar_imagen(&datos, &p)?;
+        // El papel omitido pasa a ser el lienzo, para que la imagen no quede con huecos.
+        fondo = vectorizar_imagen(&datos, &p)?.2;
         // Muchos trazos a la vez saturan: uno tras otro, y cada región con su color y relleno.
         parametros.orden = Orden::Secuencial;
         if p.modo == Modo::Regiones {
@@ -264,7 +268,10 @@ fn nuevo(args: &[String]) -> Result<()> {
             },
         ],
     };
-    let proyecto = Proyecto::nuevo(asset, duracion, parametros, vectorizacion, vec![avance]);
+    let mut proyecto = Proyecto::nuevo(asset, duracion, parametros, vectorizacion, vec![avance]);
+    if let Some(color) = fondo {
+        proyecto.fondo = color.a_hex();
+    }
     proyecto.guardar(&salida)?;
     println!("{}", salida.display());
     Ok(())
