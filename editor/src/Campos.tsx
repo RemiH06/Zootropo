@@ -1,0 +1,162 @@
+import { type ReactNode, useEffect, useId, useState } from 'react';
+import { escribirColor, leerColor } from './proyecto.ts';
+
+interface PropsNumero {
+  etiqueta: string;
+  valor: number;
+  onCambio: (v: number) => void;
+  onSoltar?: () => void;
+  paso?: number;
+  min?: number;
+  max?: number;
+  animado?: boolean;
+  extra?: ReactNode;
+}
+
+/**
+ * Número que se aplica mientras se escribe (cada valor pasa por el núcleo); si el
+ * texto a medias no es un número, se espera. Al salir del campo muestra el valor real.
+ */
+export function CampoNumero({ etiqueta, valor, onCambio, onSoltar, paso, min, max, animado, extra }: PropsNumero) {
+  const id = useId();
+  const [texto, setTexto] = useState(String(valor));
+  const [editando, setEditando] = useState(false);
+  useEffect(() => {
+    if (!editando) setTexto(String(+valor.toFixed(6)));
+  }, [valor, editando]);
+  return (
+    <div className={`campo${animado ? ' animado' : ''}`}>
+      <label htmlFor={id}>{etiqueta}</label>
+      <input
+        id={id}
+        type="number"
+        value={texto}
+        step={paso || 'any'}
+        min={min}
+        max={max}
+        onFocus={() => setEditando(true)}
+        onBlur={() => {
+          setEditando(false);
+          onSoltar?.();
+        }}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          const v = Number(e.target.value);
+          if (e.target.value.trim() !== '' && Number.isFinite(v)) onCambio(v);
+        }}
+      />
+      {extra ?? <span />}
+    </div>
+  );
+}
+
+interface PropsColor {
+  etiqueta: string;
+  valor: string;
+  onCambio: (v: string) => void;
+  onSoltar?: () => void;
+  /** Muestra la opacidad (el selector de color del sistema no la tiene). */
+  conAlfa?: boolean;
+  animado?: boolean;
+  extra?: ReactNode;
+}
+
+export function CampoColor({ etiqueta, valor, onCambio, onSoltar, conAlfa, animado, extra }: PropsColor) {
+  const id = useId();
+  const [r, g, b, a] = leerColor(valor);
+  return (
+    <div className={`campo${animado ? ' animado' : ''}`}>
+      <label htmlFor={id}>{etiqueta}</label>
+      <span style={{ display: 'flex', gap: 4 }}>
+        <input
+          id={id}
+          type="color"
+          value={escribirColor([r, g, b, 255])}
+          onChange={(e) => {
+            const [nr, ng, nb] = leerColor(e.target.value);
+            onCambio(escribirColor([nr, ng, nb, a]));
+          }}
+          onBlur={onSoltar}
+        />
+        {conAlfa && (
+          <input
+            type="number"
+            aria-label={`Opacidad de ${etiqueta.toLowerCase()}, de 0 a 100`}
+            title="Opacidad (%)"
+            min={0}
+            max={100}
+            step={5}
+            style={{ width: 64 }}
+            value={Math.round((a / 255) * 100)}
+            onChange={(e) => {
+              const v = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+              onCambio(escribirColor([r, g, b, Math.round((v / 100) * 255)]));
+            }}
+            onBlur={onSoltar}
+          />
+        )}
+      </span>
+      {extra ?? <span />}
+    </div>
+  );
+}
+
+interface PropsOpciones<T extends string> {
+  etiqueta: string;
+  valor: T;
+  opciones: { valor: T; etiqueta: string }[];
+  onCambio: (v: T) => void;
+}
+
+export function CampoOpciones<T extends string>({ etiqueta, valor, opciones, onCambio }: PropsOpciones<T>) {
+  const id = useId();
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <select id={id} value={valor} onChange={(e) => onCambio(e.target.value as T)}>
+        {opciones.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.etiqueta}
+          </option>
+        ))}
+      </select>
+      <span />
+    </div>
+  );
+}
+
+export function CampoCasilla({ etiqueta, valor, onCambio }: { etiqueta: string; valor: boolean; onCambio: (v: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <input id={id} type="checkbox" checked={valor} onChange={(e) => onCambio(e.target.checked)} />
+      <span />
+    </div>
+  );
+}
+
+export function CampoTexto({ etiqueta, valor, onCambio }: { etiqueta: string; valor: string; onCambio: (v: string) => void }) {
+  const id = useId();
+  const [texto, setTexto] = useState(valor);
+  useEffect(() => setTexto(valor), [valor]);
+  // El id se aplica al salir del campo: a medio escribir puede chocar con otro.
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <input
+        id={id}
+        type="text"
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => {
+          if (texto !== valor) onCambio(texto);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        }}
+      />
+      <span />
+    </div>
+  );
+}

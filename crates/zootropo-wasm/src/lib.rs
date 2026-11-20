@@ -153,6 +153,17 @@ pub unsafe extern "C" fn zoo_cargar(
     )
 }
 
+/// Valida un proyecto sin cargarlo (el editor revisa cada cambio antes de aplicarlo).
+/// Consume el búfer. Devuelve 0 si es válido y -1 si no (ver `zoo_error`).
+///
+/// # Safety
+/// `json` y `json_largo` deben venir de `zoo_reservar` con ese largo.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zoo_validar(json: *mut u8, json_largo: usize) -> i32 {
+    let json = unsafe { tomar(json, json_largo) };
+    con_error(texto(json).and_then(|j| Proyecto::desde_json(&j)).map(|_| 0), -1)
+}
+
 /// Número de cuadros de la toma cargada (0 si no hay).
 #[unsafe(no_mangle)]
 pub extern "C" fn zoo_cuadros() -> u32 {

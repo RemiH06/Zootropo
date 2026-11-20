@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Ventana principal: solo lo básico de Tauri (eventos para el progreso del export). Los diálogos de archivo se abren desde Rust, así que la página no tiene acceso directo al disco.",
+  "windows": ["principal"],
+  "permissions": ["core:default"]
+}

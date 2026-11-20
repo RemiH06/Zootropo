@@ -1,0 +1,27 @@
+[package]
+name = "zootropo-editor"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+rust-version = "1.87"
+authors = ["RemLam"]
+repository = "https://github.com/RemiH06/Zootropo"
+description = "Editor de Zootropo: línea de tiempo y vista previa"
+
+# Workspace propio: Tauri trae muchas dependencias y así `cargo test` en la raíz
+# (núcleo, CLI y WASM) no tiene que compilarlas.
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+zootropo-core = { path = "../../crates/zootropo-core" }
+zootropo = { path = "../../crates/zootropo-cli" }
+
+[profile.release]
+# Igual que el workspace de la raíz: el export da el mismo hash que el CLI.
+codegen-units = 1

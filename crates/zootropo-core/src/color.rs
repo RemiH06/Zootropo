@@ -100,6 +100,13 @@ fn desde_oklab([ll, a, b]: [f64; 3]) -> [u8; 3] {
 mod pruebas {
     use super::*;
 
+    /// Referencia compartida con el editor (`editor/src/pruebas/logica.test.ts`).
+    #[test]
+    fn mitad_de_rojo_y_azul() {
+        let (rojo, azul) = (Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255]));
+        assert_eq!(rojo.mezclar(azul, 0.5).a_hex(), "#8c53a2");
+    }
+
     #[test]
     fn lee_hex_con_y_sin_alfa() {
         assert_eq!(Rgba::desde_hex("#ff8000").unwrap(), Rgba([255, 128, 0, 255]));

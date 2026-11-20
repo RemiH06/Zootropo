@@ -24,3 +24,9 @@ salidas/
 
 # Imágenes de prueba de terceros: solo locales, nunca se suben
 muestras/externas/
+
+# Editor: dependencias de npm, build de Vite y el núcleo WASM copiado
+editor/node_modules/
+editor/dist/
+editor/public/zootropo.wasm
+editor/src-tauri/gen/

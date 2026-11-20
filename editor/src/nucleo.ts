@@ -15,6 +15,7 @@ interface Exportes {
     alto: number,
     fps: number,
   ): number;
+  zoo_validar(json: number, jsonLargo: number): number;
   zoo_cuadros(): number;
   zoo_dibujar(i: number): number;
   zoo_error(): number;
@@ -38,6 +39,12 @@ export class Nucleo {
   static async crear(wasm: BufferSource): Promise<Nucleo> {
     const { instance } = await WebAssembly.instantiate(wasm, {});
     return new Nucleo(instance.exports as unknown as Exportes);
+  }
+
+  /** Otra instancia del mismo módulo ya compilado (una por worker). */
+  static async desdeModulo(modulo: WebAssembly.Module): Promise<Nucleo> {
+    const instancia = await WebAssembly.instantiate(modulo, {});
+    return new Nucleo(instancia.exports as unknown as Exportes);
   }
 
   /** Copia `bytes` a un búfer del módulo, que la siguiente llamada consume. */
@@ -68,6 +75,12 @@ export class Nucleo {
     this.ancho = ancho;
     this.alto = alto;
     return r === 0 ? 'retocada' : 'preparada';
+  }
+
+  /** Lanza el error del núcleo si el proyecto no es válido. */
+  validar(json: string): void {
+    const [j, jl] = this.pasar(codificador.encode(json));
+    if (this.e.zoo_validar(j, jl) < 0) throw this.error();
   }
 
   cuadros(): number {

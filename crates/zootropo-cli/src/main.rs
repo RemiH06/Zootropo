@@ -1,17 +1,15 @@
 //! CLI de Zootropo: crea proyectos y renderiza tomas sin interfaz (RF-13).
 
-mod video;
-
-use sha2::{Digest, Sha256};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
+use zootropo::{Salidas, renderizar, ruta_relativa};
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
 use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto, TipoCapa};
 use zootropo_core::raster::{Formato, Imagen};
-use zootropo_core::render::{Ajustes, Renderizador};
+use zootropo_core::render::Ajustes;
 use zootropo_core::vectorizar::{self, Modo, ParametrosVectorizacion};
 use zootropo_core::{Result, error};
 
@@ -335,30 +333,6 @@ fn nuevo(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Ruta de `archivo` relativa a `carpeta`, con `/` para que el proyecto abra igual en Linux.
-fn ruta_relativa(archivo: &Path, carpeta: &Path) -> Result<String> {
-    let absoluta = |p: &Path| {
-        p.canonicalize()
-            .map_err(|e| error!("no se pudo resolver {}: {e}", p.display()))
-    };
-    let (archivo, carpeta) = (absoluta(archivo)?, absoluta(carpeta)?);
-    let a: Vec<Component> = archivo.components().collect();
-    let c: Vec<Component> = carpeta.components().collect();
-    let comunes = a.iter().zip(&c).take_while(|(x, y)| x == y).count();
-    if comunes == 0 {
-        return Err(error!(
-            "la figura y el proyecto están en unidades distintas; ponlos en la misma"
-        ));
-    }
-    let mut partes: Vec<String> = vec!["..".into(); c.len() - comunes];
-    partes.extend(
-        a[comunes..]
-            .iter()
-            .map(|x| x.as_os_str().to_string_lossy().into_owned()),
-    );
-    Ok(partes.join("/"))
-}
-
 fn render(args: &[String]) -> Result<()> {
     let args = Argumentos::leer(args, &["--toma", "--salida", "--cuadros", "--resolucion", "--fps"])?;
     let ruta = Path::new(args.unico_posicional("el proyecto")?);
@@ -403,43 +377,29 @@ fn render(args: &[String]) -> Result<()> {
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let assets = proyecto.leer_assets(carpeta)?;
     let inicio = Instant::now();
-    let mut renderizador = Renderizador::preparar(&proyecto, &toma, &assets, Ajustes { resolucion, fps })?;
-    let total = renderizador.cuadros();
-
     let cuadros = args.opcion("--cuadros").map(PathBuf::from);
-    if let Some(c) = &cuadros {
-        std::fs::create_dir_all(c).map_err(|e| error!("no se pudo crear {}: {e}", c.display()))?;
-    }
-    let mut codificador = args
-        .opcion("--salida")
-        .map(|s| video::Codificador::abrir(Path::new(s), resolucion, fps))
-        .transpose()?;
-
-    let mut hash = Sha256::new();
-    for i in 0..total {
-        let cuadro = renderizador.dibujar(i);
-        hash.update(cuadro.data());
-        if let Some(c) = &mut codificador {
-            c.escribir(cuadro.data())?;
-        }
-        if let Some(carpeta) = &cuadros {
-            let png = carpeta.join(format!("{i:06}.png"));
-            cuadro
-                .save_png(&png)
-                .map_err(|e| error!("no se pudo guardar {}: {e}", png.display()))?;
-        }
-        if i % 24 == 23 || i + 1 == total {
-            eprint!("\rcuadro {}/{total}", i + 1);
-        }
-    }
+    let video = args.opcion("--salida").map(PathBuf::from);
+    let salidas = Salidas {
+        video: video.as_deref(),
+        cuadros: cuadros.as_deref(),
+    };
+    let mut total = 0;
+    let hex = renderizar(
+        &proyecto,
+        carpeta,
+        &toma,
+        Ajustes { resolucion, fps },
+        salidas,
+        |i, n| {
+            total = n;
+            if i % 24 == 0 || i == n {
+                eprint!("\rcuadro {i}/{n}");
+            }
+        },
+    )?;
     eprintln!();
-    if let Some(c) = codificador {
-        c.cerrar()?;
-    }
 
-    let hex: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
     let [ancho, alto] = resolucion;
     println!(
         "toma {toma}: {total} cuadros a {ancho}x{alto} y {fps} fps en {:.1} s",

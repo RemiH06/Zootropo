@@ -1,0 +1,291 @@
+//! Backend del editor: abre, guarda y exporta proyectos con el núcleo nativo.
+//!
+//! La página no toca el disco. Cada ruta sale de un diálogo que abre este proceso, y
+//! los assets solo se leen si su SHA-256 coincide con el que trae el proyecto: aunque
+//! la página pidiera otra ruta, no puede leer un archivo cuyo contenido no conoce.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use tauri::ipc::Response;
+use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::{DialogExt, FilePath};
+use zootropo::{Salidas, renderizar, ruta_relativa};
+use zootropo_core::proyecto::Proyecto;
+use zootropo_core::render::Ajustes;
+
+/// Archivo del proyecto abierto: los assets se resuelven desde su carpeta.
+#[derive(Default)]
+struct Estado {
+    ruta: Mutex<Option<PathBuf>>,
+}
+
+type Resultado<T> = Result<T, String>;
+
+fn error(e: zootropo_core::Error) -> String {
+    e.0
+}
+
+fn carpeta(ruta: &Path) -> PathBuf {
+    ruta.parent().map_or_else(|| PathBuf::from("."), Path::to_path_buf)
+}
+
+fn ruta_actual(estado: &State<Estado>) -> Resultado<PathBuf> {
+    estado
+        .ruta
+        .lock()
+        .unwrap()
+        .clone()
+        .ok_or_else(|| "guarda el proyecto primero: las rutas de los assets son relativas a él".into())
+}
+
+fn a_ruta(f: FilePath) -> Resultado<PathBuf> {
+    f.into_path().map_err(|e| e.to_string())
+}
+
+/// Con extensión `.zoo.json` aunque el diálogo solo haya puesto `.json` o nada.
+fn con_extension(ruta: PathBuf) -> PathBuf {
+    let nombre = ruta
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if nombre.ends_with(".zoo.json") {
+        return ruta;
+    }
+    let base = nombre.strip_suffix(".json").unwrap_or(&nombre);
+    ruta.with_file_name(format!("{base}.zoo.json"))
+}
+
+#[derive(Serialize)]
+struct Abierto {
+    ruta: String,
+    json: String,
+}
+
+/// Elige dónde guardar un proyecto nuevo y lo escribe.
+#[tauri::command]
+async fn nuevo(app: AppHandle, estado: State<'_, Estado>, json: String) -> Resultado<Option<Abierto>> {
+    let proyecto = Proyecto::desde_json(&json).map_err(error)?;
+    let Some(destino) = app
+        .dialog()
+        .file()
+        .set_title("Dónde guardar el proyecto nuevo")
+        .set_file_name("proyecto.zoo.json")
+        .add_filter("Proyecto de Zootropo", &["json"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let ruta = con_extension(a_ruta(destino)?);
+    proyecto.guardar(&ruta).map_err(error)?;
+    *estado.ruta.lock().unwrap() = Some(ruta.clone());
+    Ok(Some(Abierto {
+        ruta: ruta.display().to_string(),
+        json: proyecto.a_json(),
+    }))
+}
+
+#[tauri::command]
+async fn abrir(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<Abierto>> {
+    let Some(archivo) = app
+        .dialog()
+        .file()
+        .set_title("Abrir proyecto")
+        .add_filter("Proyecto de Zootropo", &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let ruta = a_ruta(archivo)?;
+    let proyecto = Proyecto::cargar(&ruta).map_err(error)?;
+    *estado.ruta.lock().unwrap() = Some(ruta.clone());
+    Ok(Some(Abierto {
+        ruta: ruta.display().to_string(),
+        json: proyecto.a_json(),
+    }))
+}
+
+/// Guarda en el archivo abierto. El núcleo valida y escribe su formato canónico.
+#[tauri::command]
+async fn guardar(estado: State<'_, Estado>, json: String) -> Resultado<()> {
+    let ruta = ruta_actual(&estado)?;
+    Proyecto::desde_json(&json)
+        .and_then(|p| p.guardar(&ruta))
+        .map_err(error)
+}
+
+/// Guarda en otro archivo. Si cambia de carpeta, reescribe las rutas de los assets para
+/// que sigan apuntando a los mismos archivos.
+#[tauri::command]
+async fn guardar_como(app: AppHandle, estado: State<'_, Estado>, json: String) -> Resultado<Option<Abierto>> {
+    let mut proyecto = Proyecto::desde_json(&json).map_err(error)?;
+    let anterior = ruta_actual(&estado)?;
+    let Some(destino) = app
+        .dialog()
+        .file()
+        .set_title("Guardar proyecto como")
+        .add_filter("Proyecto de Zootropo", &["json"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let ruta = con_extension(a_ruta(destino)?);
+    let (vieja, nueva) = (carpeta(&anterior), carpeta(&ruta));
+    for a in &mut proyecto.assets {
+        a.ruta = ruta_relativa(&vieja.join(&a.ruta), &nueva).map_err(error)?;
+    }
+    proyecto.guardar(&ruta).map_err(error)?;
+    *estado.ruta.lock().unwrap() = Some(ruta.clone());
+    Ok(Some(Abierto {
+        ruta: ruta.display().to_string(),
+        json: proyecto.a_json(),
+    }))
+}
+
+#[derive(Serialize)]
+struct AssetElegido {
+    ruta: String,
+    hash: String,
+    nombre: String,
+}
+
+/// Elige una figura (SVG, PNG o JPG) y da su ruta relativa al proyecto y su hash.
+#[tauri::command]
+async fn elegir_asset(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<AssetElegido>> {
+    let proyecto = ruta_actual(&estado)?;
+    let Some(archivo) = app
+        .dialog()
+        .file()
+        .set_title("Agregar figura")
+        .add_filter("Figuras", &["svg", "png", "jpg", "jpeg"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let archivo = a_ruta(archivo)?;
+    let datos = std::fs::read(&archivo).map_err(|e| format!("no se pudo leer {}: {e}", archivo.display()))?;
+    Ok(Some(AssetElegido {
+        ruta: ruta_relativa(&archivo, &carpeta(&proyecto)).map_err(error)?,
+        hash: zootropo_core::sha256(&datos),
+        nombre: archivo
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    }))
+}
+
+/// Bytes de un asset del proyecto, solo si su hash coincide.
+#[tauri::command]
+async fn leer_asset(estado: State<'_, Estado>, ruta: String, hash: String) -> Resultado<Response> {
+    if Path::new(&ruta).is_absolute() || ruta.contains('\\') {
+        return Err(format!("ruta de asset inválida «{ruta}»"));
+    }
+    let archivo = carpeta(&ruta_actual(&estado)?).join(&ruta);
+    let datos = std::fs::read(&archivo).map_err(|e| format!("no se pudo leer {}: {e}", archivo.display()))?;
+    if zootropo_core::sha256(&datos) != hash {
+        return Err(format!(
+            "el archivo {ruta} cambió desde que se agregó al proyecto; vuelve a agregarlo"
+        ));
+    }
+    Ok(Response::new(datos))
+}
+
+#[derive(Clone, Serialize)]
+struct Progreso {
+    cuadro: u64,
+    total: u64,
+}
+
+#[derive(Serialize)]
+struct Exportado {
+    ruta: String,
+    hash: String,
+}
+
+/// Renderiza la toma a MP4 o WebM con el mismo código que `zootropo render`, y avisa
+/// el avance con el evento `exportar-progreso`.
+#[tauri::command]
+async fn exportar(
+    app: AppHandle,
+    estado: State<'_, Estado>,
+    json: String,
+    toma: String,
+) -> Resultado<Option<Exportado>> {
+    let proyecto = Proyecto::desde_json(&json).map_err(error)?;
+    let carpeta_proyecto = carpeta(&ruta_actual(&estado)?);
+    let Some(destino) = app
+        .dialog()
+        .file()
+        .set_title("Exportar video")
+        .set_file_name(format!("{toma}.mp4"))
+        .add_filter("Video MP4", &["mp4"])
+        .add_filter("Video WebM", &["webm"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let salida = a_ruta(destino)?;
+    let ajustes = Ajustes {
+        resolucion: proyecto.resolucion,
+        fps: proyecto.fps,
+    };
+    let ruta = salida.display().to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        let salidas = Salidas {
+            video: Some(&salida),
+            cuadros: None,
+        };
+        renderizar(
+            &proyecto,
+            &carpeta_proyecto,
+            &toma,
+            ajustes,
+            salidas,
+            |cuadro, total| {
+                if cuadro % 12 == 0 || cuadro == total {
+                    let _ = app.emit("exportar-progreso", Progreso { cuadro, total });
+                }
+            },
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map(|hash| Some(Exportado { ruta, hash }))
+    .map_err(error)
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Estado::default())
+        .invoke_handler(tauri::generate_handler![
+            nuevo,
+            abrir,
+            guardar,
+            guardar_como,
+            elegir_asset,
+            leer_asset,
+            exportar
+        ])
+        .run(tauri::generate_context!())
+        .expect("no se pudo iniciar el editor");
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn extension_del_proyecto() {
+        let r = |s: &str| {
+            let ruta = con_extension(PathBuf::from(s));
+            assert_eq!(ruta.parent(), Some(Path::new("a")));
+            ruta.file_name().unwrap().to_string_lossy().into_owned()
+        };
+        assert_eq!(r("a/clip.zoo.json"), "clip.zoo.json");
+        assert_eq!(r("a/clip.json"), "clip.zoo.json");
+        assert_eq!(r("a/clip"), "clip.zoo.json");
+    }
+}

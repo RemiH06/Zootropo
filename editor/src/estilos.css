@@ -1,0 +1,538 @@
+/* Concepto: el tambor del zoótropo. La interfaz es el tambor oscuro, de madera y
+   metal; el lienzo es la rendija por la que se ve el dibujo iluminado. Un solo
+   acento, latón, para lo que se mueve o se elige. Contraste WCAG medido: texto
+   7.3:1 o más; bordes de controles 3.2:1 o más. Un radio: 3px. Sin sombras. */
+
+:root {
+  --tambor-0: #15110e;
+  --tambor-1: #1e1915;
+  --tambor-2: #2a231d;
+  --tambor-3: #362d25;
+  --veta: #4a3f35;
+  --borde-control: #806f5f;
+  --papel: #ece4d2;
+  --papel-2: #b3a68f;
+  --laton: #d9a352;
+  --laton-claro: #f0c27a;
+  --rojo: #ec8a6c;
+  --verde: #9fc18a;
+  --radio: 3px;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme: dark;
+  font: 13px/1.4 system-ui, 'Segoe UI', sans-serif;
+  color: var(--papel);
+  background: var(--tambor-0);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tambor-0);
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--laton);
+  outline-offset: 1px;
+}
+
+.app {
+  display: grid;
+  grid-template:
+    'barra barra barra' auto
+    'panel lienzo inspector' minmax(0, 1fr)
+    'linea linea linea' 232px / 248px minmax(0, 1fr) 300px;
+  height: 100vh;
+}
+
+/* Ventana angosta: todo en una columna con scroll, nada se esconde. */
+@media (max-width: 899px) {
+  body {
+    overflow: auto;
+  }
+  .app {
+    grid-template: 'barra' auto 'lienzo' auto 'linea' 232px 'inspector' auto 'panel' auto / minmax(0, 1fr);
+    height: auto;
+  }
+}
+
+/* --- Barra --- */
+
+.barra {
+  grid-area: barra;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--tambor-1);
+  border-bottom: 1px solid var(--veta);
+  flex-wrap: wrap;
+}
+
+.marca {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-right: 10px;
+  color: var(--laton);
+}
+
+.separador {
+  width: 1px;
+  height: 20px;
+  background: var(--veta);
+  margin: 0 6px;
+}
+
+.estado {
+  margin-left: auto;
+  color: var(--papel-2);
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.estado.error {
+  color: var(--rojo);
+  white-space: normal;
+}
+
+/* --- Botones --- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled) {
+  background: var(--tambor-3);
+}
+
+.boton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.boton[aria-pressed='true'] {
+  color: var(--laton);
+  border-color: var(--laton);
+}
+
+.boton svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Paneles --- */
+
+.panel,
+.inspector {
+  background: var(--tambor-1);
+  overflow: auto;
+  min-height: 0;
+}
+
+.panel {
+  grid-area: panel;
+  border-right: 1px solid var(--veta);
+}
+
+.inspector {
+  grid-area: inspector;
+  border-left: 1px solid var(--veta);
+}
+
+.seccion {
+  padding: 10px 12px 12px;
+  border-bottom: 1px solid var(--veta);
+}
+
+.seccion h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--papel-2);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.item {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 4px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item:hover {
+  background: var(--tambor-2);
+}
+
+.item[aria-current='true'] {
+  border-color: var(--laton);
+  color: var(--laton-claro);
+}
+
+.sub {
+  color: var(--papel-2);
+  font-size: 12px;
+}
+
+.vacio {
+  color: var(--papel-2);
+  margin: 4px 0;
+}
+
+/* --- Campos --- */
+
+.campo {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.campo > label,
+.campo > .etiqueta {
+  color: var(--papel-2);
+}
+
+.campo input[type='number'],
+.campo input[type='text'],
+.campo select {
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 6px;
+  background: var(--tambor-2);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.campo select {
+  font-family: inherit;
+}
+
+.campo input[type='color'] {
+  width: 100%;
+  height: 26px;
+  padding: 1px;
+  background: var(--tambor-2);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+}
+
+.campo input[type='checkbox'] {
+  justify-self: start;
+  accent-color: var(--laton);
+  width: 16px;
+  height: 16px;
+}
+
+.campo.animado > label {
+  color: var(--laton);
+}
+
+/* --- Lienzo --- */
+
+.escenario {
+  grid-area: lienzo;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tambor-0);
+}
+
+.rendija {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+}
+
+.rendija canvas {
+  max-width: 100%;
+  max-height: 100%;
+  outline: 1px solid var(--veta);
+}
+
+.transporte {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--veta);
+  background: var(--tambor-1);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+
+.transporte select {
+  min-height: 26px;
+  background: var(--tambor-2);
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  font-family: system-ui, sans-serif;
+}
+
+.fps {
+  margin-left: auto;
+  color: var(--papel-2);
+}
+
+.fps.bajo {
+  color: var(--rojo);
+}
+
+/* --- Línea de tiempo --- */
+
+.linea {
+  grid-area: linea;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-rows: 26px minmax(0, 1fr);
+  background: var(--tambor-1);
+  border-top: 1px solid var(--veta);
+  min-height: 0;
+  user-select: none;
+}
+
+.linea-esquina {
+  border-right: 1px solid var(--veta);
+  border-bottom: 1px solid var(--veta);
+  padding: 4px 8px;
+  color: var(--papel-2);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.regla {
+  position: relative;
+  border-bottom: 1px solid var(--veta);
+  cursor: ew-resize;
+  overflow: hidden;
+}
+
+.nombres {
+  border-right: 1px solid var(--veta);
+  overflow: hidden;
+}
+
+.nombres div,
+.carril {
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+
+.nombres div {
+  padding: 0 8px;
+  color: var(--papel-2);
+  gap: 4px;
+}
+
+.nombres div.con-pista {
+  color: var(--papel);
+}
+
+.carriles {
+  position: relative;
+  overflow: hidden;
+}
+
+.carril {
+  position: relative;
+  border-bottom: 1px solid var(--tambor-2);
+}
+
+.carril:nth-child(odd) {
+  background: color-mix(in srgb, var(--tambor-2) 40%, transparent);
+}
+
+.tramo {
+  position: absolute;
+  top: 10px;
+  height: 2px;
+  background: var(--veta);
+  pointer-events: none;
+}
+
+.keyframe {
+  position: absolute;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: grab;
+}
+
+.keyframe svg {
+  width: 14px;
+  height: 14px;
+  fill: var(--papel-2);
+  stroke: var(--tambor-0);
+  stroke-width: 1;
+}
+
+.keyframe[aria-pressed='true'] svg {
+  fill: var(--laton);
+}
+
+.cabezal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--laton);
+  pointer-events: none;
+}
+
+.cabezal::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--laton);
+}
+
+/* Marcas de la regla: una rendija por cuadro cuando caben, como el tambor. */
+.marca-regla {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  background: var(--veta);
+}
+
+.marca-regla.segundo {
+  background: var(--papel-2);
+}
+
+.etiqueta-regla {
+  position: absolute;
+  top: 2px;
+  margin-left: 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--papel-2);
+}
+
+/* --- Editor de curva --- */
+
+.curva-caja {
+  width: 100%;
+  aspect-ratio: 1.4;
+  background: var(--tambor-0);
+  border: 1px solid var(--veta);
+  border-radius: var(--radio);
+  touch-action: none;
+}
+
+.curva-caja .rejilla {
+  stroke: var(--tambor-3);
+  stroke-width: 0.004;
+}
+
+.curva-caja .trazo {
+  fill: none;
+  stroke: var(--papel);
+  stroke-width: 0.012;
+}
+
+.curva-caja .brazo {
+  stroke: var(--laton);
+  stroke-width: 0.006;
+}
+
+.curva-caja .asa {
+  fill: var(--laton);
+  cursor: grab;
+}
+
+.curva-caja .asa:focus-visible {
+  outline: none;
+  stroke: var(--laton-claro);
+  stroke-width: 0.02;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.presets .boton {
+  border-color: var(--borde-control);
+  font-size: 12px;
+}
+
+.progreso {
+  height: 4px;
+  background: var(--tambor-3);
+  border-radius: var(--radio);
+  overflow: hidden;
+  width: 120px;
+}
+
+.progreso div {
+  height: 100%;
+  background: var(--laton);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
