@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "corazon",
+      "ruta": "../muestras/corazon.svg",
+      "hash": "sha256:d6662a0fb1df37edd1471bffb698d67f70c06cc8eacec880c2f1990ddb3bb1fa"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 10.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "corazon",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 8.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Contexto de Claude y planeación local (skill gitignore)
+CLAUDE.md
+steps.md
+plan.md
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Secretos
+.env
+.env.*
+*.pem
+*.key
+
+# Compilación de Rust
+target/
+
+# Salidas de render (videos y cuadros que genera el CLI)
+salidas/
