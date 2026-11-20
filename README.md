@@ -30,7 +30,7 @@ El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), 
 
 ## Instalación
 
-1. Instala [Rust](https://rustup.rs) 1.85 o posterior y [ffmpeg](https://ffmpeg.org/download.html).
+1. Instala [Rust](https://rustup.rs) 1.87 o posterior y [ffmpeg](https://ffmpeg.org/download.html).
 2. Clona el repo y compila:
 
 ```bash
