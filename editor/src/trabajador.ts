@@ -7,11 +7,21 @@ import { Nucleo } from './nucleo.ts';
 export type AlTrabajador =
   | { tipo: 'iniciar'; modulo: WebAssembly.Module }
   | { tipo: 'asset'; id: string; datos: Uint8Array }
-  | { tipo: 'cargar'; version: number; json: string; toma: string; ancho: number; alto: number; fps: number }
+  | {
+      tipo: 'cargar';
+      version: number;
+      json: string;
+      toma: string;
+      ancho: number;
+      alto: number;
+      fps: number;
+      /** Cuadro que se dibuja en cuanto termina de cargar (vista previa en pausa). */
+      dibujar: number | null;
+    }
   | { tipo: 'dibujar'; version: number; i: number };
 
 export type DelTrabajador =
-  | { tipo: 'cargado'; version: number; cuadros: number }
+  | { tipo: 'cargado'; version: number; cuadros: number; pixeles: ArrayBuffer | null }
   | { tipo: 'error'; version: number; mensaje: string }
   | { tipo: 'cuadro'; version: number; i: number; pixeles: ArrayBuffer | null };
 
@@ -40,7 +50,9 @@ self.onmessage = (evento: MessageEvent<AlTrabajador>) => {
         try {
           nucleo.cargar(m.json, m.toma, m.ancho, m.alto, m.fps);
           cargada = m.version;
-          responder({ tipo: 'cargado', version: m.version, cuadros: nucleo.cuadros() });
+          const cuadros = nucleo.cuadros();
+          const pixeles = m.dibujar !== null && m.dibujar < cuadros ? nucleo.dibujar(m.dibujar).slice().buffer : null;
+          responder({ tipo: 'cargado', version: m.version, cuadros, pixeles }, pixeles ? [pixeles] : []);
         } catch (e) {
           cargada = -1;
           responder({ tipo: 'error', version: m.version, mensaje: (e as Error).message });

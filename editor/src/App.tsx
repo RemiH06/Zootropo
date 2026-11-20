@@ -14,6 +14,7 @@ import {
   toma as tomaDe,
 } from './operaciones.ts';
 import { Panel } from './Panel.tsx';
+import { reloj } from './reloj.ts';
 import type { Parametro, Proyecto } from './proyecto.ts';
 import * as sistema from './sistema.ts';
 import type { VistaPrevia } from './vista-previa.ts';
@@ -68,7 +69,11 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   const [guardado, setGuardado] = useState<Proyecto | null>(null);
   const [ruta, setRuta] = useState<string | null>(null);
   const [selCruda, setSel] = useState<Seleccion>({ escena: 0, toma: 0, capa: null, keyframe: null });
-  const [tiempo, setTiempo] = useState(0);
+  const [tiempo, setTiempoEstado] = useState(0);
+  const setTiempo = useCallback((t: number) => {
+    reloj.fijar(t);
+    setTiempoEstado(t);
+  }, []);
   const [mensaje, setMensaje] = useState<Mensaje>({ texto: 'Proyecto nuevo sin guardar' });
   const [exportando, setExportando] = useState<number | null>(null);
   // Sube cada vez que cambian los assets que tienen los workers: la vista previa vuelve a cargar.

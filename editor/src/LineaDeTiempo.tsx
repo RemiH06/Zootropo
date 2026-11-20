@@ -4,6 +4,7 @@ import { FormaKeyframe } from './iconos.tsx';
 import { capa as capaDe, moverKeyframe, ponerKeyframe, toma as tomaDe } from './operaciones.ts';
 import { animablesDe } from './parametros.ts';
 import type { Curva, Parametro } from './proyecto.ts';
+import { useReloj } from './reloj.ts';
 
 function tipoDeCurva(c: Curva): string {
   if (typeof c === 'object') return 'bezier';
@@ -112,7 +113,9 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
 
   return (
     <section className="linea" aria-label="Línea de tiempo">
-      <div className="linea-esquina">{tiempo.toFixed(2)} s</div>
+      <div className="linea-esquina">
+        <Segundos />
+      </div>
       <div
         className="regla"
         onPointerDown={arrastrarCabezal}
@@ -138,7 +141,7 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
               {Math.round(m.t)}
             </span>
           ))}
-        <div className="cabezal" style={{ left: aX(tiempo) }} />
+        <Cabezal aX={aX} />
       </div>
       <div className="nombres">
         {capa ? (
@@ -194,8 +197,17 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
               </div>
             );
           })}
-        <div className="cabezal" style={{ left: aX(tiempo) }} />
+        <Cabezal aX={aX} />
       </div>
     </section>
   );
+}
+
+/** Cabezal al día con el reloj: al reproducir se mueve sin renderizar la línea entera. */
+function Cabezal({ aX }: { aX: (t: number) => number }) {
+  return <div className="cabezal" style={{ left: aX(useReloj()) }} />;
+}
+
+function Segundos() {
+  return <>{useReloj().toFixed(2)} s</>;
 }

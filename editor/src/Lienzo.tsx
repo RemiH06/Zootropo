@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Mensaje } from './App.tsx';
 import { BotonIcono } from './iconos.tsx';
+import { reloj, useReloj } from './reloj.ts';
 import type { VistaPrevia } from './vista-previa.ts';
 
 interface Props {
@@ -48,14 +49,24 @@ export function Lienzo(props: Props) {
     const ctx = lienzo.current?.getContext('2d');
     if (!ctx || pixeles.length !== ancho * alto * 4) return;
     ctx.putImageData(new ImageData(pixeles, ancho, alto), 0, 0);
+    // Contador de cuadros pintados: con él la prueba de punta a punta mide la latencia.
+    const c = lienzo.current!;
+    c.dataset.pintados = String(Number(c.dataset.pintados ?? 0) + 1);
   };
 
-  // Cada cambio del proyecto o de la resolución vuelve a cargar la toma en los workers.
-  useEffect(() => {
+  // Cada cambio del proyecto o de la resolución vuelve a cargar la toma en los workers;
+  // en pausa, el mismo mensaje dibuja el cuadro del cabezal. Va en un efecto de layout
+  // para mandarlo antes de que el navegador pinte, no un cuadro de pantalla después.
+  const cuadroActual = useRef(cuadro);
+  cuadroActual.current = cuadro;
+  const pausada = useRef(!reproduciendo);
+  pausada.current = !reproduciendo;
+  useLayoutEffect(() => {
     let vigente = true;
-    vista.cargar(json, tomaId, ancho, alto, fps).then(
-      (n) => {
+    vista.cargar(json, tomaId, ancho, alto, fps, pausada.current ? cuadroActual.current : null).then(
+      ({ cuadros: n, pixeles }) => {
         if (!vigente) return;
+        if (pixeles) pintar(pixeles);
         setCuadros(n);
         setCargada((c) => c + 1);
       },
@@ -68,9 +79,10 @@ export function Lienzo(props: Props) {
     };
   }, [vista, json, tomaId, ancho, alto, fps, assetsListos, avisar]);
 
-  // En pausa: el cuadro del cabezal; si el cabezal se mueve, el pedido viejo se descarta.
+  // En pausa: el cuadro del cabezal cuando se mueve (la carga ya dibuja el suyo); si se
+  // mueve otra vez antes de llegar, el pedido viejo se descarta.
   useEffect(() => {
-    if (reproduciendo || !cargada) return;
+    if (reproduciendo || !cuadros) return;
     let vigente = true;
     vista.cancelar();
     vista.solicitar(cuadro).then((px) => {
@@ -79,9 +91,9 @@ export function Lienzo(props: Props) {
     return () => {
       vigente = false;
     };
-    // `pintar` depende de ancho y alto, que ya cambian `cargada`.
+    // Solo al mover el cabezal o al pausar; los cambios del proyecto los dibuja la carga.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vista, cuadro, cargada, reproduciendo]);
+  }, [vista, cuadro, reproduciendo]);
 
   // Reproducción.
   const tiempoInicial = useRef(0);
@@ -124,7 +136,7 @@ export function Lienzo(props: Props) {
         pintar(listos.get(mostrar)!);
         ultimo = mostrar;
         mostrados.push(ahora);
-        setTiempo(mostrar / fps);
+        reloj.fijar(mostrar / fps);
         for (const i of listos.keys()) if (i <= mostrar) listos.delete(i);
       }
       while (mostrados.length && mostrados[0] < ahora - 1000) mostrados.shift();
@@ -140,6 +152,8 @@ export function Lienzo(props: Props) {
       cancelAnimationFrame(raf);
       vista.cancelar();
       setFpsMedido(null);
+      // El editor se pone al día con el cuadro en que se quedó.
+      setTiempo(reloj.leer());
     };
     // Se reinicia al cambiar el proyecto (`cargada`), no con cada avance del tiempo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,9 +203,7 @@ export function Lienzo(props: Props) {
           presionado={reproduciendo}
         />
         <BotonIcono icono="siguiente" etiqueta="Cuadro siguiente" atajo="→" onClick={() => irA(cuadro + 1)} disabled={reproduciendo} />
-        <span>
-          {String(cuadro + 1).padStart(4, ' ')}/{cuadros} · {tiempo.toFixed(2)}/{duracion.toFixed(2)} s
-        </span>
+        <Contador fps={fps} cuadros={cuadros} duracion={duracion} />
         <label>
           <span className="sub">Calidad </span>
           <select value={calidad} onChange={(e) => setCalidad(Number(e.target.value))}>
@@ -207,5 +219,16 @@ export function Lienzo(props: Props) {
         </span>
       </div>
     </section>
+  );
+}
+
+/** Cuadro y segundo que se ven; se actualiza solo, sin renderizar el lienzo entero. */
+function Contador({ fps, cuadros, duracion }: { fps: number; cuadros: number; duracion: number }) {
+  const t = useReloj();
+  const cuadro = Math.min(Math.round(t * fps), Math.max(cuadros - 1, 0));
+  return (
+    <span>
+      {String(cuadro + 1).padStart(4, ' ')}/{cuadros} · {t.toFixed(2)}/{duracion.toFixed(2)} s
+    </span>
   );
 }

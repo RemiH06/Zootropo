@@ -3,6 +3,11 @@
 
 import type { AlTrabajador, DelTrabajador } from './trabajador.ts';
 
+export interface Carga {
+  cuadros: number;
+  pixeles: Uint8ClampedArray<ArrayBuffer> | null;
+}
+
 interface Pedido {
   i: number;
   version: number;
@@ -15,7 +20,13 @@ export class VistaPrevia {
   private cola: Pedido[] = [];
   private readonly ocupados = new Map<Worker, Pedido>();
   private version = 0;
-  private cargando: { version: number; resolver: (cuadros: number) => void; rechazar: (e: Error) => void } | null = null;
+  private cargando: {
+    version: number;
+    /** El worker que además dibuja el cuadro pedido; su respuesta resuelve la carga. */
+    quien: Worker;
+    resolver: (r: Carga) => void;
+    rechazar: (e: Error) => void;
+  } | null = null;
 
   constructor(modulo: WebAssembly.Module, cuantos: number) {
     this.trabajadores = Array.from({ length: cuantos }, () => {
@@ -41,18 +52,23 @@ export class VistaPrevia {
   }
 
   /**
-   * Carga el proyecto en todos los workers. Resuelve con los cuadros de la toma cuando
-   * el primero termina, o rechaza con el error del núcleo. Los cuadros pedidos antes
+   * Carga el proyecto en todos los workers y, si se pide, dibuja de una vez el cuadro
+   * `dibujar` (sin otro viaje de ida y vuelta: así un cambio se ve antes). Resuelve con
+   * los cuadros de la toma, o rechaza con el error del núcleo. Los cuadros pedidos antes
    * de esta llamada se descartan.
    */
-  cargar(json: string, toma: string, ancho: number, alto: number, fps: number): Promise<number> {
+  cargar(json: string, toma: string, ancho: number, alto: number, fps: number, dibujar: number | null = null): Promise<Carga> {
     const version = ++this.version;
     this.cancelar();
     this.cargando?.rechazar(new Error('reemplazada'));
-    const promesa = new Promise<number>((resolver, rechazar) => {
-      this.cargando = { version, resolver, rechazar };
+    // Uno libre, si lo hay, para no esperar a que termine otro cuadro.
+    const quien = this.libres.at(-1) ?? this.trabajadores[0];
+    const promesa = new Promise<Carga>((resolver, rechazar) => {
+      this.cargando = { version, quien, resolver, rechazar };
     });
-    for (const w of this.trabajadores) this.enviar(w, { tipo: 'cargar', version, json, toma, ancho, alto, fps });
+    for (const w of this.trabajadores) {
+      this.enviar(w, { tipo: 'cargar', version, json, toma, ancho, alto, fps, dibujar: w === quien ? dibujar : null });
+    }
     return promesa;
   }
 
@@ -94,9 +110,9 @@ export class VistaPrevia {
       return;
     }
     const c = this.cargando;
-    if (!c || m.version !== c.version) return;
+    if (!c || m.version !== c.version || w !== c.quien) return;
     this.cargando = null;
-    if (m.tipo === 'cargado') c.resolver(m.cuadros);
+    if (m.tipo === 'cargado') c.resolver({ cuadros: m.cuadros, pixeles: m.pixeles && new Uint8ClampedArray(m.pixeles) });
     else c.rechazar(new Error(m.mensaje));
   }
 
