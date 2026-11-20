@@ -124,7 +124,7 @@ mod pruebas {
 
     fn corazon() -> Vec<Punto> {
         let svg = include_bytes!("../../../muestras/corazon.svg");
-        contorno::desde_svg(svg).unwrap()[0].muestrear(512)
+        contorno::desde_svg(svg).unwrap()[0].contornos[0].muestrear(512)
     }
 
     fn error_maximo(a: &[Punto], b: &[Punto]) -> f64 {

@@ -2,7 +2,7 @@
 
 Zootropo es GPL-3.0-or-later (`LICENSE`). Lo que exporta (videos, cuadros, imágenes) no queda bajo la GPL.
 
-Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-19, iteración 1.
+Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-19, iteración 2.
 
 ## Dependencias directas
 
@@ -11,6 +11,8 @@ Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión
 | usvg | 0.50.0 | Apache-2.0 OR MIT | Leer SVG y resolver figuras básicas y transformaciones a trazos. Sin las funciones de texto ni fuentes del sistema. |
 | tiny-skia | 0.12.0 | BSD-3-Clause | Rasterizar cuadros en CPU, igual en nativo y en WASM. |
 | libm | 0.2.16 | MIT | Seno y coseno en Rust puro: mismos bits en cualquier plataforma. |
+| png | 0.18.1 | MIT OR Apache-2.0 | Leer PNG (ya venía como dependencia de tiny-skia). |
+| zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | Leer JPG. Sin las funciones `x86` ni `neon`: la ruta escalar da los mismos pixeles en nativo y en WASM. |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Hash de assets y de cuadros. |
 | serde, serde_json | 1.0 | MIT OR Apache-2.0 | Formato de proyecto en JSON. |
 
@@ -30,6 +32,18 @@ cargo tree -e normal --prefix none -f "{p} {l}"
 
 ## Código portado
 
-Ninguno en la iteración 1. La DFT, el muestreo por longitud de arco y el aplanado de Bézier están escritos desde cero.
+Ninguno. Todo está escrito desde cero a partir de la descripción publicada de cada algoritmo:
 
-Por revisar en la iteración 2: vtracer (MIT) y potrace (GPL-2.0-or-later, compatible porque Zootropo es GPL-3.0-or-later).
+| Algoritmo | Fuente | Dónde |
+|---|---|---|
+| DFT, muestreo por longitud de arco, aplanado de Bézier | Definiciones de libro | `fourier.rs`, `contorno.rs` |
+| k-means (Lloyd) con siembra maximin ponderada | Lloyd (1982); Arthur y Vassilvitskii (2007), sin el azar | `vectorizar/cuantizar.rs` |
+| Componentes conexas y seguimiento de bordes sobre las esquinas de pixel | Definiciones de libro | `vectorizar/regiones.rs` |
+| Adelgazamiento | Guo y Hall, "Parallel thinning with two-subiteration algorithms", CACM 32(3), 1989 | `vectorizar/esqueleto.rs` |
+| Simplificación de polilíneas | Ramer (1972); Douglas y Peucker (1973) | `vectorizar/simplificar.rs` |
+
+vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no se usan: ninguno garantiza un tope de N colores (RF-03), los dos trazan el borde de cada línea en vez de su eje, y vtracer usa funciones trigonométricas del sistema que pueden dar bits distintos entre plataformas.
+
+## Imágenes de prueba
+
+`muestras/` es del repo: las figuras salen de `examples/muestras.rs`, `ilustracion.jpg` es `ilustracion.png` guardada con Pillow, y `dresscat.png` es un dibujo de RemLam.

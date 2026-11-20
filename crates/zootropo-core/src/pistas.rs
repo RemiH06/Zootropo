@@ -3,7 +3,7 @@
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 
-/// Parámetros animables en la iteración 1. Posición, rotación y color llegan con el
+/// Parámetros animables. Posición, rotación y color llegan con el
 /// editor (RF-09); agregar una variante no rompe proyectos viejos (RNF-08).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -16,6 +16,8 @@ pub enum Parametro {
     Grosor,
     /// Lado mayor de la figura como fracción del lado menor del cuadro.
     Escala,
+    /// Opacidad del relleno de las figuras cerradas, de 0 a 1.
+    Relleno,
 }
 
 /// Cómo se llega del keyframe actual al siguiente. Ease y Bézier editable llegan

@@ -6,18 +6,38 @@ use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
+use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-use zootropo_core::proyecto::{Asset, ParametrosFourier, Proyecto};
+use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto};
+use zootropo_core::raster::{Formato, Imagen};
 use zootropo_core::render::{Ajustes, Renderizador};
+use zootropo_core::vectorizar::{self, Modo, ParametrosVectorizacion};
 use zootropo_core::{Result, error};
 
 const AYUDA: &str = "\
 zootropo: imagen y animación con algoritmos clásicos
 
 USO
-  zootropo nuevo <figura.svg> [-o proyecto.zoo.json] [--duracion SEG]
+  zootropo nuevo <figura.svg|imagen.png|imagen.jpg> [-o proyecto.zoo.json]
+                 [--duracion SEG] [opciones de vectorización]
       Crea un proyecto de una toma que dibuja la figura con epiciclos.
-      Por omisión el proyecto queda junto a la figura y dura 10 s.
+      Por omisión el proyecto queda junto a la figura y dura 10 s. Una imagen
+      PNG o JPG se vectoriza al renderizar con los parámetros que quedan en el
+      proyecto; sus trazos se dibujan uno tras otro y, en modo regiones, con
+      el color y el relleno de cada región.
+
+  zootropo vectorizar <imagen.png|imagen.jpg> [-o salida.svg] [opciones de vectorización]
+      Vectoriza la imagen y guarda las figuras en SVG para revisarlas. Por
+      omisión el SVG queda junto a la imagen.
+
+  Opciones de vectorización
+      --modo regiones|linea   regiones: borde de cada región de color (por omisión).
+                              linea: eje central de un dibujo de línea.
+      --colores N             regiones: colores de la paleta, de 2 a 16 (8).
+      --umbral U              linea: luminancia de 0 a 1 bajo la cual es tinta (0.5).
+      --tolerancia PX         distancia máxima al borde exacto al simplificar (1; 0.8 en linea).
+      --area-minima PX        manchas más chicas se absorben en su vecina (16).
+      --con-fondo             regiones: traza también el color del borde de la imagen.
 
   zootropo render <proyecto.zoo.json> [--toma ID] [--salida video.mp4|video.webm]
                   [--cuadros CARPETA] [--resolucion ANCHOxALTO] [--fps N]
@@ -35,6 +55,7 @@ fn main() -> ExitCode {
     let resultado = match args.first().map(String::as_str) {
         Some("nuevo") => nuevo(&args[1..]),
         Some("render") => render(&args[1..]),
+        Some("vectorizar") => vectorizar_cmd(&args[1..]),
         None | Some("ayuda" | "-h" | "--help") => {
             print!("{AYUDA}");
             Ok(())
@@ -63,7 +84,10 @@ impl Argumentos {
         let mut i = 0;
         while i < args.len() {
             let a = &args[i];
-            if a.starts_with('-') {
+            if BANDERAS.contains(&a.as_str()) && permitidas.contains(&a.as_str()) {
+                opciones.push((a.clone(), String::new()));
+                i += 1;
+            } else if a.starts_with('-') {
                 if !permitidas.contains(&a.as_str()) {
                     return Err(error!("opción desconocida {a}. Usa `zootropo ayuda`."));
                 }
@@ -86,6 +110,12 @@ impl Argumentos {
             .map(|(_, v)| v.as_str())
     }
 
+    fn numero<T: std::str::FromStr>(&self, nombre: &str) -> Result<Option<T>> {
+        self.opcion(nombre)
+            .map(|v| v.parse().map_err(|_| error!("{nombre} no es un número válido: «{v}»")))
+            .transpose()
+    }
+
     fn unico_posicional(&self, que: &str) -> Result<&str> {
         match self.posicionales.as_slice() {
             [uno] => Ok(uno),
@@ -95,15 +125,82 @@ impl Argumentos {
     }
 }
 
-fn nuevo(args: &[String]) -> Result<()> {
-    let args = Argumentos::leer(args, &["-o", "--duracion"])?;
-    let figura = Path::new(args.unico_posicional("la figura SVG")?);
-    let duracion: f64 = match args.opcion("--duracion") {
-        Some(v) => v
-            .parse()
-            .map_err(|_| error!("--duracion debe ser un número de segundos"))?,
-        None => 10.0,
+/// Opciones que no llevan valor.
+const BANDERAS: [&str; 1] = ["--con-fondo"];
+const OPCIONES_VECTORIZACION: [&str; 6] = [
+    "--modo",
+    "--colores",
+    "--umbral",
+    "--tolerancia",
+    "--area-minima",
+    "--con-fondo",
+];
+
+fn parametros_vectorizacion(args: &Argumentos) -> Result<ParametrosVectorizacion> {
+    let modo = match args.opcion("--modo") {
+        None | Some("regiones") => Modo::Regiones,
+        Some("linea" | "línea") => Modo::Linea,
+        Some(otro) => return Err(error!("--modo «{otro}»: usa regiones o linea")),
     };
+    let mut p = ParametrosVectorizacion::por_modo(modo);
+    if let Some(v) = args.numero("--colores")? {
+        p.colores = v;
+    }
+    if let Some(v) = args.numero("--umbral")? {
+        p.umbral = v;
+    }
+    if let Some(v) = args.numero("--tolerancia")? {
+        p.tolerancia = v;
+    }
+    if let Some(v) = args.numero("--area-minima")? {
+        p.area_minima = v;
+    }
+    if args.opcion("--con-fondo").is_some() {
+        p.omitir_fondo = false;
+    }
+    p.validar()?;
+    Ok(p)
+}
+
+/// Vectoriza e informa cuántas figuras y contornos salieron.
+fn vectorizar_imagen(datos: &[u8], p: &ParametrosVectorizacion) -> Result<(Imagen, Vec<Figura>)> {
+    let inicio = Instant::now();
+    let imagen = Imagen::decodificar(datos)?;
+    let figuras = vectorizar::vectorizar(&imagen, p)?;
+    let contornos: usize = figuras.iter().map(|f| f.contornos.len()).sum();
+    eprintln!(
+        "{}x{}: {} figuras, {contornos} contornos en {:.2} s",
+        imagen.ancho,
+        imagen.alto,
+        figuras.len(),
+        inicio.elapsed().as_secs_f64()
+    );
+    Ok((imagen, figuras))
+}
+
+fn vectorizar_cmd(args: &[String]) -> Result<()> {
+    let permitidas: Vec<&str> = ["-o"].into_iter().chain(OPCIONES_VECTORIZACION).collect();
+    let args = Argumentos::leer(args, &permitidas)?;
+    let entrada = Path::new(args.unico_posicional("la imagen")?);
+    let datos = std::fs::read(entrada).map_err(|e| error!("no se pudo leer {}: {e}", entrada.display()))?;
+    let (imagen, figuras) = vectorizar_imagen(&datos, &parametros_vectorizacion(&args)?)?;
+    let salida = args
+        .opcion("-o")
+        .map_or_else(|| entrada.with_extension("svg"), PathBuf::from);
+    if salida == entrada {
+        return Err(error!("la salida no puede ser la misma imagen"));
+    }
+    std::fs::write(&salida, vectorizar::a_svg(&figuras, imagen.ancho, imagen.alto))
+        .map_err(|e| error!("no se pudo escribir {}: {e}", salida.display()))?;
+    println!("{}", salida.display());
+    Ok(())
+}
+
+fn nuevo(args: &[String]) -> Result<()> {
+    let permitidas: Vec<&str> = ["-o", "--duracion"].into_iter().chain(OPCIONES_VECTORIZACION).collect();
+    let args = Argumentos::leer(args, &permitidas)?;
+    let figura = Path::new(args.unico_posicional("la figura (SVG, PNG o JPG)")?);
+    let duracion: f64 = args.numero("--duracion")?.unwrap_or(10.0);
     let salida = match args.opcion("-o") {
         Some(o) => PathBuf::from(o),
         None => figura.with_extension("zoo.json"),
@@ -113,8 +210,29 @@ fn nuevo(args: &[String]) -> Result<()> {
     }
 
     let datos = std::fs::read(figura).map_err(|e| error!("no se pudo leer {}: {e}", figura.display()))?;
-    // Falla aquí, y no hasta el render, si el SVG no sirve.
-    zootropo_core::contorno::desde_svg(&datos)?;
+    // Falla aquí, y no hasta el render, si la figura no sirve.
+    let mut parametros = ParametrosFourier::default();
+    let vectorizacion = if Formato::de(&datos) == Formato::Svg {
+        if args
+            .opciones
+            .iter()
+            .any(|(n, _)| OPCIONES_VECTORIZACION.contains(&n.as_str()))
+        {
+            return Err(error!("las opciones de vectorización solo aplican a PNG y JPG"));
+        }
+        zootropo_core::contorno::desde_svg(&datos)?;
+        None
+    } else {
+        let p = parametros_vectorizacion(&args)?;
+        vectorizar_imagen(&datos, &p)?;
+        // Muchos trazos a la vez saturan: uno tras otro, y cada región con su color y relleno.
+        parametros.orden = Orden::Secuencial;
+        if p.modo == Modo::Regiones {
+            parametros.colores_originales = true;
+            parametros.relleno = 1.0;
+        }
+        Some(p)
+    };
     let carpeta_proyecto = salida
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -146,7 +264,7 @@ fn nuevo(args: &[String]) -> Result<()> {
             },
         ],
     };
-    let proyecto = Proyecto::nuevo(asset, duracion, ParametrosFourier::default(), vec![avance]);
+    let proyecto = Proyecto::nuevo(asset, duracion, parametros, vectorizacion, vec![avance]);
     proyecto.guardar(&salida)?;
     println!("{}", salida.display());
     Ok(())

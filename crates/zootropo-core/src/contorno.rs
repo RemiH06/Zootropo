@@ -1,5 +1,7 @@
-//! Contornos: polilíneas sacadas de un SVG y su remuestreo por longitud de arco.
+//! Contornos: polilíneas sacadas de un SVG o de la vectorización, y su remuestreo
+//! por longitud de arco.
 
+use crate::color::Rgba;
 use crate::{Result, error};
 use tiny_skia::{PathSegment, Point, Transform};
 
@@ -12,32 +14,63 @@ pub struct Contorno {
     pub cerrado: bool,
 }
 
+/// Lo que se dibuja y se rellena junto: un `<path>` del SVG o una región de color de
+/// la imagen (su borde exterior más sus huecos).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Figura {
+    pub contornos: Vec<Contorno>,
+    /// Color de la fuente (relleno sólido del SVG, color de la región), si lo tiene.
+    pub color: Option<Rgba>,
+}
+
 /// Tramos rectos por cada curva Bézier al aplanar. Con 32 el error de cuerda de una
 /// curva que ocupa toda la pantalla a 1080p queda muy por debajo de medio pixel.
 const SUBDIVISIONES: usize = 32;
 const EPSILON: f64 = 1e-9;
 
-/// Extrae todos los subtrazos de un SVG (paths, rect, circle, polygon...) con sus
-/// transformaciones ya aplicadas, en el orden del documento.
-pub fn desde_svg(datos: &[u8]) -> Result<Vec<Contorno>> {
+/// Extrae una figura por cada `<path>` de un SVG (o rect, circle, polygon...) con
+/// sus transformaciones ya aplicadas, en el orden del documento.
+pub fn desde_svg(datos: &[u8]) -> Result<Vec<Figura>> {
     let opciones = usvg::Options::default();
     let arbol = usvg::Tree::from_data(datos, &opciones).map_err(|e| error!("SVG inválido: {e}"))?;
-    let mut contornos = Vec::new();
-    recorrer(arbol.root(), &mut contornos);
-    if contornos.is_empty() {
+    let mut figuras = Vec::new();
+    recorrer(arbol.root(), &mut figuras);
+    if figuras.is_empty() {
         return Err(error!("el SVG no tiene trazos con longitud"));
     }
-    Ok(contornos)
+    Ok(figuras)
 }
 
-fn recorrer(grupo: &usvg::Group, salida: &mut Vec<Contorno>) {
+fn recorrer(grupo: &usvg::Group, salida: &mut Vec<Figura>) {
     for nodo in grupo.children() {
         match nodo {
             usvg::Node::Group(g) => recorrer(g, salida),
-            usvg::Node::Path(p) => aplanar(p.data(), p.abs_transform(), salida),
+            usvg::Node::Path(p) => {
+                let mut contornos = Vec::new();
+                aplanar(p.data(), p.abs_transform(), &mut contornos);
+                if !contornos.is_empty() {
+                    salida.push(Figura {
+                        contornos,
+                        color: color_solido(p),
+                    });
+                }
+            }
             // Imágenes y texto no aportan contornos en la v1.
             _ => {}
         }
+    }
+}
+
+/// Relleno sólido del path o, si no tiene, su trazo sólido.
+fn color_solido(p: &usvg::Path) -> Option<Rgba> {
+    let (paint, opacidad) = match (p.fill(), p.stroke()) {
+        (Some(f), _) => (f.paint(), f.opacity()),
+        (None, Some(s)) => (s.paint(), s.opacity()),
+        (None, None) => return None,
+    };
+    match paint {
+        usvg::Paint::Color(c) => Some(Rgba([c.red, c.green, c.blue, opacidad.to_u8()])),
+        _ => None,
     }
 }
 
@@ -103,7 +136,7 @@ fn combinar(terminos: &[(Punto, f64)]) -> Punto {
         .fold([0.0, 0.0], |acc, (p, w)| [acc[0] + p[0] * w, acc[1] + p[1] * w])
 }
 
-fn distancia(a: Punto, b: Punto) -> f64 {
+pub fn distancia(a: Punto, b: Punto) -> f64 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
 }
 
@@ -122,6 +155,16 @@ fn cerrar(actual: &mut Vec<Punto>, mut cerrado: bool, salida: &mut Vec<Contorno>
 }
 
 impl Contorno {
+    /// Longitud de la polilínea, contando el cierre si es cerrada.
+    pub fn largo(&self) -> f64 {
+        let cierre = if self.cerrado {
+            distancia(*self.puntos.last().unwrap(), self.puntos[0])
+        } else {
+            0.0
+        };
+        self.puntos.windows(2).map(|p| distancia(p[0], p[1])).sum::<f64>() + cierre
+    }
+
     /// `n` puntos equiespaciados por longitud de arco, listos para la DFT (`n` par).
     ///
     /// Un contorno abierto se recorre de ida y de vuelta para volverlo cerrado sin
@@ -190,15 +233,20 @@ mod pruebas {
 
     #[test]
     fn rect_da_un_contorno_cerrado() {
-        let c = desde_svg(CUADRADO.as_bytes()).unwrap();
+        let f = desde_svg(CUADRADO.as_bytes()).unwrap();
+        assert_eq!(f.len(), 1);
+        let c = &f[0].contornos;
         assert_eq!(c.len(), 1);
         assert!(c[0].cerrado);
         assert_eq!(c[0].puntos.len(), 4);
+        assert_eq!(c[0].largo(), 160.0);
+        // Sin `fill`, el SVG rellena de negro.
+        assert_eq!(f[0].color, Some(Rgba([0, 0, 0, 255])));
     }
 
     #[test]
     fn muestreo_equiespaciado_en_cerrado() {
-        let c = &desde_svg(CUADRADO.as_bytes()).unwrap()[0];
+        let c = &desde_svg(CUADRADO.as_bytes()).unwrap()[0].contornos[0];
         let m = c.muestrear(16);
         assert_eq!(m.len(), 16);
         // Perímetro 160, 16 muestras: 10 unidades entre vecinas, incluida la última con la primera.
@@ -210,8 +258,11 @@ mod pruebas {
 
     #[test]
     fn abierto_va_y_regresa() {
-        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L100 0" stroke="black"/></svg>"#;
-        let c = &desde_svg(svg.as_bytes()).unwrap()[0];
+        let svg =
+            r##"<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 L100 0" fill="none" stroke="#ff8000"/></svg>"##;
+        let f = &desde_svg(svg.as_bytes()).unwrap()[0];
+        assert_eq!(f.color, Some(Rgba([255, 128, 0, 255])));
+        let c = &f.contornos[0];
         assert!(!c.cerrado);
         let m = c.muestrear(8);
         let xs: Vec<f64> = m.iter().map(|p| p[0]).collect();
@@ -226,9 +277,10 @@ mod pruebas {
         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg">
             <g transform="translate(100 0)"><circle cx="0" cy="0" r="10"/></g>
             <path d="M0 0 L10 0 L10 10 Z M20 20 L30 20 L30 30 Z"/></svg>"#;
-        let c = desde_svg(svg.as_bytes()).unwrap();
-        assert_eq!(c.len(), 3);
-        let [x0, _, x1, _] = caja(&[c[0].puntos.clone()]);
+        let f = desde_svg(svg.as_bytes()).unwrap();
+        assert_eq!(f.len(), 2);
+        assert_eq!(f[1].contornos.len(), 2);
+        let [x0, _, x1, _] = caja(&[f[0].contornos[0].puntos.clone()]);
         assert!((x0 - 90.0).abs() < 1e-3 && (x1 - 110.0).abs() < 1e-3);
     }
 

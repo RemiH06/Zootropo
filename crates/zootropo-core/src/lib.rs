@@ -7,7 +7,9 @@ pub mod contorno;
 pub mod fourier;
 pub mod pistas;
 pub mod proyecto;
+pub mod raster;
 pub mod render;
+pub mod vectorizar;
 
 use std::fmt;
 

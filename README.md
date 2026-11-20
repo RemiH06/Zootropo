@@ -19,12 +19,14 @@
 
 **Zootropo** es un taller de imagen y animación hecho con matemáticas y algoritmos clásicos, sin IA generativa. El nombre viene del zoótropo, el aparato de antes del cine que crea movimiento con dibujos hechos a mano y un mecanismo simple. Aquí el mecanismo es el código: series de Fourier, vectorización, kernels y geometría. Cada efecto es explicable y reproducible: el mismo proyecto da los mismos pixeles.
 
-La versión actual toma una figura en SVG, calcula la transformada de Fourier discreta de cada contorno y la dibuja con epiciclos, los círculos giratorios cuyos radios y fases son los coeficientes. Una línea de tiempo con keyframes anima cuánto se ha dibujado y cuántos círculos se usan, y el resultado sale a video desde la línea de comandos.
+La versión actual toma una figura en SVG, o una imagen PNG o JPG que vectoriza ella misma, calcula la transformada de Fourier discreta de cada contorno y la dibuja con epiciclos, los círculos giratorios cuyos radios y fases son los coeficientes. Una línea de tiempo con keyframes anima cuánto se ha dibujado y cuántos círculos se usan, y el resultado sale a video desde la línea de comandos.
+
+La vectorización tiene dos modos. **Regiones** reduce la imagen a N colores y traza el borde de cada región, para ilustraciones, siluetas y logos. **Línea** saca el eje central de cada trazo de un dibujo a mano, para que una línea sea un solo trazo y no dos bordes.
 
 El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), y el núcleo compilado a WASM da los mismos pixeles que el nativo. Por eso un proyecto puede renderizarse en otra máquina, o mostrarse en una vista previa, sin que cambie lo que se ve.
 
 ```diff
-- Iteración 1 de 5: solo lee SVG y funciona por CLI. La vectorización de PNG/JPG, el morphing y el editor llegan en las siguientes.
+- Iteración 2 de 5: funciona solo por CLI. El morphing y el editor llegan en las siguientes.
 - El video requiere ffmpeg en el PATH (con libx264 para MP4 y libsvtav1 para WebM).
 ```
 
@@ -46,7 +48,15 @@ cargo build --release
 ./target/release/zootropo render ejemplos/mi-corazon.zoo.json --salida salidas/corazon.mp4
 ```
 
-4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s):
+Con una imagen, primero conviene revisar la vectorización y luego crear el proyecto con los mismos parámetros:
+
+```bash
+./target/release/zootropo vectorizar muestras/ilustracion.png --colores 6 -o salidas/casa.svg
+./target/release/zootropo nuevo muestras/ilustracion.png --colores 6 -o ejemplos/mi-casa.zoo.json
+./target/release/zootropo nuevo muestras/dresscat.png --modo linea -o ejemplos/mi-gato.zoo.json
+```
+
+4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release):
 
 ```bash
 cargo test --release
@@ -55,10 +65,24 @@ cargo test --release -- --ignored
 
 ## Argumentos
 
-`zootropo nuevo <figura.svg>` crea un proyecto de una toma que dibuja la figura con epiciclos.
+`zootropo nuevo <figura.svg|imagen.png|imagen.jpg>` crea un proyecto de una toma que dibuja la figura con epiciclos.
 
 - `-o <ruta>` dónde guardar el proyecto (por omisión, junto a la figura con extensión `.zoo.json`).
 - `--duracion <seg>` duración de la toma (10 s por omisión; la figura se termina de dibujar al 80 %).
+- Con PNG o JPG acepta las opciones de vectorización (abajo), que quedan guardadas en el proyecto. Los trazos se dibujan uno tras otro y, en modo regiones, cada región con su color y rellena al terminar.
+
+`zootropo vectorizar <imagen.png|imagen.jpg>` guarda las figuras en SVG para revisarlas antes de animar.
+
+- `-o <salida.svg>` dónde guardarlo (por omisión, junto a la imagen).
+
+Opciones de vectorización:
+
+- `--modo regiones|linea` regiones traza el borde de cada región de color (por omisión); linea, el eje central de un dibujo de línea.
+- `--colores <n>` regiones: colores de la paleta, de 2 a 16 (8 por omisión).
+- `--umbral <u>` linea: luminancia de 0 a 1 bajo la cual un pixel es tinta (0.5).
+- `--tolerancia <px>` distancia máxima al borde exacto al simplificar (1; 0.8 en linea).
+- `--area-minima <px>` las manchas más chicas se absorben en su vecina; en linea también se rellenan los huecos chicos (16).
+- `--con-fondo` regiones: traza también el color que domina el borde de la imagen, que por omisión se toma como papel.
 
 `zootropo render <proyecto.zoo.json>` renderiza una toma sin interfaz.
 
@@ -72,21 +96,26 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 
 ## Funciones
 
-- Lectura de SVG con paths, figuras básicas (`rect`, `circle`, `ellipse`, `polygon`) y transformaciones; cada subtrazo es un contorno.
+- Lectura de SVG con paths, figuras básicas (`rect`, `circle`, `ellipse`, `polygon`) y transformaciones; cada subtrazo es un contorno y cada path guarda su color.
+- Lectura de PNG (con transparencia) y JPG, con decodificadores en Rust puro que dan los mismos pixeles en nativo y en WASM.
+- Vectorización en modo regiones: cuantización a N colores con k-means sin azar, componentes conexas, absorción de manchas chicas y borde exacto de cada región con sus huecos. Una silueta de 1024 px vuelve con IoU de 0.997, y una imagen de 2048 px con 8 colores se vectoriza en 0.4 s.
+- Vectorización en modo línea: umbral, limpieza de manchas y huecos, esqueleto de Guo-Hall, poda de espolones y unión de las ramas que siguen la misma dirección en cada cruce.
+- Orden de dibujo: cada trazo empieza cerca de donde terminó el anterior. En orden secuencial se dibujan uno tras otro, con epiciclos solo en el que está en curso.
+- Relleno animable de las figuras cerradas y colores tomados de la fuente.
 - Muestreo por longitud de arco; los trazos abiertos se recorren de ida y vuelta para cerrarlos sin salto.
 - DFT directa con senos de `libm`: los mismos bits en Windows, Linux y WASM. Con K igual al número de muestras, la forma se reconstruye con error menor a 1e-6 px.
 - Epiciclos visibles u ocultos por capa, con círculos, brazos y la punta que dibuja.
-- Keyframes lineales y de escalón sobre el número de epiciclos, el avance del trazo, el grosor y la escala.
+- Keyframes lineales y de escalón sobre el número de epiciclos, el avance del trazo, el grosor, la escala y el relleno.
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
-- Cuatro figuras de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`).
+- Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
 
 ## Funciones futuras
 
-- Vectorización de PNG y JPG: cuantizar colores, trazar regiones y simplificar (iteración 2).
 - Morphing entre contornos interpolando sus coeficientes, con alineación automática de inicio y sentido (iteración 3).
 - Editor en Tauri con línea de tiempo, curvas de easing y vista previa con el mismo núcleo en WASM (iteración 4).
 - Render por lotes de varias escenas y tomas en otra máquina, con el mismo resultado (iteración 5).
+- Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos.
 
 ## Autoría

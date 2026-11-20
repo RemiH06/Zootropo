@@ -17,6 +17,16 @@ impl Rgba {
         Ok(Rgba([canal(0), canal(2), canal(4), alfa]))
     }
 
+    /// `#rrggbb`, o `#rrggbbaa` si no es opaco.
+    pub fn a_hex(self) -> String {
+        let [r, g, b, a] = self.0;
+        if a == 255 {
+            format!("#{r:02x}{g:02x}{b:02x}")
+        } else {
+            format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
+        }
+    }
+
     pub fn a_skia(self) -> tiny_skia::Color {
         let [r, g, b, a] = self.0;
         tiny_skia::Color::from_rgba8(r, g, b, a)
@@ -34,5 +44,7 @@ mod pruebas {
         assert!(Rgba::desde_hex("ff8000").is_err());
         assert!(Rgba::desde_hex("#ff80").is_err());
         assert!(Rgba::desde_hex("#gg8000").is_err());
+        assert_eq!(Rgba([255, 128, 0, 255]).a_hex(), "#ff8000");
+        assert_eq!(Rgba([0, 0, 255, 128]).a_hex(), "#0000ff80");
     }
 }

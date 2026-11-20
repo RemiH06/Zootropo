@@ -27,7 +27,9 @@ fn carpeta(nombre: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&c);
     std::fs::create_dir_all(&c).unwrap();
     let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
-    std::fs::copy(muestras.join("corazon.svg"), c.join("corazon.svg")).unwrap();
+    for archivo in ["corazon.svg", "dresscat.png", "ilustracion.png"] {
+        std::fs::copy(muestras.join(archivo), c.join(archivo)).unwrap();
+    }
     c
 }
 
@@ -57,6 +59,69 @@ fn nuevo_y_render_determinista() {
     assert!(a.status.success(), "{}", texto(&a));
     assert!(texto(&a).contains("60 cuadros"), "{}", texto(&a));
     assert_eq!(hash(&a), hash(&b));
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// RF-01 y RF-04: un PNG se vuelve proyecto con sus parámetros de vectorización
+/// guardados, y se renderiza igual dos veces.
+#[test]
+fn nuevo_desde_png_y_render_determinista() {
+    let c = carpeta("png-nuevo");
+    let png = c.join("dresscat.png");
+    let o = zootropo(&[
+        "nuevo",
+        png.to_str().unwrap(),
+        "--modo",
+        "linea",
+        "--umbral",
+        "0.4",
+        "--duracion",
+        "2",
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
+    assert!(texto(&o).contains("figuras"), "{}", texto(&o));
+    let proyecto = c.join("dresscat.zoo.json");
+    let json = std::fs::read_to_string(&proyecto).unwrap();
+    for esperado in ["\"modo\": \"linea\"", "\"umbral\": 0.4", "\"orden\": \"secuencial\""] {
+        assert!(
+            json.contains(esperado),
+            "falta {esperado} en:
+{json}"
+        );
+    }
+    let args = [
+        "render",
+        proyecto.to_str().unwrap(),
+        "--resolucion",
+        "320x180",
+        "--fps",
+        "6",
+    ];
+    let (a, b) = (zootropo(&args), zootropo(&args));
+    assert!(a.status.success(), "{}", texto(&a));
+    assert_eq!(hash(&a), hash(&b));
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+#[test]
+fn vectorizar_a_svg() {
+    let c = carpeta("vectorizar");
+    let svg = c.join("casa.svg");
+    let o = zootropo(&[
+        "vectorizar",
+        c.join("ilustracion.png").to_str().unwrap(),
+        "--colores",
+        "6",
+        "-o",
+        svg.to_str().unwrap(),
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let contenido = std::fs::read_to_string(&svg).unwrap();
+    assert_eq!(contenido.matches("<path").count(), 6, "{contenido}");
+    assert!(contenido.contains("fill=\"#e76f51\""), "{contenido}");
+    // El SVG que sale se puede usar como figura de un proyecto.
+    let o = zootropo(&["nuevo", svg.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
     std::fs::remove_dir_all(&c).unwrap();
 }
 
@@ -102,6 +167,40 @@ fn errores_claros() {
     let o = zootropo(&["render", &proyecto, "--salida", "video.avi"]);
     assert!(
         !o.status.success() && texto(&o).contains(".mp4 o .webm"),
+        "{}",
+        texto(&o)
+    );
+
+    let o = zootropo(&[
+        "nuevo",
+        c.join("corazon.svg").to_str().unwrap(),
+        "-o",
+        "x.zoo.json",
+        "--colores",
+        "4",
+    ]);
+    assert!(
+        !o.status.success() && texto(&o).contains("solo aplican a PNG y JPG"),
+        "{}",
+        texto(&o)
+    );
+
+    let o = zootropo(&[
+        "vectorizar",
+        c.join("ilustracion.png").to_str().unwrap(),
+        "--colores",
+        "40",
+    ]);
+    assert!(!o.status.success() && texto(&o).contains("2 a 16"), "{}", texto(&o));
+
+    let o = zootropo(&[
+        "vectorizar",
+        c.join("ilustracion.png").to_str().unwrap(),
+        "--modo",
+        "manchas",
+    ]);
+    assert!(
+        !o.status.success() && texto(&o).contains("regiones o linea"),
         "{}",
         texto(&o)
     );

@@ -6,6 +6,7 @@
 
 use crate::color::Rgba;
 use crate::pistas::Pista;
+use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -13,7 +14,12 @@ use std::path::Path;
 
 /// Versión del formato que escribe esta versión de Zootropo. Un archivo con versión
 /// menor se migra al abrir; uno con versión mayor se rechaza (RNF-08).
-pub const VERSION: u32 = 1;
+///
+/// - 1: iteración 1 (SVG con epiciclos).
+/// - 2: vectorización de PNG y JPG, orden de trazos, relleno y colores de la fuente.
+///   Un archivo de la 1 se lee igual: los campos nuevos toman su valor por omisión,
+///   que dibuja lo mismo que antes.
+pub const VERSION: u32 = 2;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -66,9 +72,20 @@ pub struct Toma {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TipoCapa {
-    /// Contornos de un asset dibujados con epiciclos. `contorno` y `morph` llegan en
-    /// las iteraciones 2 y 3.
+    /// Contornos de un asset dibujados con epiciclos. `morph` llega en la iteración 3.
     Fourier,
+}
+
+/// Cómo se reparte el avance entre los contornos de una capa.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Orden {
+    /// Todos los contornos se dibujan a la vez.
+    #[default]
+    Simultaneo,
+    /// Uno tras otro, en el orden de la fuente; cada uno recibe una parte del avance
+    /// proporcional a su largo. Solo el que se está dibujando muestra epiciclos.
+    Secuencial,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -79,6 +96,10 @@ pub struct Capa {
     /// Id del asset del que salen los contornos.
     pub fuente: String,
     pub parametros: ParametrosFourier,
+    /// Cómo pasar un asset PNG o JPG a contornos. Obligatorio en esos assets y
+    /// prohibido en un SVG.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vectorizacion: Option<ParametrosVectorizacion>,
     /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
     pub pistas: Vec<Pista>,
 }
@@ -92,11 +113,21 @@ pub struct ParametrosFourier {
     pub terminos: u32,
     /// Fracción dibujada del recorrido, de 0 a 1.
     pub avance: f64,
+    #[serde(default)]
+    pub orden: Orden,
     /// Grosor del trazo en pixeles de referencia (1 = 1 px a 1080p).
     pub grosor: f64,
     /// Lado mayor de la figura como fracción del lado menor del cuadro.
     pub escala: f64,
     pub color: String,
+    /// Usa el color de cada figura de la fuente (relleno del SVG, color de la región)
+    /// en vez de `color`, cuando lo tiene.
+    #[serde(default)]
+    pub colores_originales: bool,
+    /// Opacidad del relleno de las figuras cerradas, de 0 a 1. En orden secuencial,
+    /// cada figura se rellena cuando termina de dibujarse.
+    #[serde(default)]
+    pub relleno: f64,
     /// Dibuja los círculos y brazos de los epiciclos (RF-17).
     pub epiciclos: bool,
     pub color_epiciclos: String,
@@ -108,9 +139,12 @@ impl Default for ParametrosFourier {
             muestras: 1024,
             terminos: 1024,
             avance: 1.0,
+            orden: Orden::Simultaneo,
             grosor: 4.0,
             escala: 0.8,
             color: "#f2ead8".into(),
+            colores_originales: false,
+            relleno: 0.0,
             epiciclos: true,
             color_epiciclos: "#8f88b880".into(),
         }
@@ -134,8 +168,9 @@ impl Proyecto {
         if version == 0 {
             return Err(error!("versión de formato 0 inválida"));
         }
-        // Aquí irán las migraciones de versión < VERSION cuando exista la 2.
-        let proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
+        let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
+        // 1 → 2: solo agrega campos con valor por omisión; serde ya los llenó.
+        proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
     }
@@ -157,7 +192,14 @@ impl Proyecto {
     }
 
     /// Proyecto de una toma con una capa de Fourier sobre `asset`, listo para renderizar.
-    pub fn nuevo(asset: Asset, duracion: f64, parametros: ParametrosFourier, pistas: Vec<Pista>) -> Proyecto {
+    /// `vectorizacion` va solo si el asset es PNG o JPG.
+    pub fn nuevo(
+        asset: Asset,
+        duracion: f64,
+        parametros: ParametrosFourier,
+        vectorizacion: Option<ParametrosVectorizacion>,
+        pistas: Vec<Pista>,
+    ) -> Proyecto {
         Proyecto {
             version: VERSION,
             fps: 24,
@@ -175,6 +217,7 @@ impl Proyecto {
                         tipo: TipoCapa::Fourier,
                         fuente: asset.id.clone(),
                         parametros,
+                        vectorizacion,
                         pistas,
                     }],
                 }],
@@ -233,6 +276,9 @@ impl Proyecto {
                         return Err(error!("capa {}: no existe el asset «{}»", c.id, c.fuente));
                     }
                     c.parametros.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
+                    if let Some(v) = &c.vectorizacion {
+                        v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;
+                    }
                     let mut animados = HashSet::new();
                     for p in &c.pistas {
                         p.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
@@ -308,6 +354,9 @@ impl ParametrosFourier {
         }
         if !(0.0..=1.0).contains(&self.avance) {
             return Err(error!("avance = {} fuera de 0 a 1", self.avance));
+        }
+        if !(0.0..=1.0).contains(&self.relleno) {
+            return Err(error!("relleno = {} fuera de 0 a 1", self.relleno));
         }
         if !(self.grosor > 0.0 && self.grosor.is_finite()) || !(self.escala > 0.0 && self.escala.is_finite()) {
             return Err(error!("grosor y escala deben ser positivos"));

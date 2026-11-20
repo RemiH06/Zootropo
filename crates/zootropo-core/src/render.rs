@@ -7,11 +7,12 @@
 //! duración (RNF-10).
 
 use crate::color::Rgba;
-use crate::contorno::{self, Punto};
+use crate::contorno::{self, Figura, Punto};
 use crate::fourier::Espectro;
 use crate::pistas::{Parametro, Pista};
-use crate::proyecto::{ParametrosFourier, Proyecto, validar_resolucion};
-use crate::{Result, error};
+use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, validar_resolucion};
+use crate::raster::{Formato, Imagen};
+use crate::{Result, error, vectorizar};
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
@@ -30,6 +31,10 @@ pub struct Ajustes {
 
 struct ContornoPreparado {
     espectro: Espectro,
+    cerrado: bool,
+    /// Tramo del avance que le toca en orden secuencial: de `inicio` a `fin`.
+    inicio: f64,
+    fin: f64,
     /// Última forma reconstruida y su K: K casi nunca cambia entre cuadros seguidos.
     forma: Option<(usize, Vec<Punto>)>,
 }
@@ -43,14 +48,18 @@ impl ContornoPreparado {
     }
 }
 
+struct FiguraPreparada {
+    contornos: Vec<ContornoPreparado>,
+    color: Rgba,
+}
+
 struct CapaPreparada {
     parametros: ParametrosFourier,
     pistas: Vec<Pista>,
-    contornos: Vec<ContornoPreparado>,
-    /// Centro y lado mayor de la caja de la figura, en coordenadas del SVG.
+    figuras: Vec<FiguraPreparada>,
+    /// Centro y lado mayor de la caja de la figura, en coordenadas de la fuente.
     centro: Punto,
     lado: f64,
-    color: Rgba,
     color_epiciclos: Rgba,
 }
 
@@ -60,6 +69,18 @@ impl CapaPreparada {
             .iter()
             .find(|p| p.parametro == parametro)
             .map_or(fijo, |p| p.valor(t))
+    }
+}
+
+/// Figuras de una capa: las del SVG tal cual, o las que da vectorizar el PNG o JPG.
+pub fn figuras_de(capa: &Capa, datos: &[u8]) -> Result<Vec<Figura>> {
+    match (Formato::de(datos), &capa.vectorizacion) {
+        (Formato::Svg, None) => contorno::desde_svg(datos),
+        (Formato::Svg, Some(_)) => Err(error!("«vectorizacion» solo aplica a PNG y JPG; este asset es SVG")),
+        (_, None) => Err(error!(
+            "el asset es una imagen raster y la capa no tiene «vectorizacion»"
+        )),
+        (_, Some(v)) => vectorizar::vectorizar(&Imagen::decodificar(datos)?, v),
     }
 }
 
@@ -73,8 +94,8 @@ pub struct Renderizador {
 }
 
 impl Renderizador {
-    /// Prepara una toma: lee contornos de los assets (bytes ya leídos y verificados) y
-    /// calcula su DFT una sola vez.
+    /// Prepara una toma: saca las figuras de los assets (bytes ya leídos y
+    /// verificados), vectorizando si hace falta, y calcula su DFT una sola vez.
     pub fn preparar(
         proyecto: &Proyecto,
         toma_id: &str,
@@ -88,44 +109,66 @@ impl Renderizador {
         let toma = proyecto.toma(toma_id)?;
         let mut capas = Vec::new();
         for capa in &toma.capas {
-            let asset = proyecto
-                .assets
-                .iter()
-                .find(|a| a.id == capa.fuente)
-                .expect("validado al cargar");
-            if !asset.ruta.to_ascii_lowercase().ends_with(".svg") {
-                return Err(error!(
-                    "capa {}: la iteración 1 solo lee SVG; PNG y JPG llegan con la vectorización",
-                    capa.id
-                ));
-            }
             let datos = assets
-                .get(&asset.id)
-                .ok_or_else(|| error!("falta el contenido del asset {}", asset.id))?;
+                .get(&capa.fuente)
+                .ok_or_else(|| error!("falta el contenido del asset {}", capa.fuente))?;
+            let figuras = figuras_de(capa, datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
             let n = capa.parametros.muestras as usize;
-            let muestras: Vec<Vec<Punto>> = contorno::desde_svg(datos)
-                .map_err(|e| error!("asset {}: {e}", asset.id))?
+            let muestras: Vec<Vec<Punto>> = figuras
                 .iter()
+                .flat_map(|f| &f.contornos)
                 .map(|c| c.muestrear(n))
                 .collect();
             let [x0, y0, x1, y1] = contorno::caja(&muestras);
             let lado = (x1 - x0).max(y1 - y0);
             if lado.is_nan() || lado <= 0.0 {
-                return Err(error!("asset {}: la figura no tiene tamaño", asset.id));
+                return Err(error!("capa {}: la figura no tiene tamaño", capa.id));
             }
+
+            let largos: Vec<f64> = figuras.iter().flat_map(|f| &f.contornos).map(|c| c.largo()).collect();
+            let largo_total: f64 = largos.iter().sum();
+            let total_contornos = largos.len();
+            let color = Rgba::desde_hex(&capa.parametros.color)?;
+            let mut muestras = muestras.iter();
+            let mut recorrido = 0.0;
+            let mut indice = 0;
+            let figuras = figuras
+                .iter()
+                .map(|f| FiguraPreparada {
+                    color: match f.color {
+                        Some(c) if capa.parametros.colores_originales => c,
+                        _ => color,
+                    },
+                    contornos: f
+                        .contornos
+                        .iter()
+                        .map(|c| {
+                            let inicio = recorrido / largo_total;
+                            recorrido += largos[indice];
+                            indice += 1;
+                            // El último termina justo en 1: la suma de flotantes podría quedarse corta.
+                            let fin = if indice == total_contornos {
+                                1.0
+                            } else {
+                                recorrido / largo_total
+                            };
+                            ContornoPreparado {
+                                espectro: Espectro::analizar(muestras.next().unwrap()),
+                                cerrado: c.cerrado,
+                                inicio,
+                                fin,
+                                forma: None,
+                            }
+                        })
+                        .collect(),
+                })
+                .collect();
             capas.push(CapaPreparada {
                 parametros: capa.parametros.clone(),
                 pistas: capa.pistas.clone(),
-                contornos: muestras
-                    .iter()
-                    .map(|m| ContornoPreparado {
-                        espectro: Espectro::analizar(m),
-                        forma: None,
-                    })
-                    .collect(),
+                figuras,
                 centro: [(x0 + x1) / 2.0, (y0 + y1) / 2.0],
                 lado,
-                color: Rgba::desde_hex(&capa.parametros.color)?,
                 color_epiciclos: Rgba::desde_hex(&capa.parametros.color_epiciclos)?,
             });
         }
@@ -163,66 +206,119 @@ impl Renderizador {
             let avance = capa.valor(Parametro::Avance, p.avance, t).clamp(0.0, 1.0);
             let grosor = capa.valor(Parametro::Grosor, p.grosor, t).max(0.0) * unidad;
             let escala = capa.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
-            let (centro, color, color_epiciclos, con_epiciclos) =
-                (capa.centro, capa.color, capa.color_epiciclos, p.epiciclos);
+            let relleno = capa.valor(Parametro::Relleno, p.relleno, t).clamp(0.0, 1.0);
+            let secuencial = p.orden == Orden::Secuencial;
+            let (centro, color_epiciclos, con_epiciclos) = (capa.centro, capa.color_epiciclos, p.epiciclos);
             let a_pixel = |q: Punto| -> (f32, f32) {
                 (
                     (ancho / 2.0 + escala * (q[0] - centro[0])) as f32,
                     (alto / 2.0 + escala * (q[1] - centro[1])) as f32,
                 )
             };
+            // Fracción propia de un contorno: en secuencial, cuánto de su tramo ya pasó.
+            let propio = |c: &ContornoPreparado| {
+                if !secuencial {
+                    avance
+                } else if avance >= c.fin {
+                    1.0
+                } else {
+                    ((avance - c.inicio) / (c.fin - c.inicio)).clamp(0.0, 1.0)
+                }
+            };
 
-            for c in &mut capa.contornos {
-                let n = c.espectro.n();
-                let k = (terminos.round() as usize).clamp(1, n);
-                c.espectro.cadena(k, avance, &mut self.cadena);
-                let punta = *self.cadena.last().unwrap();
-                let forma = c.forma(k);
+            for figura in &mut capa.figuras {
+                let color = figura.color;
 
-                // Trazo: muestras ya recorridas y, al final, la punta exacta de la cadena.
-                if avance > 0.0 {
-                    let hasta = ((avance * n as f64).floor() as usize).min(n);
+                // Relleno debajo de los trazos; en secuencial, solo cuando la figura ya está completa.
+                let completa = !secuencial || figura.contornos.iter().all(|c| propio(c) >= 1.0);
+                if relleno > 0.0 && completa {
                     let mut pb = PathBuilder::new();
-                    let (x, y) = a_pixel(forma[0]);
-                    pb.move_to(x, y);
-                    for m in 1..=hasta {
-                        let (x, y) = a_pixel(forma[m % n]);
-                        pb.line_to(x, y);
-                    }
-                    let (x, y) = a_pixel(punta);
-                    pb.line_to(x, y);
-                    trazar(&mut self.pixmap, pb, color, grosor);
-                }
-
-                if con_epiciclos && k > 1 {
-                    let mut circulos = PathBuilder::new();
-                    let mut brazos = PathBuilder::new();
-                    let (x, y) = a_pixel(self.cadena[0]);
-                    brazos.move_to(x, y);
-                    for j in 1..k {
-                        let r = c.espectro.radio(j) * escala;
-                        let (cx, cy) = a_pixel(self.cadena[j - 1]);
-                        if r >= RADIO_MINIMO_PX {
-                            circulos.push_circle(cx, cy, r as f32);
+                    for c in figura.contornos.iter_mut().filter(|c| c.cerrado) {
+                        let k = (terminos.round() as usize).clamp(1, c.espectro.n());
+                        let forma = c.forma(k);
+                        let (x, y) = a_pixel(forma[0]);
+                        pb.move_to(x, y);
+                        for q in &forma[1..] {
+                            let (x, y) = a_pixel(*q);
+                            pb.line_to(x, y);
                         }
-                        let (x, y) = a_pixel(self.cadena[j]);
-                        brazos.line_to(x, y);
+                        pb.close();
                     }
-                    trazar(&mut self.pixmap, circulos, color_epiciclos, unidad);
-                    trazar(&mut self.pixmap, brazos, color_epiciclos, unidad);
+                    if let Some(path) = pb.finish() {
+                        let mut c = color;
+                        c.0[3] = (c.0[3] as f64 * relleno).round() as u8;
+                        self.pixmap
+                            .fill_path(&path, &pintura(c), FillRule::EvenOdd, Transform::identity(), None);
+                    }
                 }
 
-                // Punto en la punta que dibuja.
-                let (x, y) = a_pixel(punta);
-                let radio_punta = (grosor * 0.6 + 1.5 * unidad) as f32;
-                if let Some(circulo) = PathBuilder::from_circle(x, y, radio_punta) {
-                    self.pixmap.fill_path(
-                        &circulo,
-                        &pintura(color),
-                        FillRule::Winding,
-                        Transform::identity(),
-                        None,
-                    );
+                for c in &mut figura.contornos {
+                    let fraccion = propio(c);
+                    if secuencial && fraccion <= 0.0 {
+                        continue;
+                    }
+                    // En secuencial, un contorno abierto termina a la mitad de su ida y vuelta.
+                    let avance = if secuencial && !c.cerrado {
+                        fraccion / 2.0
+                    } else {
+                        fraccion
+                    };
+                    // En secuencial, los ya terminados no muestran epiciclos ni punta.
+                    let activo = !secuencial || fraccion < 1.0;
+                    let n = c.espectro.n();
+                    let k = (terminos.round() as usize).clamp(1, n);
+                    c.espectro.cadena(k, avance, &mut self.cadena);
+                    let punta = *self.cadena.last().unwrap();
+                    let forma = c.forma(k);
+
+                    // Trazo: muestras ya recorridas y, al final, la punta exacta de la cadena.
+                    if avance > 0.0 {
+                        let hasta = ((avance * n as f64).floor() as usize).min(n);
+                        let mut pb = PathBuilder::new();
+                        let (x, y) = a_pixel(forma[0]);
+                        pb.move_to(x, y);
+                        for m in 1..=hasta {
+                            let (x, y) = a_pixel(forma[m % n]);
+                            pb.line_to(x, y);
+                        }
+                        let (x, y) = a_pixel(punta);
+                        pb.line_to(x, y);
+                        trazar(&mut self.pixmap, pb, color, grosor);
+                    }
+                    if !activo {
+                        continue;
+                    }
+
+                    if con_epiciclos && k > 1 {
+                        let mut circulos = PathBuilder::new();
+                        let mut brazos = PathBuilder::new();
+                        let (x, y) = a_pixel(self.cadena[0]);
+                        brazos.move_to(x, y);
+                        for j in 1..k {
+                            let r = c.espectro.radio(j) * escala;
+                            let (cx, cy) = a_pixel(self.cadena[j - 1]);
+                            if r >= RADIO_MINIMO_PX {
+                                circulos.push_circle(cx, cy, r as f32);
+                            }
+                            let (x, y) = a_pixel(self.cadena[j]);
+                            brazos.line_to(x, y);
+                        }
+                        trazar(&mut self.pixmap, circulos, color_epiciclos, unidad);
+                        trazar(&mut self.pixmap, brazos, color_epiciclos, unidad);
+                    }
+
+                    // Punto en la punta que dibuja.
+                    let (x, y) = a_pixel(punta);
+                    let radio_punta = (grosor * 0.6 + 1.5 * unidad) as f32;
+                    if let Some(circulo) = PathBuilder::from_circle(x, y, radio_punta) {
+                        self.pixmap.fill_path(
+                            &circulo,
+                            &pintura(color),
+                            FillRule::Winding,
+                            Transform::identity(),
+                            None,
+                        );
+                    }
                 }
             }
         }
@@ -282,7 +378,7 @@ mod pruebas {
             terminos: 256,
             ..Default::default()
         };
-        let p = Proyecto::nuevo(asset, 1.0, parametros, pistas);
+        let p = Proyecto::nuevo(asset, 1.0, parametros, None, pistas);
         (p, BTreeMap::from([("trebol".to_string(), svg)]))
     }
 

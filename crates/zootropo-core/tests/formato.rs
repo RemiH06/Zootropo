@@ -1,16 +1,35 @@
-//! Pruebas del formato de proyecto con un archivo fijo de la versión 1.
+//! Pruebas del formato de proyecto con archivos fijos de cada versión.
 //!
-//! `fixtures/v1.zoo.json` no se regenera: si una versión futura del formato deja de
-//! abrirlo, la prueba falla (RNF-08).
+//! `fixtures/v1.zoo.json` y `fixtures/v2.zoo.json` no se regeneran: si una versión
+//! futura del formato deja de abrirlos, la prueba falla (RNF-08).
 
 use std::path::Path;
-use zootropo_core::proyecto::Proyecto;
+use zootropo_core::proyecto::{Orden, Proyecto, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
-const FIJO: &str = include_str!("fixtures/v1.zoo.json");
+const FIJO: &str = include_str!("fixtures/v2.zoo.json");
+const FIJO_V1: &str = include_str!("fixtures/v1.zoo.json");
 
 fn fijo() -> Proyecto {
     Proyecto::desde_json(FIJO).unwrap()
+}
+
+fn carpeta_fijos() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+}
+
+/// RNF-08: un proyecto de la versión 1 abre, se migra y dibuja lo mismo que antes.
+#[test]
+fn v1_abre_y_se_migra() {
+    let v1 = Proyecto::desde_json(FIJO_V1).unwrap();
+    assert_eq!(v1.version, VERSION);
+    let capa = &v1.toma("corazon-dibujo").unwrap().capas[0];
+    assert_eq!(capa.parametros.orden, Orden::Simultaneo);
+    assert_eq!(capa.parametros.relleno, 0.0);
+    assert!(!capa.parametros.colores_originales && capa.vectorizacion.is_none());
+    // Migrado, es igual a la parte de la versión 2 que viene de él.
+    let v2 = fijo();
+    assert_eq!(v1.escenas[..2], v2.escenas[..2]);
 }
 
 /// RF-11: abrir y volver a guardar da el mismo archivo byte a byte.
@@ -37,17 +56,31 @@ fn guardar_y_reabrir_en_disco() {
 #[test]
 fn escenas_y_tomas_se_renderizan_por_separado() {
     let p = fijo();
-    assert_eq!(p.escenas.len(), 2);
+    assert_eq!(p.escenas.len(), 3);
     let ids: Vec<&str> = p.tomas().map(|t| t.id.as_str()).collect();
-    assert_eq!(ids, ["corazon-dibujo", "corazon-detalle", "trebol-dibujo"]);
+    assert_eq!(
+        ids,
+        [
+            "corazon-dibujo",
+            "corazon-detalle",
+            "trebol-dibujo",
+            "ilustracion-regiones",
+            "dresscat-linea"
+        ]
+    );
 
-    let carpeta = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let assets = p.leer_assets(&carpeta).unwrap();
+    let assets = p.leer_assets(&carpeta_fijos()).unwrap();
     let ajustes = Ajustes {
         resolucion: [160, 90],
         fps: 4,
     };
-    for (id, cuadros) in [("corazon-dibujo", 40), ("corazon-detalle", 16), ("trebol-dibujo", 24)] {
+    for (id, cuadros) in [
+        ("corazon-dibujo", 40),
+        ("corazon-detalle", 16),
+        ("trebol-dibujo", 24),
+        ("ilustracion-regiones", 20),
+        ("dresscat-linea", 20),
+    ] {
         let mut r = Renderizador::preparar(&p, id, &assets, ajustes).unwrap();
         assert_eq!(r.cuadros(), cuadros, "toma {id}");
         r.dibujar(cuadros - 1);
@@ -56,9 +89,9 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
 
 #[test]
 fn rechaza_version_futura_con_mensaje_claro() {
-    let texto = FIJO.replacen("\"version\": 1", "\"version\": 2", 1);
+    let texto = FIJO.replacen("\"version\": 2", "\"version\": 3", 1);
     let e = Proyecto::desde_json(&texto).unwrap_err();
-    assert!(e.0.contains("versión 2"), "{e}");
+    assert!(e.0.contains("versión 3"), "{e}");
 }
 
 #[test]
@@ -75,13 +108,41 @@ fn rechaza_campos_desconocidos_y_referencias_rotas() {
 
     let fondo_transparente = FIJO.replacen("\"fondo\": \"#16141c\"", "\"fondo\": \"#16141c00\"", 1);
     assert!(Proyecto::desde_json(&fondo_transparente).is_err());
+
+    let colores = FIJO.replacen("\"colores\": 6", "\"colores\": 40", 1);
+    assert!(Proyecto::desde_json(&colores).unwrap_err().0.contains("colores"));
+
+    let modo = FIJO.replacen("\"modo\": \"linea\"", "\"modo\": \"lineas\"", 1);
+    assert!(Proyecto::desde_json(&modo).is_err());
+}
+
+/// Un PNG sin `vectorizacion` o un SVG con ella se rechazan con un mensaje claro.
+#[test]
+fn vectorizacion_solo_en_raster() {
+    let assets = fijo().leer_assets(&carpeta_fijos()).unwrap();
+    let ajustes = Ajustes {
+        resolucion: [160, 90],
+        fps: 4,
+    };
+    let mut p = fijo();
+    p.escenas[2].tomas[0].capas[0].vectorizacion = None;
+    let e = Renderizador::preparar(&p, "ilustracion-regiones", &assets, ajustes)
+        .err()
+        .unwrap();
+    assert!(e.0.contains("raster"), "{e}");
+
+    let mut p = fijo();
+    p.escenas[0].tomas[0].capas[0].vectorizacion = p.escenas[2].tomas[0].capas[0].vectorizacion.clone();
+    let e = Renderizador::preparar(&p, "corazon-dibujo", &assets, ajustes)
+        .err()
+        .unwrap();
+    assert!(e.0.contains("SVG"), "{e}");
 }
 
 #[test]
 fn detecta_asset_modificado() {
     let mut p = fijo();
     p.assets[0].hash = format!("sha256:{}", "0".repeat(64));
-    let carpeta = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
-    let e = p.leer_assets(&carpeta).unwrap_err();
+    let e = p.leer_assets(&carpeta_fijos()).unwrap_err();
     assert!(e.0.contains("cambió"), "{e}");
 }

@@ -5,6 +5,7 @@
 //   node scripts/wasi.mjs target/wasm32-wasip1/release/zootropo.wasm . render /repo/ejemplos/corazon.zoo.json
 //
 // La carpeta del segundo argumento se monta como /repo dentro de WASM.
+// En Git Bash, antepón MSYS_NO_PATHCONV=1: si no, convierte /repo en una ruta de Windows.
 import { readFile } from 'node:fs/promises';
 import { WASI } from 'node:wasi';
 
