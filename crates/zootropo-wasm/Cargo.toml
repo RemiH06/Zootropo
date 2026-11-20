@@ -1,0 +1,15 @@
+[package]
+name = "zootropo-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Núcleo de Zootropo para la vista previa del editor (wasm32-unknown-unknown)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+zootropo-core = { version = "0.1.0", path = "../zootropo-core" }

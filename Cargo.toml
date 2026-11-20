@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/zootropo-core", "crates/zootropo-cli"]
+members = ["crates/zootropo-core", "crates/zootropo-cli", "crates/zootropo-wasm"]
 
 [workspace.package]
 version = "0.1.0"
