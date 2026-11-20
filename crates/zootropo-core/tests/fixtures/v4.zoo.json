@@ -1,0 +1,444 @@
+{
+  "version": 4,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "corazon",
+      "ruta": "../../../../muestras/corazon.svg",
+      "hash": "sha256:d6662a0fb1df37edd1471bffb698d67f70c06cc8eacec880c2f1990ddb3bb1fa"
+    },
+    {
+      "id": "trebol",
+      "ruta": "../../../../muestras/trebol.svg",
+      "hash": "sha256:16102043e5f944f9c4f2c0dbc9cf3f4ec1811d7754a3bf3a388839aeeb72ea7f"
+    },
+    {
+      "id": "ilustracion",
+      "ruta": "../../../../muestras/ilustracion.png",
+      "hash": "sha256:813869e8a019e449378d4b6bc9b70d8c425d1b1af11ea7528f748aadb5b04cf0"
+    },
+    {
+      "id": "dresscat",
+      "ruta": "../../../../muestras/dresscat.png",
+      "hash": "sha256:697c5605fd1d06d9741bcfa7b4a9401b0f75dbce62080449a306c4f65a7162e6"
+    },
+    {
+      "id": "estrella",
+      "ruta": "../../../../muestras/estrella.svg",
+      "hash": "sha256:b4eb853ffede120e28cae27c31ca1aad946898df3994fb2a6522c6b430c36e2f"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "corazon-dibujo",
+          "duracion": 10.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "corazon",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 8.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "corazon-detalle",
+          "duracion": 4.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "corazon",
+              "parametros": {
+                "muestras": 512,
+                "terminos": 512,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": false,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "terminos",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 5.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 200.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escena-2",
+      "nombre": "Trébol",
+      "tomas": [
+        {
+          "id": "trebol-dibujo",
+          "duracion": 6.0,
+          "capas": [
+            {
+              "id": "trebol",
+              "tipo": "fourier",
+              "fuente": "trebol",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 8.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "grosor",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 2.0,
+                      "curva": "escalon"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 6.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escena-3",
+      "nombre": "Raster",
+      "tomas": [
+        {
+          "id": "ilustracion-regiones",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "ilustracion",
+              "parametros": {
+                "muestras": 256,
+                "terminos": 256,
+                "avance": 1.0,
+                "orden": "secuencial",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 1.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "vectorizacion": {
+                "modo": "regiones",
+                "colores": 6,
+                "umbral": 0.5,
+                "tolerancia": 1.0,
+                "area_minima": 16,
+                "omitir_fondo": true
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dresscat-linea",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "dresscat",
+              "parametros": {
+                "muestras": 256,
+                "terminos": 256,
+                "avance": 1.0,
+                "orden": "secuencial",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "vectorizacion": {
+                "modo": "linea",
+                "colores": 8,
+                "umbral": 0.5,
+                "tolerancia": 0.8,
+                "area_minima": 16,
+                "omitir_fondo": true
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escena-morph",
+      "nombre": "Morphing",
+      "tomas": [
+        {
+          "id": "corazon-estrella-trebol",
+          "duracion": 6.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "morph",
+              "fuente": "corazon",
+              "destinos": [
+                "estrella",
+                "trebol"
+              ],
+              "parametros": {
+                "muestras": 512,
+                "terminos": 512,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.6,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880",
+                "forma": 0.5
+              },
+              "pistas": [
+                {
+                  "parametro": "forma",
+                  "keyframes": [
+                    {
+                      "t": 1.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 3.5,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 2.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "escena-curvas",
+      "nombre": "Curvas",
+      "tomas": [
+        {
+          "id": "corazon-curvas",
+          "duracion": 4.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "fourier",
+              "fuente": "corazon",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "terminos",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 4.0,
+                      "curva": "ease-in"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 256.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "escala",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.5,
+                      "curva": {
+                        "bezier": [
+                          0.3,
+                          -0.4,
+                          0.7,
+                          1.4
+                        ]
+                      }
+                    },
+                    {
+                      "t": 2.0,
+                      "valor": 0.8,
+                      "curva": "ease-out"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 0.7,
+                      "curva": "escalon"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

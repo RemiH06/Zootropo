@@ -116,7 +116,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 - Epiciclos visibles u ocultos por capa, con círculos, brazos y la punta que dibuja.
 - Morphing entre cualquier número de formas, SVG o imágenes: cada forma se centra y escala, las figuras y sus contornos se emparejan por posición y tamaño, y lo que no tiene pareja se encoge y se desvanece (o aparece). Antes de mezclar, el contorno de llegada se invierte y se rota hasta quedar lo más cerca posible del de salida, con precisión menor a un pixel: un círculo rotado 90° e invertido no se mueve, y el corazón, la estrella y el trébol se transforman sin girar ni cruzarse.
 - Color de cada figura interpolado en Oklab, para que el tono cambie con brillo parejo.
-- Keyframes lineales y de escalón sobre el número de epiciclos, el avance del trazo, el grosor, la escala, el relleno y la forma (en morph).
+- Keyframes con curva lineal, escalón, ease-in, ease-out, ease-in-out o Bézier editable (como `cubic-bezier` de CSS) sobre el número de epiciclos, el avance del trazo, el grosor, la escala, el relleno y la forma (en morph).
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
@@ -124,7 +124,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 
 ## Funciones futuras
 
-- Editor en Tauri con línea de tiempo, curvas de easing y vista previa con el mismo núcleo en WASM (iteración 4).
+- Editor en Tauri con línea de tiempo y vista previa con el mismo núcleo en WASM (iteración 4).
 - Render por lotes de varias escenas y tomas en otra máquina, con el mismo resultado (iteración 5).
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos.

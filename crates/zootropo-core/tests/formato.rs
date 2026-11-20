@@ -1,13 +1,15 @@
 //! Pruebas del formato de proyecto con archivos fijos de cada versión.
 //!
-//! `fixtures/v1.zoo.json`, `v2.zoo.json` y `v3.zoo.json` no se regeneran: si una
+//! `fixtures/v1.zoo.json` a `v4.zoo.json` no se regeneran: si una
 //! versión futura del formato deja de abrirlos, la prueba falla (RNF-08).
 
 use std::path::Path;
+use zootropo_core::pistas::Curva;
 use zootropo_core::proyecto::{Orden, Proyecto, TipoCapa, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
-const FIJO: &str = include_str!("fixtures/v3.zoo.json");
+const FIJO: &str = include_str!("fixtures/v4.zoo.json");
+const FIJO_V3: &str = include_str!("fixtures/v3.zoo.json");
 const FIJO_V2: &str = include_str!("fixtures/v2.zoo.json");
 const FIJO_V1: &str = include_str!("fixtures/v1.zoo.json");
 
@@ -32,16 +34,53 @@ fn v1_abre_y_se_migra() {
     assert_eq!(v1.escenas[..2], fijo().escenas[..2]);
 }
 
-/// RNF-08: uno de la versión 2 abre y es la versión 3 sin la escena de morphing.
+/// RNF-08: uno de la versión 2 abre y es la versión 4 sin las escenas de morphing y curvas.
 #[test]
 fn v2_abre_y_se_migra() {
     let v2 = Proyecto::desde_json(FIJO_V2).unwrap();
     assert_eq!(v2.version, VERSION);
-    let v3 = fijo();
-    assert_eq!(v2.escenas[..], v3.escenas[..3]);
-    assert_eq!(v2.assets[..], v3.assets[..4]);
+    let v4 = fijo();
+    assert_eq!(v2.escenas[..], v4.escenas[..3]);
+    assert_eq!(v2.assets[..], v4.assets[..4]);
     // Las capas fourier no escriben los campos nuevos: solo cambia la versión.
-    assert_eq!(v2.a_json(), FIJO_V2.replacen("\"version\": 2", "\"version\": 3", 1));
+    assert_eq!(v2.a_json(), FIJO_V2.replacen("\"version\": 2", "\"version\": 4", 1));
+}
+
+/// RNF-08: uno de la versión 3 abre y es la versión 4 sin la escena de curvas.
+#[test]
+fn v3_abre_y_se_migra() {
+    let v3 = Proyecto::desde_json(FIJO_V3).unwrap();
+    assert_eq!(v3.version, VERSION);
+    let v4 = fijo();
+    assert_eq!(v3.escenas[..], v4.escenas[..4]);
+    assert_eq!(v3.assets, v4.assets);
+    assert_eq!(v3.a_json(), FIJO_V3.replacen("\"version\": 3", "\"version\": 4", 1));
+}
+
+/// RF-10 en una toma: las curvas se validan al abrir y una bezier fuera de rango se rechaza.
+#[test]
+fn curvas_en_el_proyecto() {
+    let p = fijo();
+    let assets = p.leer_assets(&carpeta_fijos()).unwrap();
+    let ajustes = Ajustes {
+        resolucion: [320, 180],
+        fps: 4,
+    };
+    let hashes = || {
+        let mut r = Renderizador::preparar(&p, "corazon-curvas", &assets, ajustes).unwrap();
+        (0..r.cuadros())
+            .map(|i| zootropo_core::sha256(r.dibujar(i).data()))
+            .collect::<Vec<_>>()
+    };
+    let h = hashes();
+    assert_eq!(h, hashes());
+    // La escala tiene escalón a partir de 4 s, pero la toma termina antes: todos cambian.
+    assert!(h.windows(2).all(|par| par[0] != par[1]));
+    let mut mala = fijo();
+    let keyframe = &mut mala.escenas[4].tomas[0].capas[0].pistas[2].keyframes[0];
+    assert!(matches!(keyframe.curva, Curva::Bezier(_)));
+    keyframe.curva = Curva::Bezier([1.3, -0.4, 0.7, 1.4]);
+    assert!(Proyecto::desde_json(&mala.a_json()).unwrap_err().0.contains("bezier"));
 }
 
 /// RF-11: abrir y volver a guardar da el mismo archivo byte a byte.
@@ -68,7 +107,7 @@ fn guardar_y_reabrir_en_disco() {
 #[test]
 fn escenas_y_tomas_se_renderizan_por_separado() {
     let p = fijo();
-    assert_eq!(p.escenas.len(), 4);
+    assert_eq!(p.escenas.len(), 5);
     let ids: Vec<&str> = p.tomas().map(|t| t.id.as_str()).collect();
     assert_eq!(
         ids,
@@ -78,7 +117,8 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
             "trebol-dibujo",
             "ilustracion-regiones",
             "dresscat-linea",
-            "corazon-estrella-trebol"
+            "corazon-estrella-trebol",
+            "corazon-curvas"
         ]
     );
 
@@ -94,6 +134,7 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
         ("ilustracion-regiones", 20),
         ("dresscat-linea", 20),
         ("corazon-estrella-trebol", 24),
+        ("corazon-curvas", 16),
     ] {
         let mut r = Renderizador::preparar(&p, id, &assets, ajustes).unwrap();
         assert_eq!(r.cuadros(), cuadros, "toma {id}");
@@ -103,9 +144,9 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
 
 #[test]
 fn rechaza_version_futura_con_mensaje_claro() {
-    let texto = FIJO.replacen("\"version\": 3", "\"version\": 4", 1);
+    let texto = FIJO.replacen("\"version\": 4", "\"version\": 5", 1);
     let e = Proyecto::desde_json(&texto).unwrap_err();
-    assert!(e.0.contains("versión 4"), "{e}");
+    assert!(e.0.contains("versión 5"), "{e}");
 }
 
 #[test]

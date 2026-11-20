@@ -21,7 +21,9 @@ use std::path::Path;
 ///   que dibuja lo mismo que antes.
 /// - 3: capas `morph` (`destinos` y el parámetro `forma`). Las capas de antes no
 ///   cambian: los dos campos se omiten cuando no se usan.
-pub const VERSION: u32 = 3;
+/// - 4: curvas `ease-in`, `ease-out`, `ease-in-out` y `bezier` en los keyframes. Un
+///   archivo de antes solo cambia su número de versión.
+pub const VERSION: u32 = 4;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -188,7 +190,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // 1 → 2 → 3: solo agregan campos con valor por omisión; serde ya los llenó.
+        // 1 → 2 → 3 → 4: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)

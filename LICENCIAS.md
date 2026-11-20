@@ -43,6 +43,7 @@ Ninguno. Todo está escrito desde cero a partir de la descripción publicada de 
 | Simplificación de polilíneas | Ramer (1972); Douglas y Peucker (1973) | `vectorizar/simplificar.rs` |
 | Morphing por interpolación de coeficientes de Fourier, con alineación de inicio y sentido por mínimos cuadrados y ajuste fino con una parábola | Definiciones de libro (la DFT es lineal; interpolación parabólica de un mínimo) | `morph.rs`, `render.rs` |
 | Espacio de color Oklab | Björn Ottosson, "A perceptual color space for image processing" (2020); las matrices se publicaron en dominio público | `color.rs` |
+| Curvas de easing: Bézier cúbica de (0, 0) a (1, 1) invertida en x por bisección; ease-in, ease-out y ease-in-out con los puntos de control de CSS | W3C, CSS Easing Functions Level 1 (los valores de las palabras clave) | `pistas.rs` |
 
 vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no se usan: ninguno garantiza un tope de N colores (RF-03), los dos trazan el borde de cada línea en vez de su eje, y vtracer usa funciones trigonométricas del sistema que pueden dar bits distintos entre plataformas.
 
