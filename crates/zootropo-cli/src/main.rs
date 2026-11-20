@@ -285,7 +285,7 @@ fn nuevo(args: &[String]) -> Result<()> {
     // Tiempos al milésimo: 0.3 + 0.7·0.8 no da 5.8 exacto en binario.
     let lineal = |t: f64, valor: f64| Keyframe {
         t: (t * 1000.0).round() / 1000.0,
-        valor,
+        valor: valor.into(),
         curva: Curva::Lineal,
     };
     let mut pistas = vec![Pista {

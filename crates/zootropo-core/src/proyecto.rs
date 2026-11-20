@@ -21,7 +21,8 @@ use std::path::Path;
 ///   que dibuja lo mismo que antes.
 /// - 3: capas `morph` (`destinos` y el parámetro `forma`). Las capas de antes no
 ///   cambian: los dos campos se omiten cuando no se usan.
-/// - 4: curvas `ease-in`, `ease-out`, `ease-in-out` y `bezier` en los keyframes. Un
+/// - 4: curvas `ease-in`, `ease-out`, `ease-in-out` y `bezier` en los keyframes;
+///   parámetros `x`, `y` y `rotacion` (se omiten en 0) y pista de `color`. Un
 ///   archivo de antes solo cambia su número de versión.
 pub const VERSION: u32 = 4;
 
@@ -147,6 +148,16 @@ pub struct ParametrosFourier {
     /// primero y el segundo. Se omite en 0.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub forma: f64,
+    /// Corrimiento del centro en fracciones del ancho del cuadro. Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub x: f64,
+    /// Corrimiento del centro en fracciones del alto, hacia abajo. Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub y: f64,
+    /// Giro sobre el centro de la figura, en grados y en el sentido de las manecillas.
+    /// Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub rotacion: f64,
 }
 
 fn es_cero(v: &f64) -> bool {
@@ -168,6 +179,9 @@ impl Default for ParametrosFourier {
             epiciclos: true,
             color_epiciclos: "#8f88b880".into(),
             forma: 0.0,
+            x: 0.0,
+            y: 0.0,
+            rotacion: 0.0,
         }
     }
 }
@@ -405,6 +419,9 @@ impl ParametrosFourier {
         }
         if !(self.grosor > 0.0 && self.grosor.is_finite()) || !(self.escala > 0.0 && self.escala.is_finite()) {
             return Err(error!("grosor y escala deben ser positivos"));
+        }
+        if ![self.x, self.y, self.rotacion].iter().all(|v| v.is_finite()) {
+            return Err(error!("x, y y rotacion deben ser finitos"));
         }
         Rgba::desde_hex(&self.color)?;
         Rgba::desde_hex(&self.color_epiciclos)?;

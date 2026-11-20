@@ -13,7 +13,8 @@ use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, TipoCapa, validar_resolucion};
 use crate::raster::{Formato, Imagen};
-use crate::{Result, error, vectorizar};
+use crate::vectorizar::{self, ParametrosVectorizacion};
+use crate::{Result, error};
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
@@ -99,24 +100,47 @@ impl ContornoPreparado {
 
 struct FiguraPreparada {
     contornos: Vec<ContornoPreparado>,
-    color: Rgba,
-    /// En morph, el color de salida y el de llegada.
-    colores: Option<[Rgba; 2]>,
+    /// Color propio de la figura en la fuente (relleno del SVG, color de la región). En
+    /// morph, el de salida y el de llegada; en fourier solo cuenta el primero.
+    originales: [Option<Rgba>; 2],
 }
 
 impl FiguraPreparada {
     fn mezclar(&mut self, t: f64) {
-        if let Some([a, b]) = self.colores {
-            self.color = a.mezclar(b, t);
-        }
         for c in &mut self.contornos {
             c.mezclar(t);
         }
     }
 }
 
+/// Lo que se calcula al preparar una capa (figuras, DFT, emparejamiento). Si no cambia,
+/// `Renderizador::retocar` reusa la preparación.
+#[derive(Debug, Clone, PartialEq)]
+struct Geometria {
+    tipo: TipoCapa,
+    fuente: String,
+    destinos: Vec<String>,
+    muestras: u32,
+    vectorizacion: Option<ParametrosVectorizacion>,
+}
+
+impl Geometria {
+    fn de(capa: &Capa) -> Geometria {
+        Geometria {
+            tipo: capa.tipo,
+            fuente: capa.fuente.clone(),
+            destinos: capa.destinos.clone(),
+            muestras: capa.parametros.muestras,
+            vectorizacion: capa.vectorizacion.clone(),
+        }
+    }
+}
+
 struct CapaPreparada {
+    geometria: Geometria,
     parametros: ParametrosFourier,
+    /// `parametros.color` ya leído: el color cuando no hay pista de color.
+    color: Rgba,
     pistas: Vec<Pista>,
     /// Capa fourier: una sola lista de figuras. Morph: una por transición entre formas
     /// seguidas.
@@ -137,6 +161,22 @@ impl CapaPreparada {
             .iter()
             .find(|p| p.parametro == parametro)
             .map_or(fijo, |p| p.valor(t))
+    }
+
+    fn color(&self, t: f64) -> Rgba {
+        self.pistas
+            .iter()
+            .find(|p| p.parametro == Parametro::Color)
+            .map_or(self.color, |p| p.color(t))
+    }
+
+    /// Toma lo que solo se usa al dibujar de `capa` (misma geometría).
+    fn retocar(&mut self, capa: &Capa) -> Result<()> {
+        self.color = Rgba::desde_hex(&capa.parametros.color)?;
+        self.color_epiciclos = Rgba::desde_hex(&capa.parametros.color_epiciclos)?;
+        self.parametros = capa.parametros.clone();
+        self.pistas = capa.pistas.clone();
+        Ok(())
     }
 }
 
@@ -220,13 +260,11 @@ fn preparar_fourier(capa: &Capa, datos: &[u8]) -> Result<(Vec<FiguraPreparada>, 
 
     let largos: Vec<f64> = figuras.iter().flat_map(|f| &f.contornos).map(|c| c.largo()).collect();
     let mut tramos = tramos(&largos).into_iter();
-    let color = Rgba::desde_hex(&capa.parametros.color)?;
     let mut muestras = muestras.iter();
     let figuras = figuras
         .iter()
         .map(|f| FiguraPreparada {
-            color: color_de(&capa.parametros, f.color, color),
-            colores: None,
+            originales: [f.color, None],
             contornos: f
                 .contornos
                 .iter()
@@ -267,7 +305,6 @@ fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<Figur
     }
     let maximo = capa.parametros.muestras as usize;
     let transiciones = morph::transiciones(formas, |f| muestras_por_contorno(f, maximo))?;
-    let color = Rgba::desde_hex(&capa.parametros.color)?;
 
     Ok(transiciones
         .into_iter()
@@ -278,7 +315,6 @@ fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<Figur
             figuras
                 .iter()
                 .map(|f| {
-                    let colores = f.color.map(|c| color_de(&capa.parametros, c, color));
                     let contornos = f
                         .contornos
                         .iter()
@@ -332,8 +368,7 @@ fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<Figur
                         .collect();
                     FiguraPreparada {
                         contornos,
-                        color: colores[0],
-                        colores: Some(colores),
+                        originales: f.color,
                     }
                 })
                 .collect()
@@ -359,10 +394,7 @@ impl Renderizador {
         assets: &BTreeMap<String, Vec<u8>>,
         ajustes: Ajustes,
     ) -> Result<Self> {
-        validar_resolucion(ajustes.resolucion)?;
-        if !(1..=240).contains(&ajustes.fps) {
-            return Err(error!("fps = {} fuera de 1 a 240", ajustes.fps));
-        }
+        validar_ajustes(ajustes)?;
         let toma = proyecto.toma(toma_id)?;
         let mut capas = Vec::new();
         for capa in &toma.capas {
@@ -386,16 +418,20 @@ impl Renderizador {
                     (transiciones, [0.0, 0.0], 1.0)
                 }
             };
-            capas.push(CapaPreparada {
+            let mut preparada = CapaPreparada {
+                geometria: Geometria::de(capa),
                 parametros: capa.parametros.clone(),
-                pistas: capa.pistas.clone(),
+                color: Rgba([0; 4]),
+                pistas: Vec::new(),
                 transiciones,
                 morph: capa.tipo == TipoCapa::Morph,
                 actual: None,
                 centro,
                 lado,
-                color_epiciclos: Rgba::desde_hex(&capa.parametros.color_epiciclos)?,
-            });
+                color_epiciclos: Rgba([0; 4]),
+            };
+            preparada.retocar(capa)?;
+            capas.push(preparada);
         }
         let [ancho, alto] = ajustes.resolucion;
         Ok(Renderizador {
@@ -406,6 +442,40 @@ impl Renderizador {
             pixmap: Pixmap::new(ancho, alto).expect("resolución validada"),
             cadena: Vec::new(),
         })
+    }
+
+    /// Actualiza la toma sin volver a vectorizar ni calcular la DFT, si su geometría no
+    /// cambió: así la vista previa del editor responde al mover un keyframe o un valor.
+    ///
+    /// Devuelve `false` y no toca nada si cambió algo que pide preparar de nuevo (las
+    /// capas, su tipo, sus assets, las muestras o la vectorización); entonces hay que
+    /// llamar a `preparar`. Con `true`, los cuadros son los mismos que daría `preparar`.
+    pub fn retocar(&mut self, proyecto: &Proyecto, toma_id: &str, ajustes: Ajustes) -> Result<bool> {
+        validar_ajustes(ajustes)?;
+        // Validado, ningún color falla a la mitad y el renderizador no queda a medias.
+        proyecto.validar()?;
+        let toma = proyecto.toma(toma_id)?;
+        let misma = toma.capas.len() == self.capas.len()
+            && toma
+                .capas
+                .iter()
+                .zip(&self.capas)
+                .all(|(c, p)| Geometria::de(c) == p.geometria);
+        if !misma {
+            return Ok(false);
+        }
+        let fondo = Rgba::desde_hex(&proyecto.fondo)?;
+        for (capa, preparada) in toma.capas.iter().zip(&mut self.capas) {
+            preparada.retocar(capa)?;
+        }
+        if ajustes.resolucion != self.ajustes.resolucion {
+            let [ancho, alto] = ajustes.resolucion;
+            self.pixmap = Pixmap::new(ancho, alto).expect("resolución validada");
+        }
+        self.ajustes = ajustes;
+        self.cuadros = (toma.duracion * ajustes.fps as f64).round() as u64;
+        self.fondo = fondo;
+        Ok(true)
     }
 
     pub fn cuadros(&self) -> u64 {
@@ -453,10 +523,19 @@ impl Renderizador {
             let relleno = capa.valor(Parametro::Relleno, p.relleno, t).clamp(0.0, 1.0);
             let secuencial = p.orden == Orden::Secuencial;
             let (centro, color_epiciclos, con_epiciclos) = (capa.centro, capa.color_epiciclos, p.epiciclos);
+            let base = capa.color(t);
+            let destino = [
+                ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
+                alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
+            ];
+            // En grados y a favor de las manecillas: con y hacia abajo, es el giro positivo.
+            let (sen, cos) = libm::sincos(capa.valor(Parametro::Rotacion, p.rotacion, t).to_radians());
+            // Con giro 0 (sen = 0, cos = 1) da los mismos bits que sin giro.
             let a_pixel = |q: Punto| -> (f32, f32) {
+                let (dx, dy) = (q[0] - centro[0], q[1] - centro[1]);
                 (
-                    (ancho / 2.0 + escala * (q[0] - centro[0])) as f32,
-                    (alto / 2.0 + escala * (q[1] - centro[1])) as f32,
+                    (destino[0] + escala * (dx * cos - dy * sen)) as f32,
+                    (destino[1] + escala * (dx * sen + dy * cos)) as f32,
                 )
             };
             // Fracción propia de un contorno: en secuencial, cuánto de su tramo ya pasó.
@@ -471,7 +550,12 @@ impl Renderizador {
             };
 
             for figura in &mut capa.transiciones[j] {
-                let color = figura.color;
+                let color = if capa.morph {
+                    let [a, b] = figura.originales.map(|o| color_de(p, o, base));
+                    a.mezclar(b, u)
+                } else {
+                    color_de(p, figura.originales[0], base)
+                };
 
                 // Relleno debajo de los trazos; en secuencial, solo cuando la figura ya está completa.
                 let completa = !secuencial || figura.contornos.iter().all(|c| propio(c) >= 1.0);
@@ -573,6 +657,14 @@ impl Renderizador {
 }
 
 /// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).
+fn validar_ajustes(ajustes: Ajustes) -> Result<()> {
+    validar_resolucion(ajustes.resolucion)?;
+    if !(1..=240).contains(&ajustes.fps) {
+        return Err(error!("fps = {} fuera de 1 a 240", ajustes.fps));
+    }
+    Ok(())
+}
+
 fn atenuar(color: Rgba, f: f64) -> Rgba {
     if f >= 1.0 {
         return color;
@@ -604,7 +696,7 @@ fn trazar(pixmap: &mut Pixmap, pb: PathBuilder, color: Rgba, grosor: f64) {
 #[cfg(test)]
 mod pruebas {
     use super::*;
-    use crate::pistas::{Curva, Keyframe};
+    use crate::pistas::{Curva, Keyframe, Valor};
     use crate::proyecto::Asset;
 
     fn proyecto() -> (Proyecto, BTreeMap<String, Vec<u8>>) {
@@ -619,12 +711,12 @@ mod pruebas {
             keyframes: vec![
                 Keyframe {
                     t: 0.0,
-                    valor: 0.0,
+                    valor: 0.0.into(),
                     curva: Curva::Lineal,
                 },
                 Keyframe {
                     t: 1.0,
-                    valor: 1.0,
+                    valor: 1.0.into(),
                     curva: Curva::Lineal,
                 },
             ],
@@ -725,5 +817,166 @@ mod pruebas {
             )
             .is_err()
         );
+    }
+
+    const AJUSTES: Ajustes = Ajustes {
+        resolucion: [320, 320],
+        fps: 4,
+    };
+
+    /// Rectángulo de 4:1 sin epiciclos: su caja de tinta muestra el giro y el corrimiento.
+    fn rectangulo(ajuste: impl FnOnce(&mut Capa)) -> (Proyecto, BTreeMap<String, Vec<u8>>) {
+        let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="50"><rect width="200" height="50" fill="#ffffff"/></svg>"##.to_vec();
+        let asset = Asset {
+            id: "rect".into(),
+            ruta: "rect.svg".into(),
+            hash: crate::sha256(&svg),
+        };
+        let parametros = ParametrosFourier {
+            muestras: 256,
+            terminos: 256,
+            epiciclos: false,
+            escala: 0.5,
+            ..Default::default()
+        };
+        let mut p = Proyecto::nuevo(asset, 1.0, parametros, None, Vec::new());
+        ajuste(&mut p.escenas[0].tomas[0].capas[0]);
+        (p, BTreeMap::from([("rect".to_string(), svg)]))
+    }
+
+    fn cuadro(p: &Proyecto, assets: &BTreeMap<String, Vec<u8>>, i: u64) -> Pixmap {
+        Renderizador::preparar(p, "toma-1", assets, AJUSTES)
+            .unwrap()
+            .dibujar(i)
+            .clone()
+    }
+
+    /// [x0, y0, x1, y1] de los pixeles que no son fondo.
+    fn caja_de_tinta(pixmap: &Pixmap) -> [u32; 4] {
+        let fondo = pixmap.pixel(0, 0).unwrap();
+        let mut caja = [u32::MAX, u32::MAX, 0, 0];
+        for y in 0..pixmap.height() {
+            for x in 0..pixmap.width() {
+                if pixmap.pixel(x, y).unwrap() != fondo {
+                    caja = [caja[0].min(x), caja[1].min(y), caja[2].max(x), caja[3].max(y)];
+                }
+            }
+        }
+        caja
+    }
+
+    fn cerca(a: [u32; 4], b: [u32; 4]) -> bool {
+        a.iter().zip(&b).all(|(p, q)| p.abs_diff(*q) <= 1)
+    }
+
+    /// RF-09: x e y corren la figura en fracciones del cuadro y la rotación la gira
+    /// sobre su centro.
+    #[test]
+    fn posicion_y_rotacion() {
+        let (p, assets) = rectangulo(|_| {});
+        let quieto = caja_de_tinta(&cuadro(&p, &assets, 0));
+        // 160 px de ancho (escala 0.5 de 320) por 40 de alto, centrado.
+        assert!(cerca(quieto, [78, 138, 241, 181]), "{quieto:?}");
+
+        let (p, assets) = rectangulo(|c| {
+            c.parametros.x = 0.125;
+            c.parametros.y = -0.25;
+        });
+        let [x0, y0, x1, y1] = quieto;
+        let corrido = caja_de_tinta(&cuadro(&p, &assets, 0));
+        assert!(cerca(corrido, [x0 + 40, y0 - 80, x1 + 40, y1 - 80]), "{corrido:?}");
+
+        let (p, assets) = rectangulo(|c| c.parametros.rotacion = 90.0);
+        let girado = caja_de_tinta(&cuadro(&p, &assets, 0));
+        assert!(cerca(girado, [y0, x0, y1, x1]), "{girado:?}");
+    }
+
+    /// Una pista de rotación anima el giro: a la mitad de 0° a 90° la caja es casi cuadrada.
+    #[test]
+    fn rotacion_animada() {
+        let (p, assets) = rectangulo(|c| {
+            c.pistas = vec![Pista {
+                parametro: Parametro::Rotacion,
+                keyframes: vec![
+                    Keyframe {
+                        t: 0.0,
+                        valor: 0.0.into(),
+                        curva: Curva::Lineal,
+                    },
+                    Keyframe {
+                        t: 1.0,
+                        valor: 90.0.into(),
+                        curva: Curva::Lineal,
+                    },
+                ],
+            }]
+        });
+        let [x0, y0, x1, y1] = caja_de_tinta(&cuadro(&p, &assets, 2));
+        assert!((x1 - x0).abs_diff(y1 - y0) <= 2, "{:?}", [x0, y0, x1, y1]);
+    }
+
+    /// La pista de color da los mismos pixeles que el color fijo que vale en ese cuadro.
+    #[test]
+    fn color_animado_igual_al_fijo() {
+        let (rojo, azul) = (Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255]));
+        let (p, assets) = rectangulo(|c| {
+            c.pistas = vec![Pista {
+                parametro: Parametro::Color,
+                keyframes: vec![
+                    Keyframe {
+                        t: 0.0,
+                        valor: Valor::Color(rojo.a_hex()),
+                        curva: Curva::Lineal,
+                    },
+                    Keyframe {
+                        t: 1.0,
+                        valor: Valor::Color(azul.a_hex()),
+                        curva: Curva::Lineal,
+                    },
+                ],
+            }]
+        });
+        let (fijo, assets_fijo) = rectangulo(|c| c.parametros.color = rojo.mezclar(azul, 0.5).a_hex());
+        assert_eq!(cuadro(&p, &assets, 2).data(), cuadro(&fijo, &assets_fijo, 0).data());
+        let (fijo, assets_fijo) = rectangulo(|c| c.parametros.color = rojo.a_hex());
+        assert_eq!(cuadro(&p, &assets, 0).data(), cuadro(&fijo, &assets_fijo, 0).data());
+    }
+
+    /// `retocar` da los mismos cuadros que preparar de nuevo, y se niega si cambió la geometría.
+    #[test]
+    fn retocar_igual_que_preparar() {
+        let (p, assets) = proyecto();
+        let mut r = Renderizador::preparar(&p, "toma-1", &assets, AJUSTES).unwrap();
+        r.dibujar(1);
+
+        let mut q = p.clone();
+        let capa = &mut q.escenas[0].tomas[0].capas[0];
+        capa.parametros.color = "#ff8800".into();
+        capa.parametros.rotacion = 30.0;
+        capa.parametros.relleno = 0.5;
+        capa.pistas[0].keyframes[1].t = 0.5;
+        q.escenas[0].tomas[0].duracion = 2.0;
+        q.fondo = "#203040".into();
+        let otros = Ajustes {
+            resolucion: [160, 90],
+            fps: 6,
+        };
+        assert!(r.retocar(&q, "toma-1", otros).unwrap());
+        let mut nuevo = Renderizador::preparar(&q, "toma-1", &assets, otros).unwrap();
+        assert_eq!(r.cuadros(), 12);
+        for i in [0, 2, 5, 11] {
+            assert_eq!(r.dibujar(i).data(), nuevo.dibujar(i).data(), "cuadro {i}");
+        }
+
+        let mut geometria = q.clone();
+        geometria.escenas[0].tomas[0].capas[0].parametros.muestras = 128;
+        geometria.escenas[0].tomas[0].capas[0].parametros.terminos = 128;
+        assert!(!r.retocar(&geometria, "toma-1", otros).unwrap());
+        // No tocó nada: sigue dibujando lo de `q`.
+        assert_eq!(r.dibujar(5).data(), nuevo.dibujar(5).data());
+
+        let mut invalido = q.clone();
+        invalido.escenas[0].tomas[0].capas[0].parametros.color = "naranja".into();
+        assert!(r.retocar(&invalido, "toma-1", otros).is_err());
     }
 }

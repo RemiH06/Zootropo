@@ -1,10 +1,10 @@
 //! Pistas de animación: keyframes sobre un parámetro de una capa.
 
+use crate::color::Rgba;
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 
-/// Parámetros animables. Posición, rotación y color llegan con el
-/// editor (RF-09); agregar una variante no rompe proyectos viejos (RNF-08).
+/// Parámetros animables (RF-09). Agregar una variante no rompe proyectos viejos (RNF-08).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Parametro {
@@ -21,6 +21,22 @@ pub enum Parametro {
     /// Solo en capas `morph`: qué forma se ve. 0 es la fuente, 1 el primer destino, y
     /// 0.5 la mitad del camino entre las dos.
     Forma,
+    /// Corrimiento del centro de la figura en fracciones del ancho del cuadro (0.25:
+    /// un cuarto del ancho a la derecha).
+    X,
+    /// Corrimiento del centro en fracciones del alto del cuadro (positivo hacia abajo).
+    Y,
+    /// Giro de la figura sobre su centro, en grados, en el sentido de las manecillas.
+    Rotacion,
+    /// Color del trazo y del relleno de las figuras que no usan su color original.
+    /// Sus keyframes llevan un color en vez de un número y se mezclan en Oklab.
+    Color,
+}
+
+impl Parametro {
+    pub fn es_color(self) -> bool {
+        self == Parametro::Color
+    }
 }
 
 /// Cómo se llega del keyframe actual al siguiente (RF-10).
@@ -79,12 +95,43 @@ fn bezier([x1, y1, x2, y2]: [f64; 4], u: f64) -> f64 {
     b(0.5 * (bajo + alto), y1, y2)
 }
 
+/// Valor de un keyframe: un número en todas las pistas salvo la de color.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Valor {
+    Numero(f64),
+    /// `#rrggbb` o `#rrggbbaa`.
+    Color(String),
+}
+
+impl From<f64> for Valor {
+    fn from(v: f64) -> Valor {
+        Valor::Numero(v)
+    }
+}
+
+impl Valor {
+    fn numero(&self) -> f64 {
+        match self {
+            Valor::Numero(v) => *v,
+            Valor::Color(_) => unreachable!("una pista validada no mezcla números y colores"),
+        }
+    }
+
+    fn color(&self) -> Rgba {
+        match self {
+            Valor::Color(c) => Rgba::desde_hex(c).expect("color validado"),
+            Valor::Numero(_) => unreachable!("una pista validada no mezcla números y colores"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Keyframe {
     /// Segundos desde el inicio de la toma.
     pub t: f64,
-    pub valor: f64,
+    pub valor: Valor,
     pub curva: Curva,
 }
 
@@ -101,9 +148,19 @@ impl Pista {
             return Err(error!("la pista de {:?} no tiene keyframes", self.parametro));
         }
         for k in &self.keyframes {
-            if !k.t.is_finite() || !k.valor.is_finite() || k.t < 0.0 {
+            let valido = match (&k.valor, self.parametro.es_color()) {
+                (Valor::Numero(v), false) => v.is_finite(),
+                (Valor::Color(c), true) => Rgba::desde_hex(c).is_ok(),
+                _ => false,
+            };
+            if !k.t.is_finite() || k.t < 0.0 || !valido {
+                let esperado = if self.parametro.es_color() {
+                    "un color #rrggbb"
+                } else {
+                    "un número"
+                };
                 return Err(error!(
-                    "keyframe inválido en {:?}: t = {}, valor = {}",
+                    "keyframe inválido en {:?}: t = {}, valor = {:?} (se espera {esperado})",
                     self.parametro, k.t, k.valor
                 ));
             }
@@ -126,24 +183,38 @@ impl Pista {
         Ok(())
     }
 
-    /// Valor en el segundo `t`. Antes del primer keyframe vale el primero y después
-    /// del último vale el último.
-    pub fn valor(&self, t: f64) -> f64 {
+    /// Keyframe en o antes del segundo `t` y, si hay uno después y la curva no es
+    /// escalón, ese otro. Antes del primero vale el primero; después del último, el último.
+    fn tramo(&self, t: f64) -> (&Keyframe, Option<&Keyframe>) {
         let ks = &self.keyframes;
         let siguiente = ks.partition_point(|k| k.t <= t);
         if siguiente == 0 {
-            return ks[0].valor;
+            return (&ks[0], None);
         }
         let a = &ks[siguiente - 1];
-        let Some(b) = ks.get(siguiente) else { return a.valor };
-        match a.curva {
-            Curva::Escalon => a.valor,
-            Curva::Lineal => a.valor + (b.valor - a.valor) * (t - a.t) / (b.t - a.t),
-            curva => {
-                let p = curva.control().expect("todas las curvas salvo lineal y escalón tienen control");
-                a.valor + (b.valor - a.valor) * bezier(p, (t - a.t) / (b.t - a.t))
-            }
+        (a, ks.get(siguiente).filter(|_| a.curva != Curva::Escalon))
+    }
+
+    /// Valor numérico en el segundo `t` (todas las pistas salvo la de color).
+    pub fn valor(&self, t: f64) -> f64 {
+        let (a, b) = self.tramo(t);
+        let (va, Some(b)) = (a.valor.numero(), b) else {
+            return a.valor.numero();
+        };
+        let vb = b.valor.numero();
+        match a.curva.control() {
+            None => va + (vb - va) * (t - a.t) / (b.t - a.t),
+            Some(p) => va + (vb - va) * bezier(p, (t - a.t) / (b.t - a.t)),
         }
+    }
+
+    /// Color en el segundo `t` (solo la pista de color), mezclado en Oklab.
+    pub fn color(&self, t: f64) -> Rgba {
+        let (a, b) = self.tramo(t);
+        let Some(b) = b else { return a.valor.color() };
+        let u = (t - a.t) / (b.t - a.t);
+        let u = a.curva.control().map_or(u, |p| bezier(p, u));
+        a.valor.color().mezclar(b.valor.color(), u)
     }
 }
 
@@ -157,17 +228,17 @@ mod pruebas {
             keyframes: vec![
                 Keyframe {
                     t: 1.0,
-                    valor: 0.0,
+                    valor: 0.0.into(),
                     curva,
                 },
                 Keyframe {
                     t: 3.0,
-                    valor: 1.0,
+                    valor: 1.0.into(),
                     curva,
                 },
                 Keyframe {
                     t: 4.0,
-                    valor: 0.5,
+                    valor: 0.5.into(),
                     curva,
                 },
             ],
@@ -254,7 +325,10 @@ mod pruebas {
             let p = curva.control().unwrap();
             for (u, esperado) in puntos {
                 let y = bezier(p, u);
-                assert!((y - esperado).abs() < 1e-6, "{curva:?} en {u}: {y}, se esperaba {esperado}");
+                assert!(
+                    (y - esperado).abs() < 1e-6,
+                    "{curva:?} en {u}: {y}, se esperaba {esperado}"
+                );
             }
             assert!(bezier(p, 0.0).abs() < 1e-12 && (bezier(p, 1.0) - 1.0).abs() < 1e-12);
         }
@@ -272,12 +346,40 @@ mod pruebas {
         assert!((p.valor(3.5) - 0.75).abs() < 1e-12);
         // La recta escrita como Bézier coincide con lineal.
         let mut recta = pista(Curva::Bezier([1.0 / 3.0, 1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0]));
-        recta.keyframes[0].valor = 2.0;
+        recta.keyframes[0].valor = 2.0.into();
         let mut lineal = recta.clone();
         lineal.keyframes.iter_mut().for_each(|k| k.curva = Curva::Lineal);
         for t in [1.2, 2.0, 2.7, 3.3] {
             assert!((recta.valor(t) - lineal.valor(t)).abs() < 1e-12, "t = {t}");
         }
+    }
+
+    /// La pista de color lleva colores, mezcla en Oklab con la curva y no acepta números.
+    #[test]
+    fn pista_de_color() {
+        let texto = r##"{"parametro": "color", "keyframes": [
+            {"t": 0.0, "valor": "#ff0000", "curva": "ease-in-out"},
+            {"t": 2.0, "valor": "#0000ff", "curva": "lineal"}]}"##;
+        let p: Pista = serde_json::from_str(texto).unwrap();
+        p.validar().unwrap();
+        let (rojo, azul) = (Rgba([255, 0, 0, 255]), Rgba([0, 0, 255, 255]));
+        assert_eq!(p.color(0.0), rojo);
+        assert_eq!(p.color(5.0), azul);
+        // ease-in-out a la mitad es 0.5; a un cuarto va más cerca del rojo que lineal.
+        assert_eq!(p.color(1.0), rojo.mezclar(azul, 0.5));
+        assert_eq!(p.color(0.5), rojo.mezclar(azul, bezier([0.42, 0.0, 0.58, 1.0], 0.25)));
+
+        let mut numero = p.clone();
+        numero.keyframes[1].valor = 1.0.into();
+        assert!(numero.validar().unwrap_err().0.contains("color"));
+        let mut mal = p.clone();
+        mal.keyframes[0].valor = Valor::Color("rojo".into());
+        assert!(mal.validar().is_err());
+        let mut avance = pista(Curva::Lineal);
+        avance.keyframes[0].valor = Valor::Color("#ff0000".into());
+        assert!(avance.validar().unwrap_err().0.contains("número"));
+        // Un número se escribe igual que antes de que existiera el color.
+        assert_eq!(serde_json::to_string(&Valor::from(1.0)).unwrap(), "1.0");
     }
 
     #[test]
@@ -293,7 +395,10 @@ mod pruebas {
     fn curvas_en_json() {
         let texto = |c: Curva| serde_json::to_string(&c).unwrap();
         assert_eq!(texto(Curva::EaseInOut), r#""ease-in-out""#);
-        assert_eq!(texto(Curva::Bezier([0.25, 0.1, 0.25, 1.0])), r#"{"bezier":[0.25,0.1,0.25,1.0]}"#);
+        assert_eq!(
+            texto(Curva::Bezier([0.25, 0.1, 0.25, 1.0])),
+            r#"{"bezier":[0.25,0.1,0.25,1.0]}"#
+        );
         let leida: Curva = serde_json::from_str(r#"{"bezier":[0.25,0.1,0.25,1.0]}"#).unwrap();
         assert_eq!(leida, Curva::Bezier([0.25, 0.1, 0.25, 1.0]));
     }
