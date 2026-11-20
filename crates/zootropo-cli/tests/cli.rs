@@ -27,7 +27,13 @@ fn carpeta(nombre: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&c);
     std::fs::create_dir_all(&c).unwrap();
     let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
-    for archivo in ["corazon.svg", "dresscat.png", "ilustracion.png"] {
+    for archivo in [
+        "corazon.svg",
+        "estrella.svg",
+        "trebol.svg",
+        "dresscat.png",
+        "ilustracion.png",
+    ] {
         std::fs::copy(muestras.join(archivo), c.join(archivo)).unwrap();
     }
     c
@@ -100,6 +106,85 @@ fn nuevo_desde_png_y_render_determinista() {
     let (a, b) = (zootropo(&args), zootropo(&args));
     assert!(a.status.success(), "{}", texto(&a));
     assert_eq!(hash(&a), hash(&b));
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// RF-07: varias figuras dan una capa morph que se renderiza igual dos veces; una
+/// figura repetida (ir y volver) se guarda como un solo asset.
+#[test]
+fn nuevo_con_varias_figuras_hace_morph() {
+    let c = carpeta("morph");
+    let figura = |n: &str| c.join(n).to_str().unwrap().to_string();
+    let proyecto = c.join("morph.zoo.json");
+    let o = zootropo(&[
+        "nuevo",
+        &figura("corazon.svg"),
+        &figura("estrella.svg"),
+        &figura("trebol.svg"),
+        &figura("corazon.svg"),
+        "-o",
+        proyecto.to_str().unwrap(),
+        "--duracion",
+        "3",
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let json = std::fs::read_to_string(&proyecto).unwrap();
+    for esperado in [
+        "\"tipo\": \"morph\"",
+        "\"parametro\": \"forma\"",
+        "\"colores_originales\": true",
+    ] {
+        assert!(
+            json.contains(esperado),
+            "falta {esperado} en:
+{json}"
+        );
+    }
+    assert_eq!(json.matches("\"ruta\"").count(), 3, "{json}");
+    let destinos: String = json
+        .split("\"destinos\": [")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    assert_eq!(destinos, "\"estrella\",\"trebol\",\"corazon\"");
+
+    let args = [
+        "render",
+        proyecto.to_str().unwrap(),
+        "--resolucion",
+        "320x180",
+        "--fps",
+        "6",
+    ];
+    let (a, b) = (zootropo(&args), zootropo(&args));
+    assert!(a.status.success(), "{}", texto(&a));
+    assert!(texto(&a).contains("18 cuadros"), "{}", texto(&a));
+    assert_eq!(hash(&a), hash(&b));
+
+    // Una imagen raster en la mezcla lleva sus parámetros de vectorización.
+    let o = zootropo(&[
+        "nuevo",
+        &figura("ilustracion.png"),
+        &figura("corazon.svg"),
+        "-o",
+        c.join("mixto.zoo.json").to_str().unwrap(),
+        "--colores",
+        "4",
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let o = zootropo(&[
+        "render",
+        c.join("mixto.zoo.json").to_str().unwrap(),
+        "--resolucion",
+        "160x90",
+        "--fps",
+        "2",
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
     std::fs::remove_dir_all(&c).unwrap();
 }
 

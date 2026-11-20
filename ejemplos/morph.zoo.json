@@ -1,0 +1,105 @@
+{
+  "version": 3,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "corazon",
+      "ruta": "../muestras/corazon.svg",
+      "hash": "sha256:d6662a0fb1df37edd1471bffb698d67f70c06cc8eacec880c2f1990ddb3bb1fa"
+    },
+    {
+      "id": "estrella",
+      "ruta": "../muestras/estrella.svg",
+      "hash": "sha256:b4eb853ffede120e28cae27c31ca1aad946898df3994fb2a6522c6b430c36e2f"
+    },
+    {
+      "id": "trebol",
+      "ruta": "../muestras/trebol.svg",
+      "hash": "sha256:16102043e5f944f9c4f2c0dbc9cf3f4ec1811d7754a3bf3a388839aeeb72ea7f"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 10.0,
+          "capas": [
+            {
+              "id": "capa-1",
+              "tipo": "morph",
+              "fuente": "corazon",
+              "destinos": [
+                "estrella",
+                "trebol"
+              ],
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.5,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "pistas": [
+                {
+                  "parametro": "avance",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "forma",
+                  "keyframes": [
+                    {
+                      "t": 3.7,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 5.8,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 7.2,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 9.3,
+                      "valor": 2.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

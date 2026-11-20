@@ -75,6 +75,35 @@ impl Espectro {
         self.coeficientes.len()
     }
 
+    /// Coeficientes en el orden de `frecuencia(j)`.
+    pub fn coeficientes(&self) -> &[[f64; 2]] {
+        &self.coeficientes
+    }
+
+    /// Reemplaza los coeficientes por (1 − t)·a + t·b (morphing). Con t = 0 quedan
+    /// exactamente `a` y con t = 1 exactamente `b`.
+    ///
+    /// La DFT es lineal, así que esto es lo mismo que interpolar las muestras de dos
+    /// contornos con el mismo N; los epiciclos de en medio también son una mezcla.
+    pub fn mezclar(&mut self, a: &[[f64; 2]], b: &[[f64; 2]], t: f64) {
+        assert!(
+            a.len() == self.n() && b.len() == self.n(),
+            "mezcla con otro número de muestras"
+        );
+        for ((c, a), b) in self.coeficientes.iter_mut().zip(a).zip(b) {
+            *c = [(1.0 - t) * a[0] + t * b[0], (1.0 - t) * a[1] + t * b[1]];
+        }
+    }
+
+    /// Espectro del mismo N con otros coeficientes (reusa la tabla de giros).
+    pub fn con_coeficientes(&self, coeficientes: Vec<[f64; 2]>) -> Espectro {
+        assert_eq!(coeficientes.len(), self.n(), "coeficientes con otro número de muestras");
+        Espectro {
+            coeficientes,
+            giros: self.giros.clone(),
+        }
+    }
+
     /// Radio del epiciclo `j` (en unidades del contorno).
     pub fn radio(&self, j: usize) -> f64 {
         let c = self.coeficientes[j];

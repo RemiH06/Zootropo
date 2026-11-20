@@ -2,7 +2,7 @@
 
 Zootropo es GPL-3.0-or-later (`LICENSE`). Lo que exporta (videos, cuadros, imágenes) no queda bajo la GPL.
 
-Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-19, iteración 2.
+Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-20, iteración 3 (sin dependencias nuevas).
 
 ## Dependencias directas
 
@@ -10,7 +10,7 @@ Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión
 |---|---|---|---|
 | usvg | 0.50.0 | Apache-2.0 OR MIT | Leer SVG y resolver figuras básicas y transformaciones a trazos. Sin las funciones de texto ni fuentes del sistema. |
 | tiny-skia | 0.12.0 | BSD-3-Clause | Rasterizar cuadros en CPU, igual en nativo y en WASM. |
-| libm | 0.2.16 | MIT | Seno y coseno en Rust puro: mismos bits en cualquier plataforma. |
+| libm | 0.2.16 | MIT | Seno, coseno, potencia y raíz cúbica en Rust puro: mismos bits en cualquier plataforma. |
 | png | 0.18.1 | MIT OR Apache-2.0 | Leer PNG (ya venía como dependencia de tiny-skia). |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | Leer JPG. Sin las funciones `x86` ni `neon`: la ruta escalar da los mismos pixeles en nativo y en WASM. |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Hash de assets y de cuadros. |
@@ -41,6 +41,8 @@ Ninguno. Todo está escrito desde cero a partir de la descripción publicada de 
 | Componentes conexas y seguimiento de bordes sobre las esquinas de pixel | Definiciones de libro | `vectorizar/regiones.rs` |
 | Adelgazamiento | Guo y Hall, "Parallel thinning with two-subiteration algorithms", CACM 32(3), 1989 | `vectorizar/esqueleto.rs` |
 | Simplificación de polilíneas | Ramer (1972); Douglas y Peucker (1973) | `vectorizar/simplificar.rs` |
+| Morphing por interpolación de coeficientes de Fourier, con alineación de inicio y sentido por mínimos cuadrados y ajuste fino con una parábola | Definiciones de libro (la DFT es lineal; interpolación parabólica de un mínimo) | `morph.rs`, `render.rs` |
+| Espacio de color Oklab | Björn Ottosson, "A perceptual color space for image processing" (2020); las matrices se publicaron en dominio público | `color.rs` |
 
 vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no se usan: ninguno garantiza un tope de N colores (RF-03), los dos trazan el borde de cada línea en vez de su eje, y vtracer usa funciones trigonométricas del sistema que pueden dar bits distintos entre plataformas.
 

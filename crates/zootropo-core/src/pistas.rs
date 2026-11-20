@@ -18,6 +18,9 @@ pub enum Parametro {
     Escala,
     /// Opacidad del relleno de las figuras cerradas, de 0 a 1.
     Relleno,
+    /// Solo en capas `morph`: qué forma se ve. 0 es la fuente, 1 el primer destino, y
+    /// 0.5 la mitad del camino entre las dos.
+    Forma,
 }
 
 /// Cómo se llega del keyframe actual al siguiente. Ease y Bézier editable llegan

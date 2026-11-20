@@ -5,7 +5,7 @@
 //! volver a guardar da el mismo archivo byte a byte (RF-11).
 
 use crate::color::Rgba;
-use crate::pistas::Pista;
+use crate::pistas::{Parametro, Pista};
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
@@ -19,7 +19,9 @@ use std::path::Path;
 /// - 2: vectorización de PNG y JPG, orden de trazos, relleno y colores de la fuente.
 ///   Un archivo de la 1 se lee igual: los campos nuevos toman su valor por omisión,
 ///   que dibuja lo mismo que antes.
-pub const VERSION: u32 = 2;
+/// - 3: capas `morph` (`destinos` y el parámetro `forma`). Las capas de antes no
+///   cambian: los dos campos se omiten cuando no se usan.
+pub const VERSION: u32 = 3;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -72,8 +74,11 @@ pub struct Toma {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TipoCapa {
-    /// Contornos de un asset dibujados con epiciclos. `morph` llega en la iteración 3.
+    /// Contornos de un asset dibujados con epiciclos.
     Fourier,
+    /// Igual, pero la forma se transforma de `fuente` a cada asset de `destinos`, en
+    /// orden, según el parámetro `forma`.
+    Morph,
 }
 
 /// Cómo se reparte el avance entre los contornos de una capa.
@@ -95,9 +100,13 @@ pub struct Capa {
     pub tipo: TipoCapa,
     /// Id del asset del que salen los contornos.
     pub fuente: String,
+    /// Solo en `morph`: assets a los que se transforma la fuente, en orden. Un asset
+    /// puede repetirse (ir y volver).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub destinos: Vec<String>,
     pub parametros: ParametrosFourier,
     /// Cómo pasar un asset PNG o JPG a contornos. Obligatorio en esos assets y
-    /// prohibido en un SVG.
+    /// prohibido en una capa solo de SVG. En `morph` aplica a todos sus raster.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vectorizacion: Option<ParametrosVectorizacion>,
     /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
@@ -132,6 +141,14 @@ pub struct ParametrosFourier {
     /// Dibuja los círculos y brazos de los epiciclos (RF-17).
     pub epiciclos: bool,
     pub color_epiciclos: String,
+    /// Solo en `morph`: 0 es la fuente, 1 el primer destino, 1.5 la mitad entre el
+    /// primero y el segundo. Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub forma: f64,
+}
+
+fn es_cero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 impl Default for ParametrosFourier {
@@ -148,6 +165,7 @@ impl Default for ParametrosFourier {
             relleno: 0.0,
             epiciclos: true,
             color_epiciclos: "#8f88b880".into(),
+            forma: 0.0,
         }
     }
 }
@@ -170,7 +188,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // 1 → 2: solo agrega campos con valor por omisión; serde ya los llenó.
+        // 1 → 2 → 3: solo agregan campos con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
@@ -217,6 +235,7 @@ impl Proyecto {
                         id: "capa-1".into(),
                         tipo: TipoCapa::Fourier,
                         fuente: asset.id.clone(),
+                        destinos: Vec::new(),
                         parametros,
                         vectorizacion,
                         pistas,
@@ -273,10 +292,30 @@ impl Proyecto {
                     if !ids_capas.insert(c.id.as_str()) {
                         return Err(error!("toma {}: capa repetida {}", t.id, c.id));
                     }
-                    if !ids_assets.contains(c.fuente.as_str()) {
-                        return Err(error!("capa {}: no existe el asset «{}»", c.id, c.fuente));
+                    for fuente in std::iter::once(&c.fuente).chain(&c.destinos) {
+                        if !ids_assets.contains(fuente.as_str()) {
+                            return Err(error!("capa {}: no existe el asset «{fuente}»", c.id));
+                        }
                     }
                     c.parametros.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
+                    let morph = c.tipo == TipoCapa::Morph;
+                    if morph && c.destinos.is_empty() {
+                        return Err(error!("capa {}: una capa morph necesita al menos un destino", c.id));
+                    }
+                    if !morph && !c.destinos.is_empty() {
+                        return Err(error!("capa {}: «destinos» solo aplica a capas morph", c.id));
+                    }
+                    if c.parametros.forma > c.destinos.len() as f64 {
+                        return Err(error!(
+                            "capa {}: forma = {} pasa del último destino ({})",
+                            c.id,
+                            c.parametros.forma,
+                            c.destinos.len()
+                        ));
+                    }
+                    if !morph && c.pistas.iter().any(|p| p.parametro == Parametro::Forma) {
+                        return Err(error!("capa {}: la pista de forma solo aplica a capas morph", c.id));
+                    }
                     if let Some(v) = &c.vectorizacion {
                         v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;
                     }
@@ -355,6 +394,9 @@ impl ParametrosFourier {
         }
         if !(0.0..=1.0).contains(&self.avance) {
             return Err(error!("avance = {} fuera de 0 a 1", self.avance));
+        }
+        if !(self.forma >= 0.0 && self.forma.is_finite()) {
+            return Err(error!("forma = {} debe ser 0 o más", self.forma));
         }
         if !(0.0..=1.0).contains(&self.relleno) {
             return Err(error!("relleno = {} fuera de 0 a 1", self.relleno));

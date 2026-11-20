@@ -165,6 +165,49 @@ impl Contorno {
         self.puntos.windows(2).map(|p| distancia(p[0], p[1])).sum::<f64>() + cierre
     }
 
+    /// El mismo contorno cerrado, al revés si `invertir` y empezando en la fracción
+    /// `inicio` ∈ [0, 1) de su recorrido (medida ya en el sentido nuevo).
+    ///
+    /// Muestrearlo con N da las muestras de antes rotadas `inicio·N` lugares (e
+    /// invertidas), para cualquier N: el morphing alinea con un N y dibuja con otro.
+    pub fn reorientado(&self, invertir: bool, inicio: f64) -> Contorno {
+        assert!(self.cerrado, "solo un contorno cerrado puede mover su inicio");
+        let mut v = self.puntos.clone();
+        if invertir {
+            v[1..].reverse();
+        }
+        let objetivo = self.largo() * inicio;
+        let n = v.len();
+        let mut recorrido = 0.0;
+        for i in 0..n {
+            let (a, b) = (v[i], v[(i + 1) % n]);
+            let tramo = distancia(a, b);
+            if recorrido + tramo > objetivo || i == n - 1 {
+                let s = if tramo > 0.0 {
+                    ((objetivo - recorrido) / tramo).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                let q = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+                // Si q cae sobre un vértice, se empieza en él en vez de repetirlo.
+                if distancia(q, a) < EPSILON {
+                    v.rotate_left(i);
+                } else if distancia(q, b) < EPSILON {
+                    v.rotate_left((i + 1) % n);
+                } else {
+                    v.insert(i + 1, q);
+                    v.rotate_left(i + 1);
+                }
+                return Contorno {
+                    puntos: v,
+                    cerrado: true,
+                };
+            }
+            recorrido += tramo;
+        }
+        unreachable!("el ciclo siempre regresa en el último tramo")
+    }
+
     /// `n` puntos equiespaciados por longitud de arco, listos para la DFT (`n` par).
     ///
     /// Un contorno abierto se recorre de ida y de vuelta para volverlo cerrado sin
@@ -282,6 +325,29 @@ mod pruebas {
         assert_eq!(f[1].contornos.len(), 2);
         let [x0, _, x1, _] = caja(&[f[0].contornos[0].puntos.clone()]);
         assert!((x0 - 90.0).abs() < 1e-3 && (x1 - 110.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn reorientar_rota_e_invierte_las_muestras() {
+        let c = &desde_svg(CUADRADO.as_bytes()).unwrap()[0].contornos[0];
+        for n in [16, 64] {
+            let m = c.muestrear(n);
+            // Un cuarto del recorrido: n/4 lugares, cae justo en un vértice.
+            let r = c.reorientado(false, 0.25).muestrear(n);
+            let i = c.reorientado(true, 0.0).muestrear(n);
+            let ri = c.reorientado(true, 3.0 / 16.0).muestrear(n);
+            for j in 0..n {
+                assert!(distancia(r[j], m[(j + n / 4) % n]) < 1e-9, "n = {n}, j = {j}");
+                assert!(distancia(i[j], m[(n - j) % n]) < 1e-9, "n = {n}, j = {j}");
+                assert!(
+                    distancia(ri[j], m[(2 * n - j - 3 * n / 16) % n]) < 1e-9,
+                    "n = {n}, j = {j}"
+                );
+            }
+        }
+        assert_eq!(c.reorientado(false, 0.25).puntos.len(), 4);
+        assert_eq!(c.reorientado(false, 0.1).puntos.len(), 5);
+        assert!((c.reorientado(true, 0.37).largo() - 160.0).abs() < 1e-9);
     }
 
     #[test]

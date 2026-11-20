@@ -9,8 +9,9 @@
 use crate::color::Rgba;
 use crate::contorno::{self, Figura, Punto};
 use crate::fourier::Espectro;
+use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
-use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, validar_resolucion};
+use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, TipoCapa, validar_resolucion};
 use crate::raster::{Formato, Imagen};
 use crate::{Result, error, vectorizar};
 use std::collections::BTreeMap;
@@ -37,27 +38,94 @@ struct ContornoPreparado {
     fin: f64,
     /// Última forma reconstruida y su K: K casi nunca cambia entre cuadros seguidos.
     forma: Option<(usize, Vec<Punto>)>,
+    /// Opacidad relativa: en morph, un contorno sin pareja se desvanece mientras se encoge.
+    presencia: f64,
+    /// En morph, los dos extremos; `espectro` y lo demás guardan la mezcla actual.
+    mezcla: Option<Box<Mezcla>>,
+}
+
+/// Extremos de un contorno en una transición de morph: salida (0) y llegada (1).
+struct Mezcla {
+    espectros: [Espectro; 2],
+    cerrado: [bool; 2],
+    presencia: [f64; 2],
+    /// [inicio, fin] del tramo de avance en orden secuencial.
+    tramo: [[f64; 2]; 2],
+    /// Fracción mezclada ahora.
+    t: f64,
+    /// Formas de los dos extremos con K términos. La reconstrucción es lineal en los
+    /// coeficientes, así que la forma mezclada es la mezcla de estas dos: N operaciones
+    /// por cuadro en vez de N·K.
+    formas: Option<(usize, [Vec<Punto>; 2])>,
 }
 
 impl ContornoPreparado {
     fn forma(&mut self, k: usize) -> &[Punto] {
         if self.forma.as_ref().is_none_or(|(k_guardado, _)| *k_guardado != k) {
-            self.forma = Some((k, self.espectro.reconstruir(k)));
+            let puntos = match self.mezcla.as_deref_mut() {
+                None => self.espectro.reconstruir(k),
+                Some(m) => {
+                    if m.formas.as_ref().is_none_or(|(k_guardado, _)| *k_guardado != k) {
+                        m.formas = Some((k, [0, 1].map(|lado| m.espectros[lado].reconstruir(k))));
+                    }
+                    let [a, b] = &m.formas.as_ref().unwrap().1;
+                    let t = m.t;
+                    a.iter()
+                        .zip(b)
+                        .map(|(p, q)| [(1.0 - t) * p[0] + t * q[0], (1.0 - t) * p[1] + t * q[1]])
+                        .collect()
+                }
+            };
+            self.forma = Some((k, puntos));
         }
         &self.forma.as_ref().unwrap().1
+    }
+
+    fn mezclar(&mut self, t: f64) {
+        let Some(m) = self.mezcla.as_deref_mut() else { return };
+        m.t = t;
+        let lerp = |a: f64, b: f64| (1.0 - t) * a + t * b;
+        let [a, b] = &m.espectros;
+        self.espectro.mezclar(a.coeficientes(), b.coeficientes(), t);
+        self.forma = None;
+        // shortcut: un par abierto-cerrado cambia de tipo a la mitad (relleno y ida y
+        // vuelta); mezclarlo suave pide un relleno con opacidad propia por contorno.
+        self.cerrado = m.cerrado[usize::from(t >= 0.5)];
+        self.presencia = lerp(m.presencia[0], m.presencia[1]);
+        self.inicio = lerp(m.tramo[0][0], m.tramo[1][0]);
+        self.fin = lerp(m.tramo[0][1], m.tramo[1][1]);
     }
 }
 
 struct FiguraPreparada {
     contornos: Vec<ContornoPreparado>,
     color: Rgba,
+    /// En morph, el color de salida y el de llegada.
+    colores: Option<[Rgba; 2]>,
+}
+
+impl FiguraPreparada {
+    fn mezclar(&mut self, t: f64) {
+        if let Some([a, b]) = self.colores {
+            self.color = a.mezclar(b, t);
+        }
+        for c in &mut self.contornos {
+            c.mezclar(t);
+        }
+    }
 }
 
 struct CapaPreparada {
     parametros: ParametrosFourier,
     pistas: Vec<Pista>,
-    figuras: Vec<FiguraPreparada>,
-    /// Centro y lado mayor de la caja de la figura, en coordenadas de la fuente.
+    /// Capa fourier: una sola lista de figuras. Morph: una por transición entre formas
+    /// seguidas.
+    transiciones: Vec<Vec<FiguraPreparada>>,
+    morph: bool,
+    /// Transición y fracción mezcladas ahora, para no repetir la mezcla si no cambian.
+    actual: Option<(usize, f64)>,
+    /// Centro y lado mayor de la caja de la figura, en coordenadas de la fuente (en
+    /// morph las formas ya vienen centradas y de lado 1).
     centro: Punto,
     lado: f64,
     color_epiciclos: Rgba,
@@ -89,7 +157,7 @@ pub fn figuras_de(capa: &Capa, datos: &[u8]) -> Result<Vec<Figura>> {
 /// abierto se recorre de ida y vuelta, así que cuenta doble. Una foto da miles de
 /// regiones chicas, y con 1 024 muestras cada una la DFT (N² por contorno) tardaría
 /// minutos en vez de segundos.
-fn muestras_por_contorno(figuras: &[Figura], maximo: usize) -> Vec<usize> {
+pub(crate) fn muestras_por_contorno(figuras: &[Figura], maximo: usize) -> Vec<usize> {
     let recorridos: Vec<f64> = figuras
         .iter()
         .flat_map(|f| &f.contornos)
@@ -109,6 +177,169 @@ fn muestras_por_contorno(figuras: &[Figura], maximo: usize) -> Vec<usize> {
 
 /// Muestras mínimas por contorno: suficientes para un triángulo o un cuadrado de pixel.
 const MUESTRAS_MINIMAS: usize = 8;
+
+/// Color con que se dibuja una figura: el de la fuente si la capa lo pide y lo tiene.
+fn color_de(parametros: &ParametrosFourier, fuente: Option<Rgba>, color: Rgba) -> Rgba {
+    match fuente {
+        Some(c) if parametros.colores_originales => c,
+        _ => color,
+    }
+}
+
+/// Tramos [inicio, fin] del avance en orden secuencial, proporcionales a cada largo.
+/// El último termina justo en 1: la suma de flotantes podría quedarse corta.
+fn tramos(largos: &[f64]) -> Vec<[f64; 2]> {
+    let total: f64 = largos.iter().sum();
+    let mut recorrido = 0.0;
+    largos
+        .iter()
+        .enumerate()
+        .map(|(i, largo)| {
+            let inicio = recorrido / total;
+            recorrido += largo;
+            let fin = if i + 1 == largos.len() { 1.0 } else { recorrido / total };
+            [inicio, fin.min(1.0)]
+        })
+        .collect()
+}
+
+/// Figuras de una capa fourier con su DFT, y el centro y lado de su caja.
+fn preparar_fourier(capa: &Capa, datos: &[u8]) -> Result<(Vec<FiguraPreparada>, Punto, f64)> {
+    let figuras = figuras_de(capa, datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
+    let muestras: Vec<Vec<Punto>> = figuras
+        .iter()
+        .flat_map(|f| &f.contornos)
+        .zip(muestras_por_contorno(&figuras, capa.parametros.muestras as usize))
+        .map(|(c, n)| c.muestrear(n))
+        .collect();
+    let [x0, y0, x1, y1] = contorno::caja(&muestras);
+    let lado = (x1 - x0).max(y1 - y0);
+    if lado.is_nan() || lado <= 0.0 {
+        return Err(error!("capa {}: la figura no tiene tamaño", capa.id));
+    }
+
+    let largos: Vec<f64> = figuras.iter().flat_map(|f| &f.contornos).map(|c| c.largo()).collect();
+    let mut tramos = tramos(&largos).into_iter();
+    let color = Rgba::desde_hex(&capa.parametros.color)?;
+    let mut muestras = muestras.iter();
+    let figuras = figuras
+        .iter()
+        .map(|f| FiguraPreparada {
+            color: color_de(&capa.parametros, f.color, color),
+            colores: None,
+            contornos: f
+                .contornos
+                .iter()
+                .map(|c| {
+                    let [inicio, fin] = tramos.next().unwrap();
+                    ContornoPreparado {
+                        espectro: Espectro::analizar(muestras.next().unwrap()),
+                        cerrado: c.cerrado,
+                        inicio,
+                        fin,
+                        forma: None,
+                        presencia: 1.0,
+                        mezcla: None,
+                    }
+                })
+                .collect(),
+        })
+        .collect();
+    Ok((figuras, [(x0 + x1) / 2.0, (y0 + y1) / 2.0], lado))
+}
+
+/// Transiciones de una capa morph entre sus assets (`(id, bytes)` en orden), con los
+/// coeficientes de salida y llegada de cada contorno.
+fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<FiguraPreparada>>> {
+    let mut formas = Vec::with_capacity(assets.len());
+    for (id, datos) in assets {
+        let figuras = match (Formato::de(datos), &capa.vectorizacion) {
+            (Formato::Svg, _) => contorno::desde_svg(datos),
+            (_, None) => Err(error!("es una imagen raster y la capa no tiene «vectorizacion»")),
+            (_, Some(v)) => vectorizar::vectorizar(&Imagen::decodificar(datos)?, v),
+        };
+        formas.push(figuras.map_err(|e| error!("asset {id}: {e}"))?);
+    }
+    if capa.vectorizacion.is_some() && assets.iter().all(|(_, d)| Formato::de(d) == Formato::Svg) {
+        return Err(error!(
+            "«vectorizacion» solo aplica a PNG y JPG; esta capa solo tiene SVG"
+        ));
+    }
+    let maximo = capa.parametros.muestras as usize;
+    let transiciones = morph::transiciones(formas, |f| muestras_por_contorno(f, maximo))?;
+    let color = Rgba::desde_hex(&capa.parametros.color)?;
+
+    Ok(transiciones
+        .into_iter()
+        .map(|figuras| {
+            let pares = || figuras.iter().flat_map(|f| &f.contornos);
+            let tramos = [0, 1].map(|lado| tramos(&pares().map(|c| c.largo[lado]).collect::<Vec<_>>()));
+            let mut indice = 0;
+            figuras
+                .iter()
+                .map(|f| {
+                    let colores = f.color.map(|c| color_de(&capa.parametros, c, color));
+                    let contornos = f
+                        .contornos
+                        .iter()
+                        .map(|par| {
+                            let analizados = [0, 1].map(|lado| match &par.lados[lado] {
+                                Lado::Muestras(m) => Some(Espectro::analizar(m)),
+                                Lado::Punto(_) => None,
+                            });
+                            let base = analizados
+                                .iter()
+                                .flatten()
+                                .next()
+                                .expect("al menos un lado tiene muestras")
+                                .clone();
+                            let espectros = [0, 1].map(|lado| match (&analizados[lado], &par.lados[lado]) {
+                                (Some(e), _) => e.clone(),
+                                // Un punto es el término 0 solo: encoger es escalar los demás a 0.
+                                (None, Lado::Punto(p)) => {
+                                    let mut c = vec![[0.0, 0.0]; base.n()];
+                                    c[0] = *p;
+                                    base.con_coeficientes(c)
+                                }
+                                (None, Lado::Muestras(_)) => unreachable!(),
+                            });
+                            let presencia = [0, 1].map(|lado| {
+                                if matches!(par.lados[lado], Lado::Muestras(_)) {
+                                    1.0
+                                } else {
+                                    0.0
+                                }
+                            });
+                            let tramo = [tramos[0][indice], tramos[1][indice]];
+                            indice += 1;
+                            ContornoPreparado {
+                                espectro: base,
+                                cerrado: par.cerrado[0],
+                                inicio: tramo[0][0],
+                                fin: tramo[0][1],
+                                forma: None,
+                                presencia: presencia[0],
+                                mezcla: Some(Box::new(Mezcla {
+                                    espectros,
+                                    cerrado: par.cerrado,
+                                    presencia,
+                                    tramo,
+                                    t: 0.0,
+                                    formas: None,
+                                })),
+                            }
+                        })
+                        .collect();
+                    FiguraPreparada {
+                        contornos,
+                        color: colores[0],
+                        colores: Some(colores),
+                    }
+                })
+                .collect()
+        })
+        .collect())
+}
 
 pub struct Renderizador {
     ajustes: Ajustes,
@@ -135,65 +366,33 @@ impl Renderizador {
         let toma = proyecto.toma(toma_id)?;
         let mut capas = Vec::new();
         for capa in &toma.capas {
-            let datos = assets
-                .get(&capa.fuente)
-                .ok_or_else(|| error!("falta el contenido del asset {}", capa.fuente))?;
-            let figuras = figuras_de(capa, datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
-            let muestras: Vec<Vec<Punto>> = figuras
-                .iter()
-                .flat_map(|f| &f.contornos)
-                .zip(muestras_por_contorno(&figuras, capa.parametros.muestras as usize))
-                .map(|(c, n)| c.muestrear(n))
-                .collect();
-            let [x0, y0, x1, y1] = contorno::caja(&muestras);
-            let lado = (x1 - x0).max(y1 - y0);
-            if lado.is_nan() || lado <= 0.0 {
-                return Err(error!("capa {}: la figura no tiene tamaño", capa.id));
-            }
-
-            let largos: Vec<f64> = figuras.iter().flat_map(|f| &f.contornos).map(|c| c.largo()).collect();
-            let largo_total: f64 = largos.iter().sum();
-            let total_contornos = largos.len();
-            let color = Rgba::desde_hex(&capa.parametros.color)?;
-            let mut muestras = muestras.iter();
-            let mut recorrido = 0.0;
-            let mut indice = 0;
-            let figuras = figuras
-                .iter()
-                .map(|f| FiguraPreparada {
-                    color: match f.color {
-                        Some(c) if capa.parametros.colores_originales => c,
-                        _ => color,
-                    },
-                    contornos: f
-                        .contornos
-                        .iter()
-                        .map(|c| {
-                            let inicio = recorrido / largo_total;
-                            recorrido += largos[indice];
-                            indice += 1;
-                            // El último termina justo en 1: la suma de flotantes podría quedarse corta.
-                            let fin = if indice == total_contornos {
-                                1.0
-                            } else {
-                                recorrido / largo_total
-                            };
-                            ContornoPreparado {
-                                espectro: Espectro::analizar(muestras.next().unwrap()),
-                                cerrado: c.cerrado,
-                                inicio,
-                                fin,
-                                forma: None,
-                            }
-                        })
-                        .collect(),
-                })
-                .collect();
+            let contenido = |id: &String| {
+                assets
+                    .get(id)
+                    .map(Vec::as_slice)
+                    .ok_or_else(|| error!("falta el contenido del asset {id}"))
+            };
+            let (transiciones, centro, lado) = match capa.tipo {
+                TipoCapa::Fourier => {
+                    let (figuras, centro, lado) = preparar_fourier(capa, contenido(&capa.fuente)?)?;
+                    (vec![figuras], centro, lado)
+                }
+                TipoCapa::Morph => {
+                    let datos = std::iter::once(&capa.fuente)
+                        .chain(&capa.destinos)
+                        .map(|id| contenido(id).map(|d| (id.as_str(), d)))
+                        .collect::<Result<Vec<_>>>()?;
+                    let transiciones = preparar_morph(capa, &datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
+                    (transiciones, [0.0, 0.0], 1.0)
+                }
+            };
             capas.push(CapaPreparada {
                 parametros: capa.parametros.clone(),
                 pistas: capa.pistas.clone(),
-                figuras,
-                centro: [(x0 + x1) / 2.0, (y0 + y1) / 2.0],
+                transiciones,
+                morph: capa.tipo == TipoCapa::Morph,
+                actual: None,
+                centro,
                 lado,
                 color_epiciclos: Rgba::desde_hex(&capa.parametros.color_epiciclos)?,
             });
@@ -227,6 +426,25 @@ impl Renderizador {
         self.pixmap.fill(self.fondo.a_skia());
 
         for capa in &mut self.capas {
+            // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto
+            // del camino de la forma 1 a la 2. En un entero se usa la transición que sale
+            // de esa forma; la que llega a ella da lo mismo (salen alineadas en cadena).
+            let (j, u) = if capa.morph {
+                let ultima = capa.transiciones.len();
+                let forma = capa
+                    .valor(Parametro::Forma, capa.parametros.forma, t)
+                    .clamp(0.0, ultima as f64);
+                let j = (forma.floor() as usize).min(ultima - 1);
+                (j, forma - j as f64)
+            } else {
+                (0, 0.0)
+            };
+            if capa.morph && capa.actual != Some((j, u)) {
+                for figura in &mut capa.transiciones[j] {
+                    figura.mezclar(u);
+                }
+                capa.actual = Some((j, u));
+            }
             let p = &capa.parametros;
             let terminos = capa.valor(Parametro::Terminos, p.terminos as f64, t);
             let avance = capa.valor(Parametro::Avance, p.avance, t).clamp(0.0, 1.0);
@@ -252,7 +470,7 @@ impl Renderizador {
                 }
             };
 
-            for figura in &mut capa.figuras {
+            for figura in &mut capa.transiciones[j] {
                 let color = figura.color;
 
                 // Relleno debajo de los trazos; en secuencial, solo cuando la figura ya está completa.
@@ -271,8 +489,9 @@ impl Renderizador {
                         pb.close();
                     }
                     if let Some(path) = pb.finish() {
+                        let presencia = figura.contornos.iter().map(|c| c.presencia).fold(0.0, f64::max);
                         let mut c = color;
-                        c.0[3] = (c.0[3] as f64 * relleno).round() as u8;
+                        c.0[3] = (c.0[3] as f64 * relleno * presencia).round() as u8;
                         self.pixmap
                             .fill_path(&path, &pintura(c), FillRule::EvenOdd, Transform::identity(), None);
                     }
@@ -280,9 +499,10 @@ impl Renderizador {
 
                 for c in &mut figura.contornos {
                     let fraccion = propio(c);
-                    if secuencial && fraccion <= 0.0 {
+                    if (secuencial && fraccion <= 0.0) || c.presencia <= 0.0 {
                         continue;
                     }
+                    let (color, color_epiciclos) = (atenuar(color, c.presencia), atenuar(color_epiciclos, c.presencia));
                     // En secuencial, un contorno abierto termina a la mitad de su ida y vuelta.
                     let avance = if secuencial && !c.cerrado {
                         fraccion / 2.0
@@ -350,6 +570,16 @@ impl Renderizador {
         }
         &self.pixmap
     }
+}
+
+/// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).
+fn atenuar(color: Rgba, f: f64) -> Rgba {
+    if f >= 1.0 {
+        return color;
+    }
+    let mut c = color;
+    c.0[3] = (c.0[3] as f64 * f).round() as u8;
+    c
 }
 
 fn pintura(color: Rgba) -> Paint<'static> {

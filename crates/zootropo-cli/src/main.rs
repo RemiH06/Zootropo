@@ -9,7 +9,7 @@ use std::time::Instant;
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto};
+use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto, TipoCapa};
 use zootropo_core::raster::{Formato, Imagen};
 use zootropo_core::render::{Ajustes, Renderizador};
 use zootropo_core::vectorizar::{self, Modo, ParametrosVectorizacion};
@@ -19,13 +19,16 @@ const AYUDA: &str = "\
 zootropo: imagen y animación con algoritmos clásicos
 
 USO
-  zootropo nuevo <figura.svg|imagen.png|imagen.jpg> [-o proyecto.zoo.json]
-                 [--duracion SEG] [opciones de vectorización]
+  zootropo nuevo <figura.svg|imagen.png|imagen.jpg> [más figuras...]
+                 [-o proyecto.zoo.json] [--duracion SEG] [opciones de vectorización]
       Crea un proyecto de una toma que dibuja la figura con epiciclos.
-      Por omisión el proyecto queda junto a la figura y dura 10 s. Una imagen
-      PNG o JPG se vectoriza al renderizar con los parámetros que quedan en el
-      proyecto; sus trazos se dibujan uno tras otro y, en modo regiones, con
-      el color y el relleno de cada región.
+      Por omisión el proyecto queda junto a la primera figura y dura 10 s. Una
+      imagen PNG o JPG se vectoriza al renderizar con los parámetros que quedan
+      en el proyecto; sus trazos se dibujan uno tras otro y, en modo regiones,
+      con el color y el relleno de cada región.
+      Con varias figuras, dibuja la primera y la transforma en cada una de las
+      siguientes, en orden (morphing), con su color y relleno. Una figura puede
+      repetirse para regresar a ella.
 
   zootropo vectorizar <imagen.png|imagen.jpg> [-o salida.svg] [opciones de vectorización]
       Vectoriza la imagen y guarda las figuras en SVG para revisarlas. Por
@@ -201,74 +204,129 @@ fn vectorizar_cmd(args: &[String]) -> Result<()> {
 fn nuevo(args: &[String]) -> Result<()> {
     let permitidas: Vec<&str> = ["-o", "--duracion"].into_iter().chain(OPCIONES_VECTORIZACION).collect();
     let args = Argumentos::leer(args, &permitidas)?;
-    let figura = Path::new(args.unico_posicional("la figura (SVG, PNG o JPG)")?);
+    let figuras: Vec<&Path> = args.posicionales.iter().map(Path::new).collect();
+    let Some(primera) = figuras.first() else {
+        return Err(error!("falta la figura (SVG, PNG o JPG)"));
+    };
+    let morph = figuras.len() > 1;
     let duracion: f64 = args.numero("--duracion")?.unwrap_or(10.0);
     let salida = match args.opcion("-o") {
         Some(o) => PathBuf::from(o),
-        None => figura.with_extension("zoo.json"),
+        None => primera.with_extension("zoo.json"),
     };
     if salida.exists() {
         return Err(error!("{} ya existe; no lo sobrescribo", salida.display()));
     }
-
-    let datos = std::fs::read(figura).map_err(|e| error!("no se pudo leer {}: {e}", figura.display()))?;
-    // Falla aquí, y no hasta el render, si la figura no sirve.
-    let mut parametros = ParametrosFourier::default();
-    let mut fondo = None;
-    let vectorizacion = if Formato::de(&datos) == Formato::Svg {
-        if args
-            .opciones
-            .iter()
-            .any(|(n, _)| OPCIONES_VECTORIZACION.contains(&n.as_str()))
-        {
-            return Err(error!("las opciones de vectorización solo aplican a PNG y JPG"));
-        }
-        zootropo_core::contorno::desde_svg(&datos)?;
-        None
-    } else {
-        let p = parametros_vectorizacion(&args)?;
-        // El papel omitido pasa a ser el lienzo, para que la imagen no quede con huecos.
-        fondo = vectorizar_imagen(&datos, &p)?.2;
-        // Muchos trazos a la vez saturan: uno tras otro, y cada región con su color y relleno.
-        parametros.orden = Orden::Secuencial;
-        if p.modo == Modo::Regiones {
-            parametros.colores_originales = true;
-            parametros.relleno = 1.0;
-        }
-        Some(p)
-    };
     let carpeta_proyecto = salida
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    let id = figura
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("figura")
-        .to_string();
-    let asset = Asset {
-        id,
-        ruta: ruta_relativa(figura, carpeta_proyecto)?,
-        hash: zootropo_core::sha256(&datos),
-    };
 
-    // Dibuja la figura en el 80 % del tiempo y la deja completa el resto.
-    let avance = Pista {
-        parametro: Parametro::Avance,
-        keyframes: vec![
-            Keyframe {
-                t: 0.0,
-                valor: 0.0,
-                curva: Curva::Lineal,
-            },
-            Keyframe {
-                t: duracion * 0.8,
-                valor: 1.0,
-                curva: Curva::Lineal,
-            },
-        ],
+    // Falla aquí, y no hasta el render, si una figura no sirve.
+    let opciones_vectorizacion = args
+        .opciones
+        .iter()
+        .any(|(n, _)| OPCIONES_VECTORIZACION.contains(&n.as_str()));
+    let vectorizacion = parametros_vectorizacion(&args)?;
+    let mut hay_raster = false;
+    let mut fondo = None;
+    let mut assets: Vec<Asset> = Vec::new();
+    let mut ids = Vec::new();
+    for figura in &figuras {
+        let datos = std::fs::read(figura).map_err(|e| error!("no se pudo leer {}: {e}", figura.display()))?;
+        if Formato::de(&datos) == Formato::Svg {
+            zootropo_core::contorno::desde_svg(&datos).map_err(|e| error!("{}: {e}", figura.display()))?;
+        } else {
+            hay_raster = true;
+            // El papel omitido pasa a ser el lienzo, para que la imagen no quede con huecos.
+            let omitido = vectorizar_imagen(&datos, &vectorizacion)?.2;
+            fondo = fondo.or(omitido);
+        }
+        // Un asset repetido (ir y volver a una forma) se guarda una vez.
+        let ruta = ruta_relativa(figura, carpeta_proyecto)?;
+        let id = match assets.iter().find(|a| a.ruta == ruta) {
+            Some(a) => a.id.clone(),
+            None => {
+                let base = figura.file_stem().and_then(|s| s.to_str()).unwrap_or("figura");
+                let mut id = base.to_string();
+                let mut i = 2;
+                while assets.iter().any(|a| a.id == id) {
+                    id = format!("{base}-{i}");
+                    i += 1;
+                }
+                assets.push(Asset {
+                    id: id.clone(),
+                    ruta,
+                    hash: zootropo_core::sha256(&datos),
+                });
+                id
+            }
+        };
+        ids.push(id);
+    }
+    if opciones_vectorizacion && !hay_raster {
+        return Err(error!("las opciones de vectorización solo aplican a PNG y JPG"));
+    }
+
+    let mut parametros = ParametrosFourier::default();
+    if hay_raster && !morph {
+        // Muchos trazos a la vez saturan: uno tras otro.
+        parametros.orden = Orden::Secuencial;
+    }
+    // Cada región con su color y relleno; en morph, el color también se transforma. Un
+    // dibujo de línea no se rellena: sus lazos cerrados no son manchas.
+    let regiones = hay_raster && vectorizacion.modo == Modo::Regiones;
+    parametros.colores_originales = regiones || morph;
+    parametros.relleno = match (regiones, hay_raster, morph) {
+        (true, _, _) => 1.0,
+        (false, false, true) => 0.5,
+        _ => 0.0,
     };
-    let mut proyecto = Proyecto::nuevo(asset, duracion, parametros, vectorizacion, vec![avance]);
+    // Tiempos al milésimo: 0.3 + 0.7·0.8 no da 5.8 exacto en binario.
+    let lineal = |t: f64, valor: f64| Keyframe {
+        t: (t * 1000.0).round() / 1000.0,
+        valor,
+        curva: Curva::Lineal,
+    };
+    let mut pistas = vec![Pista {
+        parametro: Parametro::Avance,
+        // Sola: dibuja la figura en el 80 % del tiempo y la deja completa el resto. En
+        // morph, dibuja la primera en el 30 % y el resto es para transformarla.
+        keyframes: vec![lineal(0.0, 0.0), lineal(duracion * if morph { 0.3 } else { 0.8 }, 1.0)],
+    }];
+    if morph {
+        // Cada transición tiene su bloque: 20 % quieta, 60 % transformándose, 20 % quieta.
+        let bloque = duracion * 0.7 / (figuras.len() - 1) as f64;
+        let keyframes = (0..figuras.len() - 1)
+            .flat_map(|i| {
+                let inicio = duracion * 0.3 + bloque * i as f64;
+                [
+                    lineal(inicio + bloque * 0.2, i as f64),
+                    lineal(inicio + bloque * 0.8, i as f64 + 1.0),
+                ]
+            })
+            .collect();
+        pistas.push(Pista {
+            parametro: Parametro::Forma,
+            keyframes,
+        });
+    }
+
+    let primero = assets[0].clone();
+    let mut proyecto = Proyecto::nuevo(
+        primero,
+        duracion,
+        parametros,
+        hay_raster.then_some(vectorizacion),
+        pistas,
+    );
+    proyecto.assets = assets;
+    let capa = &mut proyecto.escenas[0].tomas[0].capas[0];
+    capa.fuente = ids[0].clone();
+    if morph {
+        capa.tipo = TipoCapa::Morph;
+        capa.destinos = ids[1..].to_vec();
+    }
     if let Some(color) = fondo {
         proyecto.fondo = color.a_hex();
     }
