@@ -1,0 +1,5 @@
+# Fin de línea LF en todos los clones: los assets se verifican por hash y el
+# formato de proyecto se compara byte a byte (RF-11), así que no puede cambiar
+# según el sistema operativo.
+* text=auto eol=lf
+*.png binary
