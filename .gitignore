@@ -30,3 +30,4 @@ editor/node_modules/
 editor/dist/
 editor/public/zootropo.wasm
 editor/src-tauri/gen/
+editor/*.tsbuildinfo
