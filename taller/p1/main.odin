@@ -9,12 +9,14 @@ package p1
 //   odin run taller/p1 -o:speed -- -medir            gira la luz 300 cuadros sin tope de
 //                                                    fps, imprime los fps y guarda captura
 //
-// Se corre desde la raíz del repo: las figuras de archivo salen de muestras/.
+// Las figuras de archivo salen de muestras/. Si la carpeta de trabajo no la tiene (al
+// abrirlo con doble clic es taller/p1), se busca hacia arriba desde el .exe.
 
 import "core:c"
 import "core:fmt"
 import "core:math"
 import "core:os"
+import "core:path/filepath"
 import "core:strings"
 import "core:time"
 import rl "vendor:raylib"
@@ -155,6 +157,31 @@ lamina :: proc(carpeta: string) {
 	fmt.println(ruta)
 }
 
+// Cambia la carpeta de trabajo a la raíz del repo, la primera que tenga muestras/
+// subiendo desde el .exe. Sin encontrarla, todo se queda igual y solo fallan las
+// figuras de archivo.
+ir_a_la_raiz :: proc() {
+	if os.exists("muestras/silueta.png") do return
+	dir, err := os.get_executable_directory(context.temp_allocator)
+	if err != nil do return
+	for _ in 0 ..< 8 {
+		muestra, _ := os.join_path({dir, "muestras", "silueta.png"}, context.temp_allocator)
+		if os.exists(muestra) {
+			os.set_working_directory(dir)
+			return
+		}
+		padre := os.dir(dir)
+		if padre == dir do return
+		dir = padre
+	}
+}
+
+// Ruta absoluta respecto a la carpeta de trabajo de ahora, antes de cambiarla.
+absoluta :: proc(ruta: string) -> string {
+	a, err := filepath.abs(ruta)
+	return err == nil ? a : ruta
+}
+
 // --- Ventana ---
 
 ANCHO :: 1200
@@ -165,16 +192,19 @@ VISTA_LADO :: 768
 main :: proc() {
 	args := os.args[1:]
 	if len(args) >= 1 && args[0] == "-lamina" {
+		carpeta := len(args) >= 2 ? absoluta(args[1]) : ""
+		ir_a_la_raiz()
 		rl.SetTraceLogLevel(.WARNING)
-		lamina(len(args) >= 2 ? args[1] : "salidas/taller")
+		lamina(carpeta != "" ? carpeta : "salidas/taller")
 		return
 	}
 	e := estado_crear()
 	medir := len(args) >= 1 && args[0] == "-medir"
 	if len(args) >= 1 && !medir {
-		e.archivo = strings.clone_to_cstring(args[0])
+		e.archivo = strings.clone_to_cstring(absoluta(args[0]))
 		e.figura = .Archivo
 	}
+	ir_a_la_raiz()
 
 	rl.SetTraceLogLevel(.WARNING)
 	rl.SetConfigFlags({.MSAA_4X_HINT})
@@ -184,9 +214,13 @@ main :: proc() {
 	if medir do e.estilo.bandas = 4
 	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 16)
 
+	aviso: cstring = ""
+	// Sin la imagen (otra carpeta, archivo movido), abre con una figura generada en vez
+	// de cerrarse: con doble clic, la consola se cerraría antes de leer el error.
 	if !cargar_figura(&e) {
-		fmt.eprintln("no se pudo leer la figura; corre desde la raíz del repo")
-		os.exit(1)
+		aviso = "no se encontró la imagen; uso el círculo"
+		e.figura = .Circulo
+		cargar_figura(&e)
 	}
 	recalcular_forma(&e)
 	textura := rl.LoadTextureFromImage(imagen_de(e.pixeles, N, N))
@@ -198,7 +232,6 @@ main :: proc() {
 	perfil := c.int(e.perfil)
 	vista := c.int(e.vista)
 	bandas := f32(e.estilo.bandas)
-	aviso: cstring = ""
 	cuadros_medidos := 0
 	inicio_medir := time.tick_now()
 

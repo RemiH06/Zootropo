@@ -8,7 +8,7 @@ Prototipos nativos en Odin para probar algoritmos en vivo antes de decidir si en
 
 Silueta → transformada de distancia → altura → normales → sombreado por bandas con luz movible.
 
-Desde la raíz del repo:
+Se compila desde la raíz del repo; el `.exe` se puede abrir con doble clic (busca `muestras/` subiendo desde su carpeta):
 
 ```bash
 odin build taller/p1 -o:speed -out:taller/p1/p1.exe
