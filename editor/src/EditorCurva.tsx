@@ -36,7 +36,7 @@ export function EditorCurva({
     return muestras.map((u, i) => `${i ? 'L' : 'M'}${u} ${aY(bezier(p, u))}`).join(' ');
   })();
 
-  const arrastrar = (asa: 0 | 1) => (e: React.PointerEvent<SVGCircleElement>) => {
+  const arrastrar = (asa: 0 | 1) => (e: React.PointerEvent<SVGLineElement>) => {
     const svg = caja.current;
     if (!svg || !puntos) return;
     (e.target as Element).setPointerCapture(e.pointerId);
@@ -94,12 +94,16 @@ export function EditorCurva({
         {puntos &&
           curva !== 'escalon' &&
           ([0, 1] as const).map((asa) => (
-            <circle
+            // Línea de largo cero con punta redonda y grosor en pixeles: un círculo aunque
+            // la caja se estire (un <circle> saldría ovalado).
+            <line
               key={asa}
               className="asa"
-              cx={puntos[asa * 2]}
-              cy={aY(puntos[asa * 2 + 1])}
-              r={0.035}
+              x1={puntos[asa * 2]}
+              y1={aY(puntos[asa * 2 + 1])}
+              x2={puntos[asa * 2]}
+              y2={aY(puntos[asa * 2 + 1])}
+              vectorEffect="non-scaling-stroke"
               tabIndex={0}
               role="slider"
               aria-label={`Asa ${asa + 1}: x ${puntos[asa * 2]}, y ${puntos[asa * 2 + 1]}`}

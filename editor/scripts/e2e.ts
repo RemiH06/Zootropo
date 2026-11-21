@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, chromium } from 'playwright';
-import { createServer } from 'vite';
+import { build, preview } from 'vite';
 import { Nucleo } from '../src/nucleo.ts';
 
 const editor = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,13 +108,17 @@ async function campo(page: Page, etiqueta: string, valor: string) {
 }
 
 // --- Arranque ---
-const servidor = await createServer({ root: editor, configFile: join(editor, 'vite.config.ts'), logLevel: 'error' });
-await servidor.listen();
+// El bundle de producción, como lo empaqueta Tauri (y sin esperar a que Vite prepare
+// las dependencias del modo de desarrollo en la primera visita).
+const config = { root: editor, configFile: join(editor, 'vite.config.ts'), logLevel: 'error' as const };
+await build(config);
+const servidor = await preview(config);
 const navegador = await chromium.launch({ channel: 'chrome' });
 const page = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 const erroresConsola: string[] = [];
 page.on('pageerror', (e) => erroresConsola.push(e.message));
 page.on('console', (m) => m.type() === 'error' && erroresConsola.push(m.text()));
+page.on('response', (r) => r.status() >= 400 && erroresConsola.push(`${r.status()} ${r.url()}`));
 await page.exposeFunction('__backend', backend);
 await page.addInitScript(tauriFingido);
 

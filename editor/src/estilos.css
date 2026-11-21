@@ -496,14 +496,16 @@ select {
 }
 
 .curva-caja .asa {
-  fill: var(--laton);
+  stroke: var(--laton);
+  stroke-width: 14px;
+  stroke-linecap: round;
   cursor: grab;
 }
 
 .curva-caja .asa:focus-visible {
   outline: none;
   stroke: var(--laton-claro);
-  stroke-width: 0.02;
+  stroke-width: 18px;
 }
 
 .presets {

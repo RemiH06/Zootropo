@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "tauri": "tauri",
-    "banco": "node scripts/banco.ts"
+    "banco": "node scripts/banco.ts",
+    "e2e": "node scripts/e2e.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.5",
