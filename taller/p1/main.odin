@@ -1,6 +1,6 @@
 package p1
 
-// P1 · Del dibujo al volumen, pasos 1 y 2 (plan.md §8).
+// P1 · Del dibujo al volumen, pasos 1 a 4 (plan.md §8).
 //
 //   odin run taller/p1 -o:speed                      ventana con controles
 //   odin run taller/p1 -o:speed -- dibujo.png        además, una imagen propia
@@ -107,14 +107,16 @@ lamina :: proc(carpeta: string) {
 		{.Sombreado, .Circular, {135, 40}, 3},
 		{.Sombreado, .Esfera, {135, 40}, 3},
 		{.Sombreado, .Lineal, {135, 40}, 3},
+		{.Sombreado, .RBF, {135, 40}, 3},
 		{.Sombreado, .Circular, {0, 15}, 4}, // rasante desde la derecha
+		{.Sombreado, .RBF, {0, 15}, 4},
 		{.Sombreado, .Circular, {270, 35}, 2}, // desde abajo, dos bandas
 	}
 	ancho, alto := LADO * len(columnas), LADO * len(figuras)
 	hoja := make([]rl.Color, ancho * alto)
 	// Altura máxima del perfil circular entre dmax: 1 en un disco (semiesfera exacta).
-	fmt.println("| Figura | dmax (px) | Altura circular / dmax | Iteraciones CG | Preparar (ms) | Sombrear (ms) |")
-	fmt.println("|---|---|---|---|---|---|")
+	fmt.println("| Figura | dmax (px) | Altura circular / dmax | Altura RBF / dmax | Redondez circular | Redondez RBF | Puntos RBF (contorno + eje) | Iteraciones CG | RBF (ms) | Preparar (ms) | Sombrear (ms) |")
+	fmt.println("|---|---|---|---|---|---|---|---|---|---|---|")
 	for f, fila in figuras {
 		e.figura = f
 		if !cargar_figura(&e) {
@@ -124,8 +126,9 @@ lamina :: proc(carpeta: string) {
 		sombrear_ms: f64
 		e.perfil, e.inflado = .Circular, 1
 		recalcular_forma(&e)
-		hmax: f32 = 0
+		hmax, hmax_rbf: f32 = 0, 0
 		for v in e.alturas do hmax = max(hmax, v)
+		for v in e.campo.rbf do hmax_rbf = max(hmax_rbf, v)
 		for col, j in columnas {
 			e.perfil, e.luz, e.estilo.bandas = col.perfil, col.luz, col.bandas
 			recalcular_forma(&e)
@@ -147,11 +150,17 @@ lamina :: proc(carpeta: string) {
 			}
 		}
 		fmt.printfln(
-			"| %s | %.1f | %.3f | %d | %.0f | %.1f |",
+			"| %s | %.1f | %.3f | %.3f | %.3f | %.3f | %d + %d | %d | %.0f | %.0f | %.1f |",
 			NOMBRES_FIGURA[f],
 			e.campo.dmax,
 			hmax / e.campo.dmax,
+			hmax_rbf / e.campo.dmax,
+			e.campo.redondez_circular,
+			e.campo.redondez_rbf,
+			e.campo.rbf_contorno,
+			e.campo.rbf_eje,
 			e.campo.iteraciones,
+			e.campo.rbf_ms,
 			e.preparar_ms,
 			sombrear_ms,
 		)
@@ -178,15 +187,19 @@ lamina3d :: proc(carpeta: string) {
 	rt := rl.LoadRenderTexture(LADO * 2, LADO * 2) // al doble y reducido: antialias
 	defer rl.UnloadRenderTexture(rt)
 	figuras := []Figura{.Gato, .Logo, .Estrella, .Corazon, .Cacahuate, .Ovalo}
+	perfiles := []Perfil{.Circular, .RBF} // cada figura en dos filas
 	camaras := []Camara{{-90, 0}, {-60, 0}, {-30, 0}, {0, 0}, {30, 0}, {30, 30}, {60, 0}, {90, 0}}
-	ancho, alto := LADO * len(camaras), LADO * len(figuras)
+	ancho, alto := LADO * len(camaras), LADO * len(figuras) * len(perfiles)
 	hoja := make([]rl.Color, ancho * alto)
-	for f, fila in figuras {
+	for f, k in figuras {
 		e.figura = f
 		if !cargar_figura(&e) {
 			fmt.eprintln("no se pudo leer la figura", NOMBRES_FIGURA[f])
 			os.exit(1)
 		}
+		for perfil, kp in perfiles {
+		fila := k * len(perfiles) + kp
+		e.perfil = perfil
 		recalcular_forma(&e)
 		for cam, j in camaras {
 			malla_dibujar(&e.malla, rt, cam, e.luz, e.estilo)
@@ -208,7 +221,8 @@ lamina3d :: proc(carpeta: string) {
 			}
 			rl.UnloadImage(img)
 		}
-		fmt.printfln("%s: %d triángulos", NOMBRES_FIGURA[f], e.malla.triangulos)
+		fmt.printfln("%s, %v: %d triángulos", NOMBRES_FIGURA[f], perfil, e.malla.triangulos)
+		}
 	}
 	ruta := strings.clone_to_cstring(fmt.tprintf("%s/p1-lamina3d.png", carpeta))
 	if !rl.ExportImage(imagen_de(hoja, ancho, alto), ruta) {
@@ -372,7 +386,7 @@ main :: proc() {
 		antes_inflado, antes_perfil := e.inflado, perfil
 		y_figura := fila(&y)
 		rl.GuiLabel({x, fila(&y, 20), PANEL, 20}, "Perfil de inflado")
-		rl.GuiToggleGroup({x, fila(&y), 92, 30}, "Circular;Esfera;Lineal", &perfil)
+		rl.GuiToggleGroup({x, fila(&y), 68, 30}, "Circular;Esfera;Lineal;RBF", &perfil)
 		rl.GuiSliderBar({x + 70, fila(&y, 20), PANEL - 140, 20}, "Inflado", fmt.ctprintf("%.2f", e.inflado), &e.inflado, 0.1, 2)
 		rl.GuiLabel({x, fila(&y, 20), PANEL, 20}, "Luz (o arrastra sobre la figura)")
 		rl.GuiSliderBar({x + 70, fila(&y, 20), PANEL - 140, 20}, "Azimut", fmt.ctprintf("%.0f°", e.luz.azimut), &e.luz.azimut, 0, 360)

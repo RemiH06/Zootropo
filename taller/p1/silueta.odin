@@ -44,6 +44,9 @@ Perfil :: enum {
 	Esfera,
 	// La distancia al borde tal cual: bisel o cono.
 	Lineal,
+	// Thin-plate spline por puntos del contorno (h = 0) y del eje central (h = distancia
+	// al borde): cortes redondos sin importar lo alargado (rbf.odin).
+	RBF,
 }
 
 Campo :: struct {
@@ -52,6 +55,14 @@ Campo :: struct {
 	dmax:      f32,
 	poisson:   []f32, // u del perfil circular
 	iteraciones: int, // del gradiente conjugado, para el reporte
+	// Distancia con signo al borde (positiva adentro), suavizada: su cero es el
+	// contorno con precisión de subpixel, sin la escalera de la rejilla (malla.odin).
+	nivel:     []f32,
+	rbf:       []f32, // altura del perfil RBF
+	rbf_contorno, rbf_eje: int, // puntos de control
+	rbf_ms:    f64,
+	// Altura entre distancia al borde en el eje central: 1 es un corte redondo.
+	redondez_circular, redondez_rbf: f32,
 }
 
 campo_crear :: proc() -> Campo {
@@ -59,6 +70,8 @@ campo_crear :: proc() -> Campo {
 		mascara = make([]bool, N * N),
 		distancia = make([]f32, N * N),
 		poisson = make([]f32, N * N),
+		nivel = make([]f32, N * N),
+		rbf = make([]f32, N * N),
 	}
 }
 
@@ -175,28 +188,61 @@ edt_1d :: proc(f, d: []f64, v: []int, z: []f64) {
 	}
 }
 
-// Distancia de cada pixel de tinta al pixel de fondo más cercano, menos medio pixel:
-// la distancia al borde de la silueta. El fondo vale 0.
-distancia :: proc(c: ^Campo) {
+// Distancia de cada pixel con `m == lado` al pixel más cercano del otro lado, menos
+// medio pixel: la distancia al borde de la silueta. Los del otro lado valen 0.
+distancia_a :: proc(m: []bool, lado: bool, salida: []f32) -> (dmax: f32) {
 	f := make([]f64, N, context.temp_allocator)
 	d := make([]f64, N, context.temp_allocator)
 	v := make([]int, N, context.temp_allocator)
 	z := make([]f64, N + 1, context.temp_allocator)
 	cuadrado := make([]f64, N * N, context.temp_allocator)
-	for i in 0 ..< N * N do cuadrado[i] = INF if c.mascara[i] else 0
+	for i in 0 ..< N * N do cuadrado[i] = INF if m[i] == lado else 0
 	for x in 0 ..< N {
 		for y in 0 ..< N do f[y] = cuadrado[y * N + x]
 		edt_1d(f, d, v, z)
 		for y in 0 ..< N do cuadrado[y * N + x] = d[y]
 	}
-	c.dmax = 0
 	for y in 0 ..< N {
 		copy(f, cuadrado[y * N:][:N])
 		edt_1d(f, d, v, z)
 		for x in 0 ..< N {
 			i := y * N + x
-			c.distancia[i] = c.mascara[i] ? f32(math.sqrt(d[x])) - 0.5 : 0
-			c.dmax = max(c.dmax, c.distancia[i])
+			salida[i] = m[i] == lado ? f32(math.sqrt(d[x])) - 0.5 : 0
+			dmax = max(dmax, salida[i])
+		}
+	}
+	return
+}
+
+// Distancia con signo, con un desenfoque gaussiano (σ = 1.5 px) que redondea la
+// escalera de pixeles. En un borde recto la distancia es lineal y el desenfoque no la
+// mueve; solo cambia en las esquinas de pixel.
+nivel :: proc(c: ^Campo) {
+	afuera := make([]f32, N * N, context.temp_allocator)
+	distancia_a(c.mascara, false, afuera)
+	s := make([]f32, N * N, context.temp_allocator)
+	for i in 0 ..< N * N do s[i] = c.mascara[i] ? c.distancia[i] : -afuera[i]
+	R :: 4
+	peso: [2 * R + 1]f32
+	total: f32 = 0
+	for k in -R ..= R {
+		peso[k + R] = math.exp(-f32(k * k) / (2 * 1.5 * 1.5))
+		total += peso[k + R]
+	}
+	for &w in peso do w /= total
+	for y in 0 ..< N {
+		for x in 0 ..< N {
+			acc: f32 = 0
+			for k in -R ..= R do acc += peso[k + R] * s[y * N + clamp(x + k, 0, N - 1)]
+			c.nivel[y * N + x] = acc
+		}
+	}
+	copy(s, c.nivel)
+	for y in 0 ..< N {
+		for x in 0 ..< N {
+			acc: f32 = 0
+			for k in -R ..= R do acc += peso[k + R] * s[clamp(y + k, 0, N - 1) * N + x]
+			c.nivel[y * N + x] = acc
 		}
 	}
 }
@@ -264,8 +310,10 @@ campo_preparar :: proc(c: ^Campo) {
 		c.mascara[i * N] = false
 		c.mascara[i * N + N - 1] = false
 	}
-	distancia(c)
+	c.dmax = distancia_a(c.mascara, true, c.distancia)
+	nivel(c)
 	poisson(c)
+	rbf(c)
 	free_all(context.temp_allocator)
 }
 
@@ -285,6 +333,8 @@ altura :: proc(c: ^Campo, perfil: Perfil, inflado: f32, h: []f32) {
 			valor = math.sqrt(max(0, 2 * c.dmax * d - d * d))
 		case .Lineal:
 			valor = d
+		case .RBF:
+			valor = c.rbf[i]
 		}
 		h[i] = valor * inflado
 	}

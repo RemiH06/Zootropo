@@ -29,6 +29,9 @@ void main() {
     normal = normalize(vec3(matNormal * vec4(vertexNormal, 0.0)));
     posicion = vec3(matModel * vec4(vertexPosition, 1.0));
     gl_Position = mvp * vec4(vertexPosition + vertexNormal * grosor, 1.0);
+    // El casco se empuja un poco hacia el fondo: donde la superficie se ve de canto
+    // (la costura de perfil) asomaba en rayitas; así solo queda visible en la silueta.
+    if (grosor > 0.0) gl_Position.z += 0.004 * gl_Position.w;
 }`
 
 FS_BANDAS :: `#version 330
@@ -90,77 +93,123 @@ malla_iniciar :: proc(m: ^Malla) {
 }
 
 // Reconstruye la malla desde la altura (pixeles) y la silueta.
+//
+// El contorno sale por cuadrados marchantes (marching squares) sobre `c.nivel`: en
+// cada celda de la rejilla de vértices, las esquinas de adentro van a su altura y en
+// cada arista que cruza el contorno se pone un punto en z = 0, interpolado donde el
+// nivel vale 0. Así la costura sigue la forma con precisión de subpixel en vez de ir en
+// escalones de PASO pixeles, y el frente y la espalda comparten esos puntos sin rendija.
 malla_construir :: proc(m: ^Malla, c: ^Campo, h: []f32) {
 	if m.cargada do rl.UnloadMesh(m.mesh)
 	m.cargada = false
 
-	pix :: proc(gx, gy: int) -> int {return min(gy * PASO, N - 1) * N + min(gx * PASO, N - 1)}
-	celda := make([]bool, M * M, context.temp_allocator)
-	celdas := 0
-	for gy in 0 ..< M {
-		for gx in 0 ..< M {
-			v := c.mascara[pix(gx, gy)] && c.mascara[pix(gx + 1, gy)] && c.mascara[pix(gx + 1, gy + 1)] && c.mascara[pix(gx, gy + 1)]
-			celda[gy * M + gx] = v
-			if v do celdas += 1
-		}
+	// Vértice (gx, gy) de la rejilla → pixel; con M vértices por lado llega al 510.
+	pix :: proc(g: [2]int) -> int {return g.y * PASO * N + g.x * PASO}
+	adentro :: proc(c: ^Campo, g: [2]int) -> bool {return c.nivel[pix(g)] > 0}
+	Punto :: struct {
+		pos: [3]f32, // en pixeles, z del frente
+		nrm: [3]f32, // del frente, en el mundo
 	}
-	if celdas == 0 do return
-	// Un vértice va en z = 0 si alguna de sus celdas vecinas queda fuera: ahí se cosen
-	// frente y espalda sin rendija.
-	en_borde :: proc(celda: []bool, gx, gy: int) -> bool {
-		for dy in -1 ..= 0 {
-			for dx in -1 ..= 0 {
-				x, y := gx + dx, gy + dy
-				if x < 0 || y < 0 || x >= M || y >= M || !celda[y * M + x] do return true
+	// Esquina de adentro: la altura del perfil y la normal de su gradiente. En el mundo
+	// y va hacia arriba: la componente y de la normal cambia de signo.
+	//
+	// Cerca del borde la altura hereda la escalera de la máscara y las bandas salían con
+	// rayas horizontales en el lado iluminado. Ahí la pendiente sigue siendo la de h,
+	// pero la dirección sale del nivel (suave): en un inflado h crece hacia adentro, así
+	// que su gradiente apunta igual que el del nivel. Hacia el centro se vuelve a la
+	// dirección de h, que en el eje central es la única que tiene sentido.
+	esquina :: proc(c: ^Campo, h: []f32, g: [2]int) -> Punto {
+		x, y := g.x * PASO, g.y * PASO
+		dif :: proc(f: []f32, x, y: int) -> [2]f32 {
+			return {
+				(f[y * N + min(x + 1, N - 1)] - f[y * N + max(x - 1, 0)]) / 2,
+				(f[min(y + 1, N - 1) * N + x] - f[max(y - 1, 0) * N + x]) / 2,
 			}
 		}
-		return false
+		gh, gn := dif(h, x, y), dif(c.nivel, x, y)
+		largo_h := math.sqrt(gh.x * gh.x + gh.y * gh.y)
+		largo_n := math.sqrt(gn.x * gn.x + gn.y * gn.y)
+		if largo_n > 1e-6 {
+			w := clamp((c.nivel[y * N + x] - 4) / 8, 0, 1) // 0 en el borde, 1 a 12 px
+			gh = gh * w + gn * (largo_h / largo_n) * (1 - w)
+		}
+		return {pos = {f32(x), f32(y), h[y * N + x]}, nrm = {-gh.x, gh.y, 1}}
+	}
+	// Cruce del contorno en la arista a-b. Se ordenan los extremos para que las dos
+	// celdas que comparten la arista calculen exactamente el mismo punto. La normal es
+	// horizontal, hacia afuera: menos el gradiente del nivel, interpolado igual.
+	cruce :: proc(c: ^Campo, a, b: [2]int) -> Punto {
+		a, b := a, b
+		if b.y < a.y || (b.y == a.y && b.x < a.x) do a, b = b, a
+		va, vb := c.nivel[pix(a)], c.nivel[pix(b)]
+		t := va / (va - vb)
+		grad :: proc(f: []f32, g: [2]int) -> [2]f32 {
+			x, y := g.x * PASO, g.y * PASO
+			return {
+				(f[y * N + min(x + 1, N - 1)] - f[y * N + max(x - 1, 0)]) / 2,
+				(f[min(y + 1, N - 1) * N + x] - f[max(y - 1, 0) * N + x]) / 2,
+			}
+		}
+		ga, gb := grad(c.nivel, a), grad(c.nivel, b)
+		g := ga + (gb - ga) * t
+		pa := [2]f32{f32(a.x * PASO), f32(a.y * PASO)}
+		pb := [2]f32{f32(b.x * PASO), f32(b.y * PASO)}
+		p := pa + (pb - pa) * t
+		return {pos = {p.x, p.y, 0}, nrm = {-g.x, g.y, 0}}
 	}
 
+	pos := make([dynamic]f32, context.temp_allocator)
+	nor := make([dynamic]f32, context.temp_allocator)
 	escala := 2 / f32(N) // la rejilla cabe en [-1, 1]
-	n_vert := celdas * 12
+	emitir :: proc(pos, nor: ^[dynamic]f32, p: Punto, lado: f32, escala: f32) {
+		// La espalda es el espejo: z y la componente z de la normal cambian de signo.
+		n := [3]f32{p.nrm.x, p.nrm.y, p.nrm.z * lado}
+		largo := math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z)
+		n = largo > 1e-6 ? n / largo : {0, 0, lado}
+		append(pos, (p.pos.x - N / 2) * escala, -(p.pos.y - N / 2) * escala, p.pos.z * lado * escala)
+		append(nor, n.x, n.y, n.z)
+	}
+	for gy in 0 ..< M - 1 {
+		for gx in 0 ..< M - 1 {
+			// a arriba-izquierda, b arriba-derecha, c abajo-derecha, d abajo-izquierda: en
+			// el mundo (y hacia arriba) es el sentido de las manecillas.
+			esq := [4][2]int{{gx, gy}, {gx + 1, gy}, {gx + 1, gy + 1}, {gx, gy + 1}}
+			poli: [6]Punto
+			n := 0
+			for k in 0 ..< 4 {
+				p0, p1 := esq[k], esq[(k + 1) % 4]
+				d0, d1 := adentro(c, p0), adentro(c, p1)
+				if d0 {
+					poli[n] = esquina(c, h, p0)
+					n += 1
+				}
+				if d0 != d1 {
+					poli[n] = cruce(c, p0, p1)
+					n += 1
+				}
+			}
+			// 3 a 6 puntos, siempre un polígono convexo (el cuadrado menos sus esquinas de
+			// afuera; en las sillas, conectado): basta un abanico.
+			for k in 1 ..< n - 1 {
+				// Frente (visto desde +z, antihorario) y espalda (al revés).
+				for p in ([3]Punto{poli[0], poli[k + 1], poli[k]}) do emitir(&pos, &nor, p, 1, escala)
+				for p in ([3]Punto{poli[0], poli[k], poli[k + 1]}) do emitir(&pos, &nor, p, -1, escala)
+			}
+		}
+	}
+	n_vert := len(pos) / 3
+	if n_vert == 0 do return
 	mesh: rl.Mesh
 	mesh.vertexCount = i32(n_vert)
-	mesh.triangleCount = i32(celdas * 4)
-	mesh.vertices = ([^]f32)(rl.MemAlloc(u32(n_vert * 3 * size_of(f32))))
-	mesh.normals = ([^]f32)(rl.MemAlloc(u32(n_vert * 3 * size_of(f32))))
-	k := 0
-	vertice :: proc(mesh: ^rl.Mesh, k: ^int, c: ^Campo, h: []f32, celda: []bool, gx, gy: int, lado: f32, escala: f32) {
-		i := pix(gx, gy)
-		x, y := min(gx * PASO, N - 1), min(gy * PASO, N - 1)
-		borde := en_borde(celda, gx, gy)
-		z := borde ? 0 : h[i] * lado
-		// Gradiente de la altura en la imagen (y hacia abajo).
-		hx := (h[y * N + min(x + 1, N - 1)] - h[y * N + max(x - 1, 0)]) / 2
-		hy := (h[min(y + 1, N - 1) * N + x] - h[max(y - 1, 0) * N + x]) / 2
-		// En el mundo y va hacia arriba: la componente y de la normal cambia de signo.
-		nz := borde ? 0 : lado
-		nrm := [3]f32{-hx, hy, nz}
-		largo := math.sqrt(nrm.x * nrm.x + nrm.y * nrm.y + nrm.z * nrm.z)
-		nrm = largo > 1e-6 ? nrm / largo : {0, 0, lado}
-		p := [3]f32{(f32(x) - N / 2) * escala, -(f32(y) - N / 2) * escala, z * escala}
-		for j in 0 ..< 3 {
-			mesh.vertices[k^ * 3 + j] = p[j]
-			mesh.normals[k^ * 3 + j] = nrm[j]
-		}
-		k^ += 1
-	}
-	for gy in 0 ..< M {
-		for gx in 0 ..< M {
-			if !celda[gy * M + gx] do continue
-			// a arriba-izquierda, b arriba-derecha, c abajo-derecha, d abajo-izquierda.
-			a, b, cc, d := [2]int{gx, gy}, [2]int{gx + 1, gy}, [2]int{gx + 1, gy + 1}, [2]int{gx, gy + 1}
-			// Frente (visto desde +z, antihorario) y espalda (al revés).
-			for v in ([3][2]int{a, d, cc}) do vertice(&mesh, &k, c, h, celda, v.x, v.y, 1, escala)
-			for v in ([3][2]int{a, cc, b}) do vertice(&mesh, &k, c, h, celda, v.x, v.y, 1, escala)
-			for v in ([3][2]int{a, cc, d}) do vertice(&mesh, &k, c, h, celda, v.x, v.y, -1, escala)
-			for v in ([3][2]int{a, b, cc}) do vertice(&mesh, &k, c, h, celda, v.x, v.y, -1, escala)
-		}
-	}
+	mesh.triangleCount = i32(n_vert / 3)
+	mesh.vertices = ([^]f32)(rl.MemAlloc(u32(len(pos) * size_of(f32))))
+	mesh.normals = ([^]f32)(rl.MemAlloc(u32(len(nor) * size_of(f32))))
+	copy(mesh.vertices[:len(pos)], pos[:])
+	copy(mesh.normals[:len(nor)], nor[:])
 	rl.UploadMesh(&mesh, false)
 	m.mesh = mesh
 	m.cargada = true
-	m.triangulos = celdas * 4
+	m.triangulos = n_vert / 3
 }
 
 Camara :: struct {
