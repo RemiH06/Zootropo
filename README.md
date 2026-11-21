@@ -19,14 +19,14 @@
 
 **Zootropo** es un taller de imagen y animación hecho con matemáticas y algoritmos clásicos, sin IA generativa. El nombre viene del zoótropo, el aparato de antes del cine que crea movimiento con dibujos hechos a mano y un mecanismo simple. Aquí el mecanismo es el código: series de Fourier, vectorización, kernels y geometría. Cada efecto es explicable y reproducible: el mismo proyecto da los mismos pixeles.
 
-La versión actual toma una figura en SVG, o una imagen PNG o JPG que vectoriza ella misma, calcula la transformada de Fourier discreta de cada contorno y la dibuja con epiciclos, los círculos giratorios cuyos radios y fases son los coeficientes. Con varias figuras, la primera se transforma en las siguientes (morphing): se interpolan los coeficientes de cada contorno, así que los círculos también cambian, y el color pasa de una figura a otra. Una línea de tiempo con keyframes anima cuánto se ha dibujado, cuántos círculos se usan y qué forma se ve, y el resultado sale a video desde la línea de comandos.
+La versión actual toma una figura en SVG, o una imagen PNG o JPG que vectoriza ella misma, calcula la transformada de Fourier discreta de cada contorno y la dibuja con epiciclos, los círculos giratorios cuyos radios y fases son los coeficientes. Con varias figuras, la primera se transforma en las siguientes (morphing): se interpolan los coeficientes de cada contorno, así que los círculos también cambian, y el color pasa de una figura a otra. Una línea de tiempo con keyframes y curvas anima cuánto se ha dibujado, cuántos círculos se usan, qué forma se ve, dónde está, cómo gira y de qué color es. Se edita en un editor de escritorio con vista previa en vivo o a mano en el archivo del proyecto, y sale a video desde el editor o la línea de comandos.
 
 La vectorización tiene dos modos. **Regiones** reduce la imagen a N colores y traza el borde de cada región, para ilustraciones, siluetas y logos. **Línea** saca el eje central de cada trazo de un dibujo a mano, para que una línea sea un solo trazo y no dos bordes.
 
 El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), y el núcleo compilado a WASM da los mismos pixeles que el nativo. Por eso un proyecto puede renderizarse en otra máquina, o mostrarse en una vista previa, sin que cambie lo que se ve.
 
 ```diff
-- Iteración 3 de 5: funciona solo por CLI. El editor llega en la siguiente.
+- Iteración 4 de 5: CLI y editor de escritorio (Windows probado). El render por lotes llega en la siguiente.
 - El video requiere ffmpeg en el PATH (con libx264 para MP4 y libsvtav1 para WebM).
 ```
 
@@ -70,6 +70,20 @@ cargo test --release
 cargo test --release -- --ignored
 ```
 
+### Editor
+
+Necesita además [Node.js](https://nodejs.org) 24 o posterior, el destino `wasm32-unknown-unknown` de Rust y, en Windows, WebView2 (ya viene en Windows 11).
+
+```bash
+rustup target add wasm32-unknown-unknown
+cd editor
+npm install
+npm run tauri dev      # abre el editor (compila el núcleo a WASM antes)
+npm run tauri build    # instalador en editor/src-tauri/target/release/bundle/
+```
+
+Pruebas del editor: `npm test` (lógica, historial y curvas contra el núcleo en WASM) y `npm run e2e` (punta a punta en Chrome: abre un proyecto, compara la vista previa con el núcleo, mide latencia y fps, y arma un clip de morphing desde la interfaz). `npm run banco -- <proyecto> <toma> [ANCHOxALTO]` mide los fps del núcleo en WASM y da el hash de los cuadros, que coincide con el de `zootropo render`.
+
 ## Argumentos
 
 `zootropo nuevo <figura.svg|imagen.png|imagen.jpg> [más figuras...]` crea un proyecto de una toma que dibuja la figura con epiciclos.
@@ -91,6 +105,8 @@ Opciones de vectorización:
 - `--tolerancia <px>` distancia máxima al borde exacto al simplificar (1; 0.8 en linea).
 - `--area-minima <px>` las manchas más chicas se absorben en su vecina; en linea también se rellenan los huecos chicos (16).
 - `--con-fondo` regiones: traza también el color que domina el borde de la imagen, que por omisión se toma como papel.
+
+En el editor, la barra de arriba crea, abre, guarda y exporta; a la izquierda van las figuras, las escenas y tomas, y las capas; a la derecha, el inspector de la capa y del keyframe elegidos; abajo, la línea de tiempo. Cada parámetro animable tiene un botón de keyframe que lo anima desde el cuadro actual; con la pista creada, cambiar el valor en otro cuadro agrega otro keyframe. En la línea de tiempo, doble clic en un carril pone un keyframe, y uno elegido se arrastra, se mueve un cuadro con las flechas o se borra con Supr. Atajos: Espacio reproduce, ← y → avanzan un cuadro, Ctrl+Z y Ctrl+Y deshacen y rehacen, Ctrl+S guarda.
 
 `zootropo render <proyecto.zoo.json>` renderiza una toma sin interfaz.
 
@@ -116,7 +132,9 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 - Epiciclos visibles u ocultos por capa, con círculos, brazos y la punta que dibuja.
 - Morphing entre cualquier número de formas, SVG o imágenes: cada forma se centra y escala, las figuras y sus contornos se emparejan por posición y tamaño, y lo que no tiene pareja se encoge y se desvanece (o aparece). Antes de mezclar, el contorno de llegada se invierte y se rota hasta quedar lo más cerca posible del de salida, con precisión menor a un pixel: un círculo rotado 90° e invertido no se mueve, y el corazón, la estrella y el trébol se transforman sin girar ni cruzarse.
 - Color de cada figura interpolado en Oklab, para que el tono cambie con brillo parejo.
-- Keyframes con curva lineal, escalón, ease-in, ease-out, ease-in-out o Bézier editable (como `cubic-bezier` de CSS) sobre el número de epiciclos, el avance del trazo, el grosor, la escala, el relleno y la forma (en morph).
+- Keyframes con curva lineal, escalón, ease-in, ease-out, ease-in-out o Bézier editable (como `cubic-bezier` de CSS) sobre el número de epiciclos, el avance del trazo, el grosor, la escala, la posición, la rotación, el relleno, el color (mezclado en Oklab) y la forma (en morph).
+- Editor de escritorio (Tauri y React) con línea de tiempo, inspector, editor de curvas con asas, deshacer y rehacer, y vista previa que usa el mismo núcleo compilado a WASM: el cuadro del lienzo es idéntico al del render final a la misma resolución. En Aerilate, un cambio se ve en menos de 50 ms a 1080p y la vista previa reproduce el corazón con 1024 epiciclos a 24 fps (36 fps de capacidad), repartiendo los cuadros entre varios workers.
+- El editor no toca el disco por su cuenta: los diálogos los abre el proceso de Rust, y una figura solo se lee si su SHA-256 coincide con el del proyecto. Exporta con el mismo código que `zootropo render`, así que da el mismo hash.
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
@@ -124,7 +142,6 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 
 ## Funciones futuras
 
-- Editor en Tauri con línea de tiempo y vista previa con el mismo núcleo en WASM (iteración 4).
 - Render por lotes de varias escenas y tomas en otra máquina, con el mismo resultado (iteración 5).
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos.
