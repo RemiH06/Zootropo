@@ -6,8 +6,10 @@ package p1
 //   odin run taller/p1 -o:speed -- dibujo.png        además, una imagen propia
 //   odin run taller/p1 -o:speed -- -lamina salidas/taller
 //                                                    lámina de todas las figuras y sale
-//   odin run taller/p1 -o:speed -- -medir            gira la luz 300 cuadros sin tope de
-//                                                    fps, imprime los fps y guarda captura
+//   odin run taller/p1 -o:speed -- -lamina3d salidas/taller
+//                                                    lámina de la malla girada y sale
+//   odin run taller/p1 -o:speed -- -medir            300 cuadros de relieve y 300 de malla
+//                                                    sin tope de fps; imprime fps y guarda captura
 //
 // Las figuras de archivo salen de muestras/. Si la carpeta de trabajo no la tiene (al
 // abrirlo con doble clic es taller/p1), se busca hacia arriba desde el .exe.
@@ -34,6 +36,10 @@ Estado :: struct {
 	normal:    [][3]f32,
 	pixeles:   []rl.Color,
 	preparar_ms: f64,
+	// Paso 3: malla 3D. Solo existe con contexto de OpenGL (ventana o lámina 3D).
+	malla:     Malla,
+	con_malla: bool,
+	camara:    Camara,
 }
 
 estado_crear :: proc() -> Estado {
@@ -75,6 +81,7 @@ cargar_figura :: proc(e: ^Estado) -> bool {
 recalcular_forma :: proc(e: ^Estado) {
 	altura(&e.campo, e.perfil, e.inflado, e.alturas)
 	normales(e.alturas, e.campo.mascara, e.normal)
+	if e.con_malla do malla_construir(&e.malla, &e.campo, e.alturas)
 }
 
 imagen_de :: proc(pixeles: []rl.Color, ancho, alto: int) -> rl.Image {
@@ -157,6 +164,60 @@ lamina :: proc(carpeta: string) {
 	fmt.println(ruta)
 }
 
+// --- Lámina 3D: cada figura girada; la cámara pasa de ±30° para ver dónde se rompe ---
+
+lamina3d :: proc(carpeta: string) {
+	os.make_directory(carpeta)
+	LADO :: 384
+	rl.SetConfigFlags({.WINDOW_HIDDEN})
+	rl.InitWindow(LADO, LADO, "p1")
+	defer rl.CloseWindow()
+	e := estado_crear()
+	malla_iniciar(&e.malla)
+	e.con_malla = true
+	rt := rl.LoadRenderTexture(LADO * 2, LADO * 2) // al doble y reducido: antialias
+	defer rl.UnloadRenderTexture(rt)
+	figuras := []Figura{.Gato, .Logo, .Estrella, .Corazon, .Cacahuate, .Ovalo}
+	camaras := []Camara{{-90, 0}, {-60, 0}, {-30, 0}, {0, 0}, {30, 0}, {30, 30}, {60, 0}, {90, 0}}
+	ancho, alto := LADO * len(camaras), LADO * len(figuras)
+	hoja := make([]rl.Color, ancho * alto)
+	for f, fila in figuras {
+		e.figura = f
+		if !cargar_figura(&e) {
+			fmt.eprintln("no se pudo leer la figura", NOMBRES_FIGURA[f])
+			os.exit(1)
+		}
+		recalcular_forma(&e)
+		for cam, j in camaras {
+			malla_dibujar(&e.malla, rt, cam, e.luz, e.estilo)
+			img := rl.LoadImageFromTexture(rt.texture)
+			rl.ImageFlipVertical(&img)
+			rl.ImageFormat(&img, .UNCOMPRESSED_R8G8B8A8)
+			pix := ([^]rl.Color)(img.data)
+			for y in 0 ..< LADO {
+				for x in 0 ..< LADO {
+					s: [4]u32
+					for dy in 0 ..< 2 {
+						for dx in 0 ..< 2 {
+							p := pix[(2 * y + dy) * LADO * 2 + 2 * x + dx]
+							s += {u32(p.r), u32(p.g), u32(p.b), u32(p.a)}
+						}
+					}
+					hoja[(fila * LADO + y) * ancho + j * LADO + x] = {u8(s[0] / 4), u8(s[1] / 4), u8(s[2] / 4), 255}
+				}
+			}
+			rl.UnloadImage(img)
+		}
+		fmt.printfln("%s: %d triángulos", NOMBRES_FIGURA[f], e.malla.triangulos)
+	}
+	ruta := strings.clone_to_cstring(fmt.tprintf("%s/p1-lamina3d.png", carpeta))
+	if !rl.ExportImage(imagen_de(hoja, ancho, alto), ruta) {
+		fmt.eprintln("no se pudo escribir", ruta)
+		os.exit(1)
+	}
+	fmt.println(ruta)
+}
+
 // Cambia la carpeta de trabajo a la raíz del repo, la primera que tenga muestras/
 // subiendo desde el .exe. Sin encontrarla, todo se queda igual y solo fallan las
 // figuras de archivo.
@@ -198,6 +259,13 @@ main :: proc() {
 		lamina(carpeta != "" ? carpeta : "salidas/taller")
 		return
 	}
+	if len(args) >= 1 && args[0] == "-lamina3d" {
+		carpeta := len(args) >= 2 ? absoluta(args[1]) : ""
+		ir_a_la_raiz()
+		rl.SetTraceLogLevel(.WARNING)
+		lamina3d(carpeta != "" ? carpeta : "salidas/taller")
+		return
+	}
 	e := estado_crear()
 	medir := len(args) >= 1 && args[0] == "-medir"
 	if len(args) >= 1 && !medir {
@@ -213,6 +281,14 @@ main :: proc() {
 	rl.SetTargetFPS(medir ? 0 : 60)
 	if medir do e.estilo.bandas = 4
 	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 16)
+	malla_iniciar(&e.malla)
+	e.con_malla = true
+	// La malla se dibuja al doble y se reduce al mostrarla: antialias sin MSAA.
+	rt := rl.LoadRenderTexture(VISTA_LADO * 2, VISTA_LADO * 2)
+	defer rl.UnloadRenderTexture(rt)
+	rl.SetTextureFilter(rt.texture, .BILINEAR)
+	modo := c.int(0) // 0 relieve, 1 malla 3D
+	limitar := true
 
 	aviso: cstring = ""
 	// Sin la imagen (otra carpeta, archivo movido), abre con una figura generada en vez
@@ -239,7 +315,13 @@ main :: proc() {
 		// Arrastrar sobre la figura mueve la luz: el punto es la dirección vista desde
 		// enfrente, sobre una esfera que llena la vista.
 		mouse := rl.GetMousePosition()
-		if rl.IsMouseButtonDown(.LEFT) && rl.CheckCollisionPointRec(mouse, vista_rect) {
+		en_vista := rl.IsMouseButtonDown(.LEFT) && rl.CheckCollisionPointRec(mouse, vista_rect)
+		if modo == 1 && en_vista {
+			// En la malla, arrastrar rodea la figura.
+			delta := rl.GetMouseDelta()
+			e.camara.giro += delta.x * 0.4
+			e.camara.inclinacion += delta.y * 0.4
+		} else if en_vista {
 			px := (mouse.x - (vista_rect.x + VISTA_LADO / 2)) / (VISTA_LADO / 2)
 			py := (mouse.y - (vista_rect.y + VISTA_LADO / 2)) / (VISTA_LADO / 2)
 			r2 := min(px * px + py * py, 1)
@@ -250,15 +332,37 @@ main :: proc() {
 		}
 
 		if medir {
+			// 300 cuadros de relieve girando la luz y 300 de malla girando la cámara.
+			if cuadros_medidos == 300 {
+				segundos := time.duration_seconds(time.tick_since(inicio_medir))
+				fmt.printfln("relieve: 300 cuadros en %.2f s, %.0f fps", segundos, 300 / segundos)
+				modo = 1
+				limitar = false
+				inicio_medir = time.tick_now()
+			}
+			if modo == 1 do e.camara.giro = f32(cuadros_medidos - 300) * 0.6 - 90
 			e.luz.azimut = f32(cuadros_medidos * 3 % 360)
 			cuadros_medidos += 1
 		}
-		sombrear(&e.campo, e.alturas, e.normal, e.luz, e.estilo, e.vista, e.pixeles)
-		rl.UpdateTexture(textura, raw_data(e.pixeles))
+		tope: f32 = limitar ? 30 : 180
+		e.camara.giro = clamp(e.camara.giro, -tope, tope)
+		e.camara.inclinacion = clamp(e.camara.inclinacion, -min(tope, 80), min(tope, 80))
+		if modo == 1 {
+			malla_dibujar(&e.malla, rt, e.camara, e.luz, e.estilo)
+		} else {
+			sombrear(&e.campo, e.alturas, e.normal, e.luz, e.estilo, e.vista, e.pixeles)
+			rl.UpdateTexture(textura, raw_data(e.pixeles))
+		}
 
 		rl.BeginDrawing()
 		rl.ClearBackground({24, 22, 30, 255})
-		rl.DrawTexturePro(textura, {0, 0, N, N}, vista_rect, {}, 0, rl.WHITE)
+		if modo == 1 {
+			// El render texture sale de cabeza: alto negativo.
+			lado := f32(VISTA_LADO * 2)
+			rl.DrawTexturePro(rt.texture, {0, 0, lado, -lado}, vista_rect, {}, 0, rl.WHITE)
+		} else {
+			rl.DrawTexturePro(textura, {0, 0, N, N}, vista_rect, {}, 0, rl.WHITE)
+		}
 
 		// Controles. Un cambio de figura recalcula todo; de perfil o inflado, la forma.
 		y: f32 = 20
@@ -279,26 +383,43 @@ main :: proc() {
 		rl.GuiCheckBox({x, fila(&y, 20), 20, 20}, "Luz de borde", &e.estilo.borde)
 		rl.GuiCheckBox({x, fila(&y, 20), 20, 20}, "Contorno", &e.estilo.contorno)
 		rl.GuiLabel({x, fila(&y, 20), PANEL, 20}, "Ver")
-		rl.GuiToggleGroup({x, fila(&y), 68, 30}, "Sombra;Altura;Normal;Distancia", &vista)
+		rl.GuiToggleGroup({x, fila(&y), 138, 30}, "Relieve;Malla 3D", &modo)
+		if modo == 1 {
+			rl.GuiSliderBar({x + 70, fila(&y, 20), PANEL - 140, 20}, "Giro", fmt.ctprintf("%.0f°", e.camara.giro), &e.camara.giro, -tope, tope)
+			rl.GuiSliderBar({x + 70, fila(&y, 20), PANEL - 140, 20}, "Inclinac.", fmt.ctprintf("%.0f°", e.camara.inclinacion), &e.camara.inclinacion, -min(tope, 80), min(tope, 80))
+			rl.GuiCheckBox({x, fila(&y, 20), 20, 20}, "Limitar a ±30° (arrastra para girar)", &limitar)
+		} else {
+			rl.GuiToggleGroup({x, fila(&y), 68, 30}, "Sombra;Altura;Normal;Distancia", &vista)
+		}
 		e.vista = Vista(vista)
 		if rl.GuiButton({x, fila(&y), PANEL - 40, 30}, "Guardar PNG en salidas/taller") {
 			os.make_directory("salidas")
 			os.make_directory("salidas/taller")
 			ruta := fmt.ctprintf(
-				"salidas/taller/p1-%s-%v-%v.png",
+				"salidas/taller/p1-%s-%v-%s.png",
 				NOMBRES_FIGURA[e.figura],
 				Perfil(perfil),
-				Vista(vista),
+				modo == 1 ? fmt.tprintf("malla-%.0f", e.camara.giro) : fmt.tprint(Vista(vista)),
 			)
-			aviso = rl.ExportImage(imagen_de(e.pixeles, N, N), ruta) ? strings.clone_to_cstring(string(ruta)) : "no se pudo guardar"
+			guardada: bool
+			if modo == 1 {
+				img := rl.LoadImageFromTexture(rt.texture)
+				rl.ImageFlipVertical(&img)
+				guardada = rl.ExportImage(img, ruta)
+				rl.UnloadImage(img)
+			} else {
+				guardada = rl.ExportImage(imagen_de(e.pixeles, N, N), ruta)
+			}
+			aviso = guardada ? strings.clone_to_cstring(string(ruta)) : "no se pudo guardar"
 		}
 		rl.GuiLabel(
 			{x, fila(&y, 60), PANEL, 60},
 			fmt.ctprintf(
-				"dmax %.1f px · CG %d iteraciones\npreparar %.0f ms\n%s",
+				"dmax %.1f px · CG %d iteraciones\npreparar %.0f ms · %d triángulos\n%s",
 				e.campo.dmax,
 				e.campo.iteraciones,
 				e.preparar_ms,
+				e.malla.triangulos,
 				aviso,
 			),
 		)
@@ -320,9 +441,9 @@ main :: proc() {
 			recalcular_forma(&e)
 		}
 		free_all(context.temp_allocator)
-		if medir && cuadros_medidos == 300 {
+		if medir && cuadros_medidos == 600 {
 			segundos := time.duration_seconds(time.tick_since(inicio_medir))
-			fmt.printfln("%d cuadros en %.2f s: %.0f fps (luz girando, ventana %dx%d)", cuadros_medidos, segundos, f64(cuadros_medidos) / segundos, ANCHO, ALTO)
+			fmt.printfln("malla: 300 cuadros en %.2f s, %.0f fps (%d triángulos, ventana %dx%d)", segundos, 300 / segundos, e.malla.triangulos, ANCHO, ALTO)
 			os.make_directory("salidas")
 			os.make_directory("salidas/taller")
 			rl.TakeScreenshot("salidas/taller/p1-ventana.png")
