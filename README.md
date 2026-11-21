@@ -26,7 +26,7 @@ La vectorización tiene dos modos. **Regiones** reduce la imagen a N colores y t
 El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), y el núcleo compilado a WASM da los mismos pixeles que el nativo. Por eso un proyecto puede renderizarse en otra máquina, o mostrarse en una vista previa, sin que cambie lo que se ve.
 
 ```diff
-- Iteración 4 de 5: CLI y editor de escritorio (Windows probado). El render por lotes llega en la siguiente.
+- Iteración 5 de 5: CLI con render por lotes y editor de escritorio (Windows probado).
 - El video requiere ffmpeg en el PATH (con libx264 para MP4 y libsvtav1 para WebM).
 ```
 
@@ -62,6 +62,14 @@ Con varias figuras, el proyecto dibuja la primera y la transforma en las demás,
 ./target/release/zootropo nuevo muestras/corazon.svg muestras/estrella.svg muestras/trebol.svg -o ejemplos/mi-morph.zoo.json
 ./target/release/zootropo render ejemplos/mi-morph.zoo.json --salida salidas/morph.mp4
 ```
+
+Varias tomas de uno o más proyectos se renderizan en una sola corrida con un archivo de lote. `ejemplos/escenas.zoo.json` tiene 2 escenas y 3 tomas, y `ejemplos/escenas.lote.json` las manda a video:
+
+```bash
+./target/release/zootropo lote ejemplos/escenas.lote.json --reporte salidas/lote/reporte.json
+```
+
+Para renderizar el mismo lote en otra máquina Windows por SSH (Pixilate) y comparar los hashes con los de esta: `scripts/pixilate.sh ejemplos/escenas.lote.json` desde Git Bash.
 
 4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release):
 
@@ -118,6 +126,23 @@ En el editor, la barra de arriba crea, abre, guarda y exporta; a la izquierda va
 
 Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 de todos los cuadros.
 
+`zootropo lote <lote.json>` renderiza varias tomas en una corrida. El lote es JSON con sus rutas relativas a él:
+
+```json
+{
+  "version": 1,
+  "trabajos": [
+    { "proyecto": "escenas.zoo.json", "toma": "morph", "salida": "../salidas/lote/morph.mp4" },
+    { "proyecto": "escenas.zoo.json", "toma": "dresscat", "cuadros": "../salidas/lote/dresscat", "resolucion": [960, 540], "fps": 12 }
+  ]
+}
+```
+
+Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; `salida`, `cuadros`, `resolucion` y `fps` funcionan como en `render`. Si una toma falla, el error se anota y siguen las demás; al final, el código de salida dice si alguna falló.
+
+- `--reporte <reporte.json>` guarda por toma si salió, el error, los cuadros, la resolución, los fps, el SHA-256 y los segundos que tardó.
+- `--empacar <carpeta>` no renderiza: copia el lote, sus proyectos y sus assets a la carpeta con la misma disposición (verificando cada hash) e imprime dónde quedó el lote dentro. Las rutas del lote deben ser relativas.
+
 ## Funciones
 
 - Lectura de SVG con paths, figuras básicas (`rect`, `circle`, `ellipse`, `polygon`) y transformaciones; cada subtrazo es un contorno y cada path guarda su color.
@@ -137,12 +162,12 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 - El editor no toca el disco por su cuenta: los diálogos los abre el proceso de Rust, y una figura solo se lee si su SHA-256 coincide con el del proyecto. Exporta con el mismo código que `zootropo render`, así que da el mismo hash.
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
+- Render por lotes con reporte en JSON y paquete portátil para correrlo en otra máquina. Las 3 tomas de `ejemplos/escenas.zoo.json` dan los mismos cuadros (mismo SHA-256) en un Intel Core i3-1115G4 y en un AMD Ryzen 7 5700X, los dos con Windows 11 (los archivos de video pueden diferir entre versiones de ffmpeg; los cuadros no).
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
 - Banco de vectorización para cualquier carpeta de imágenes: lámina original | regiones | línea y tabla de tiempos y error (`cargo run --release -p zootropo-core --example banco -- <carpeta> <salida>`). Con fotos de miles de regiones, vectorizar tarda menos de 0.2 s y el render de 10 s a 1080p menos de un minuto.
 
 ## Funciones futuras
 
-- Render por lotes de varias escenas y tomas en otra máquina, con el mismo resultado (iteración 5).
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos.
 

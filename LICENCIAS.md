@@ -2,7 +2,7 @@
 
 Zootropo es GPL-3.0-or-later (`LICENSE`). Lo que exporta (videos, cuadros, imágenes) no queda bajo la GPL.
 
-Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-21, iteración 4 (editor: Tauri, React, Vite y herramientas de prueba).
+Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-21, iteración 5 (sin dependencias nuevas: el CLI usa serde y serde_json para los lotes, que ya estaban en el núcleo).
 
 ## Dependencias directas
 
@@ -14,7 +14,7 @@ Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión
 | png | 0.18.1 | MIT OR Apache-2.0 | Leer PNG (ya venía como dependencia de tiny-skia). |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | Leer JPG. Sin las funciones `x86` ni `neon`: la ruta escalar da los mismos pixeles en nativo y en WASM. |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Hash de assets y de cuadros. |
-| serde, serde_json | 1.0 | MIT OR Apache-2.0 | Formato de proyecto en JSON. |
+| serde, serde_json | 1.0 | MIT OR Apache-2.0 | Formato de proyecto, lotes y reportes en JSON. |
 
 ## Editor (`editor/`)
 
@@ -25,12 +25,12 @@ El editor no entra al binario `zootropo` ni al núcleo: es una app aparte. `edit
 | tauri, tauri-build | 2 | Apache-2.0 OR MIT | Ventana de escritorio con WebView2 y el backend en Rust. |
 | tauri-plugin-dialog | 2 | Apache-2.0 OR MIT | Diálogos de abrir y guardar, llamados desde Rust. |
 | react, react-dom | 19.3 | MIT | Interfaz. |
-| @tauri-apps/api | 2.12 | Apache-2.0 OR MIT | Llamar al backend desde la interfaz. |
+| @tauri-apps/api | 2.11 | Apache-2.0 OR MIT | Llamar al backend desde la interfaz. |
 | vite, @vitejs/plugin-react | 8.3, 6.3 | MIT | Servidor de desarrollo y bundle (solo para compilar). |
 | typescript | 7.0 | Apache-2.0 | Tipos (solo para compilar). |
 | vitest | 5.1 | MIT | Pruebas de la lógica del editor (solo desarrollo). |
 | playwright | 1.65 | Apache-2.0 | Prueba de punta a punta en Chrome (solo desarrollo; usa el Chrome instalado, no descarga navegadores). |
-| @tauri-apps/cli | 2.12 | Apache-2.0 OR MIT | `npm run tauri dev` y `build` (solo desarrollo). |
+| @tauri-apps/cli | 2.11 | Apache-2.0 OR MIT | `npm run tauri dev` y `build` (solo desarrollo). |
 
 Transitivas del editor: en Cargo, MIT, Apache-2.0, BSD, Zlib, Unicode-3.0, CC0, Unlicense y cinco crates MPL-2.0 que trae Tauri (de Servo, para el HTML del webview); en npm, MIT, Apache-2.0, ISC, BSD-3-Clause y dos MPL-2.0 de las herramientas de compilación. MPL-2.0 es compatible con GPL-3.0. Para verlas:
 
