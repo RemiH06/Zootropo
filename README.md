@@ -169,7 +169,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 ## Funciones futuras
 
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
-- Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos.
+- Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos. El primer prototipo (inflar la silueta y reiluminarla por bandas) está en `taller/p1`, en Odin.
 
 ## Autoría
 

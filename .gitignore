@@ -31,3 +31,7 @@ editor/dist/
 editor/public/zootropo.wasm
 editor/src-tauri/gen/
 editor/*.tsbuildinfo
+
+# Taller: binarios de Odin
+taller/**/*.exe
+taller/**/*.pdb
