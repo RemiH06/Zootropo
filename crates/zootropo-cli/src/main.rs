@@ -42,10 +42,14 @@ USO
       --area-minima PX        manchas más chicas se absorben en su vecina (16).
       --con-fondo             regiones: traza también el color del borde de la imagen.
 
-  zootropo render <proyecto.zoo.json> [--toma ID] [--salida video.mp4|video.webm]
-                  [--cuadros CARPETA] [--resolucion ANCHOxALTO] [--fps N]
-      Renderiza una toma. --salida codifica video con ffmpeg (MP4 H.264 o
-      WebM AV1); --cuadros guarda un PNG por cuadro. Sin ninguno de los dos
+  zootropo render <proyecto.zoo.json> [--toma ID] [--salida video.mp4|.webm|.mov]
+                  [--cuadros CARPETA] [--resolucion ANCHOxALTO] [--fps N] [--transparente]
+      Renderiza una toma. --salida codifica video con ffmpeg (MP4 H.264,
+      WebM AV1 o MOV ProRes 4444); --cuadros guarda un PNG por cuadro.
+      --transparente deja fuera el fondo del proyecto y guarda el alfa, para
+      componer encima de otra cosa: en PNG, MOV (ProRes 4444) o WebM (que
+      entonces va en VP9; AV1 con alfa no lo reproducen los navegadores).
+      MP4 no guarda alfa. Sin --salida ni --cuadros
       solo calcula el hash. Siempre imprime el SHA-256 de todos los cuadros:
       dos renders del mismo proyecto dan el mismo hash.
       --toma se puede omitir si el proyecto tiene una sola.
@@ -55,8 +59,8 @@ USO
         { \"version\": 1, \"trabajos\": [
           { \"proyecto\": \"escenas.zoo.json\", \"toma\": \"morph\",
             \"salida\": \"salidas/morph.mp4\" } ] }
-      Cada trabajo acepta también \"cuadros\", \"resolucion\" ([ancho, alto]) y
-      \"fps\"; \"toma\" se omite si el proyecto tiene una sola. Las rutas son
+      Cada trabajo acepta también \"cuadros\", \"resolucion\" ([ancho, alto]),
+      \"fps\" y \"transparente\" (true o false); \"toma\" se omite si el proyecto tiene una sola. Las rutas son
       relativas al lote. Si una toma falla, se anota y siguen las demás; al
       final el código de salida dice si alguna falló. --reporte guarda en JSON
       el hash, los cuadros y los segundos de cada toma.
@@ -145,7 +149,7 @@ impl Argumentos {
 }
 
 /// Opciones que no llevan valor.
-const BANDERAS: [&str; 1] = ["--con-fondo"];
+const BANDERAS: [&str; 2] = ["--con-fondo", "--transparente"];
 const OPCIONES_VECTORIZACION: [&str; 6] = [
     "--modo",
     "--colores",
@@ -351,7 +355,17 @@ fn nuevo(args: &[String]) -> Result<()> {
 }
 
 fn render(args: &[String]) -> Result<()> {
-    let args = Argumentos::leer(args, &["--toma", "--salida", "--cuadros", "--resolucion", "--fps"])?;
+    let args = Argumentos::leer(
+        args,
+        &[
+            "--toma",
+            "--salida",
+            "--cuadros",
+            "--resolucion",
+            "--fps",
+            "--transparente",
+        ],
+    )?;
     let ruta = Path::new(args.unico_posicional("el proyecto")?);
     let proyecto = Proyecto::cargar(ruta)?;
 
@@ -382,6 +396,7 @@ fn render(args: &[String]) -> Result<()> {
     let salidas = Salidas {
         video: video.as_deref(),
         cuadros: cuadros.as_deref(),
+        transparente: args.opcion("--transparente").is_some(),
     };
     let mut total = 0;
     let hex = renderizar(

@@ -380,6 +380,7 @@ pub struct Renderizador {
     ajustes: Ajustes,
     cuadros: u64,
     fondo: Rgba,
+    transparente: bool,
     capas: Vec<CapaPreparada>,
     pixmap: Pixmap,
     cadena: Vec<Punto>,
@@ -438,6 +439,7 @@ impl Renderizador {
             ajustes,
             cuadros: (toma.duracion * ajustes.fps as f64).round() as u64,
             fondo: Rgba::desde_hex(&proyecto.fondo)?,
+            transparente: false,
             capas,
             pixmap: Pixmap::new(ancho, alto).expect("resolución validada"),
             cadena: Vec::new(),
@@ -486,14 +488,24 @@ impl Renderizador {
         self.ajustes
     }
 
-    /// Dibuja el cuadro `i` (desde 0). Los pixeles quedan en RGBA de 8 bits; como el
-    /// fondo es opaco, premultiplicado y directo coinciden y se pueden mandar tal cual
-    /// a ffmpeg.
+    /// Sin el fondo del proyecto: lo que no es figura queda transparente, para componer
+    /// el render sobre otra cosa (video con alfa o PNG). Las figuras dibujan igual.
+    pub fn transparente(&mut self, si: bool) {
+        self.transparente = si;
+    }
+
+    /// Dibuja el cuadro `i` (desde 0). Los pixeles quedan en RGBA de 8 bits
+    /// premultiplicado; con el fondo opaco del proyecto coincide con el directo y se
+    /// puede mandar tal cual a ffmpeg. Con `transparente`, hay que pasarlo a directo.
     pub fn dibujar(&mut self, i: u64) -> &Pixmap {
         let t = i as f64 / self.ajustes.fps as f64;
         let [ancho, alto] = self.ajustes.resolucion.map(f64::from);
         let unidad = alto / ALTO_REFERENCIA;
-        self.pixmap.fill(self.fondo.a_skia());
+        if self.transparente {
+            self.pixmap.fill(tiny_skia::Color::TRANSPARENT);
+        } else {
+            self.pixmap.fill(self.fondo.a_skia());
+        }
 
         for capa in &mut self.capas {
             // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto

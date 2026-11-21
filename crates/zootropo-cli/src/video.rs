@@ -12,23 +12,55 @@ pub struct Codificador {
 }
 
 impl Codificador {
-    pub fn abrir(salida: &Path, [ancho, alto]: [u32; 2], fps: u32) -> Result<Codificador> {
+    /// Con `transparente`, los cuadros llegan en RGBA directo y el video guarda el alfa.
+    pub fn abrir(salida: &Path, [ancho, alto]: [u32; 2], fps: u32, transparente: bool) -> Result<Codificador> {
         let extension = salida.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-        let codec: &[&str] = match extension.as_deref() {
-            Some("mp4") => &[
-                "-c:v",
-                "libx264",
-                "-preset",
-                "medium",
-                "-crf",
-                "18",
-                "-movflags",
-                "+faststart",
-            ],
+        // Formato de pixel de salida y opciones del codificador.
+        let (formato, codec): (&str, &[&str]) = match (extension.as_deref(), transparente) {
+            (Some("mp4"), true) => {
+                return Err(error!(
+                    "MP4 (H.264) no guarda transparencia: usa .mov (ProRes 4444), .webm (VP9) o --cuadros (PNG)"
+                ));
+            }
+            (Some("mp4"), false) => (
+                "yuv420p",
+                &[
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "medium",
+                    "-crf",
+                    "18",
+                    "-movflags",
+                    "+faststart",
+                ],
+            ),
             // AV1 con SVT-AV1: en Aerilate codifica 10 s a 1080p en ~8 s; VP9 tarda ~28 s.
-            Some("webm") => &["-c:v", "libsvtav1", "-preset", "8", "-crf", "32"],
-            _ => return Err(error!("--salida debe terminar en .mp4 o .webm")),
+            (Some("webm"), false) => ("yuv420p", &["-c:v", "libsvtav1", "-preset", "8", "-crf", "32"]),
+            // AV1 con alfa no lo reproduce ningún navegador; VP9 con alfa sí (Chrome, Firefox).
+            (Some("webm"), true) => (
+                "yuva420p",
+                &[
+                    "-c:v",
+                    "libvpx-vp9",
+                    "-crf",
+                    "30",
+                    "-b:v",
+                    "0",
+                    "-row-mt",
+                    "1",
+                    "-auto-alt-ref",
+                    "0",
+                ],
+            ),
+            // ProRes 4444: el intermedio que esperan After Effects, DaVinci y Premiere.
+            (Some("mov"), _) => (
+                if transparente { "yuva444p10le" } else { "yuv444p10le" },
+                &["-c:v", "prores_ks", "-profile:v", "4444", "-vendor", "apl0"],
+            ),
+            _ => return Err(error!("--salida debe terminar en .mp4, .webm o .mov")),
         };
+        let filtro = format!("scale=out_color_matrix=bt709:out_range=tv,format={formato}");
         if let Some(carpeta) = salida.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(carpeta).map_err(|e| error!("no se pudo crear {}: {e}", carpeta.display()))?;
         }
@@ -50,7 +82,7 @@ impl Codificador {
                 "-",
             ])
             // RGB a YUV con la matriz BT.709 y etiquetado igual, para que los reproductores no cambien los colores.
-            .args(["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p"])
+            .args(["-vf", &filtro])
             .args([
                 "-colorspace",
                 "bt709",

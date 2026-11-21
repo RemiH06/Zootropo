@@ -18,6 +18,8 @@ pub struct Salidas<'a> {
     pub video: Option<&'a Path>,
     /// Carpeta para un PNG por cuadro.
     pub cuadros: Option<&'a Path>,
+    /// Sin el fondo del proyecto, con canal alfa: PNG, MOV (ProRes 4444) o WebM (VP9).
+    pub transparente: bool,
 }
 
 /// Renderiza la toma con los assets de `carpeta` (verificando su hash) y devuelve el
@@ -33,21 +35,29 @@ pub fn renderizar(
 ) -> Result<String> {
     let assets = proyecto.leer_assets(carpeta)?;
     let mut renderizador = Renderizador::preparar(proyecto, toma, &assets, ajustes)?;
+    renderizador.transparente(salidas.transparente);
     let total = renderizador.cuadros();
     if let Some(c) = salidas.cuadros {
         std::fs::create_dir_all(c).map_err(|e| error!("no se pudo crear {}: {e}", c.display()))?;
     }
     let mut codificador = salidas
         .video
-        .map(|s| video::Codificador::abrir(s, ajustes.resolucion, ajustes.fps))
+        .map(|s| video::Codificador::abrir(s, ajustes.resolucion, ajustes.fps, salidas.transparente))
         .transpose()?;
 
+    // El hash es de los pixeles premultiplicados, como salen del núcleo (y del WASM).
     let mut hash = Sha256::new();
+    let mut directo = Vec::new();
     for i in 0..total {
         let cuadro = renderizador.dibujar(i);
         hash.update(cuadro.data());
         if let Some(c) = &mut codificador {
-            c.escribir(cuadro.data())?;
+            if salidas.transparente {
+                a_directo(cuadro.data(), &mut directo);
+                c.escribir(&directo)?;
+            } else {
+                c.escribir(cuadro.data())?;
+            }
         }
         if let Some(carpeta) = salidas.cuadros {
             let png = carpeta.join(format!("{i:06}.png"));
@@ -77,6 +87,21 @@ pub fn elegir_toma(proyecto: &Proyecto, pedida: Option<&str>) -> Result<String> 
             ids.join(", ")
         )),
     }
+}
+
+/// RGBA premultiplicado a directo, que es lo que ffmpeg entiende por `rgba`. Solo
+/// aritmética entera: mismo resultado en cualquier máquina.
+fn a_directo(premultiplicado: &[u8], salida: &mut Vec<u8>) {
+    salida.clear();
+    salida.extend(premultiplicado.chunks_exact(4).flat_map(|p| {
+        let a = u32::from(p[3]);
+        let c = |v: u8| match a {
+            0 => 0,
+            255 => v,
+            _ => ((u32::from(v) * 255 + a / 2) / a).min(255) as u8,
+        };
+        [c(p[0]), c(p[1]), c(p[2]), p[3]]
+    }));
 }
 
 /// Ruta de `archivo` relativa a `carpeta`, con `/` para que el proyecto abra igual en Linux.

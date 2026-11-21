@@ -236,6 +236,7 @@ async fn exportar(
         let salidas = Salidas {
             video: Some(&salida),
             cuadros: None,
+            transparente: false,
         };
         renderizar(
             &proyecto,

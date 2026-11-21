@@ -50,6 +50,9 @@ pub struct Trabajo {
     pub resolucion: Option<[u32; 2]>,
     #[serde(default)]
     pub fps: Option<u32>,
+    /// Sin fondo, con alfa (como `--transparente` de `render`).
+    #[serde(default)]
+    pub transparente: bool,
 }
 
 /// Lo que pasó con un trabajo. `segundos` es lo único que cambia entre corridas.
@@ -134,6 +137,7 @@ impl Trabajo {
         let salidas = Salidas {
             video: video.as_deref(),
             cuadros: cuadros.as_deref(),
+            transparente: self.transparente,
         };
         let mut total = 0;
         let hash = renderizar(&proyecto, carpeta(&ruta), &toma, ajustes, salidas, |i, n| {

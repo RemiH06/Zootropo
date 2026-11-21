@@ -27,7 +27,7 @@ El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), 
 
 ```diff
 - Iteración 5 de 5: CLI con render por lotes y editor de escritorio (Windows probado).
-- El video requiere ffmpeg en el PATH (con libx264 para MP4 y libsvtav1 para WebM).
+- El video requiere ffmpeg en el PATH (con libx264 para MP4, libsvtav1 para WebM, libvpx-vp9 para WebM con alfa y prores_ks para MOV).
 ```
 
 ## Instalación
@@ -119,10 +119,11 @@ En el editor, la barra de arriba crea, abre, guarda y exporta; a la izquierda va
 `zootropo render <proyecto.zoo.json>` renderiza una toma sin interfaz.
 
 - `--toma <id>` qué toma renderizar; se puede omitir si el proyecto tiene una sola.
-- `--salida <video.mp4|video.webm>` codifica con ffmpeg: MP4 en H.264, WebM en AV1.
+- `--salida <video.mp4|video.webm|video.mov>` codifica con ffmpeg: MP4 en H.264, WebM en AV1, MOV en ProRes 4444.
 - `--cuadros <carpeta>` guarda cada cuadro como PNG (`000000.png`, `000001.png`...).
 - `--resolucion <ANCHOxALTO>` cambia la resolución del proyecto (lados pares).
 - `--fps <n>` cambia los cuadros por segundo del proyecto.
+- `--transparente` deja fuera el fondo del proyecto y guarda el canal alfa, para componer el render encima de otra cosa en After Effects, DaVinci, Premiere o una página web. Sirve con `--cuadros` (PNG), `.mov` (ProRes 4444) y `.webm` (que entonces va en VP9, porque los navegadores no reproducen AV1 con alfa). MP4 no guarda alfa.
 
 Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 de todos los cuadros.
 
@@ -138,7 +139,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 }
 ```
 
-Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; `salida`, `cuadros`, `resolucion` y `fps` funcionan como en `render`. Si una toma falla, el error se anota y siguen las demás; al final, el código de salida dice si alguna falló.
+Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; `salida`, `cuadros`, `resolucion`, `fps` y `transparente` (`true` o `false`) funcionan como en `render`. Si una toma falla, el error se anota y siguen las demás; al final, el código de salida dice si alguna falló.
 
 - `--reporte <reporte.json>` guarda por toma si salió, el error, los cuadros, la resolución, los fps, el SHA-256 y los segundos que tardó.
 - `--empacar <carpeta>` no renderiza: copia el lote, sus proyectos y sus assets a la carpeta con la misma disposición (verificando cada hash) e imprime dónde quedó el lote dentro. Las rutas del lote deben ser relativas.
@@ -162,6 +163,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 - El editor no toca el disco por su cuenta: los diálogos los abre el proceso de Rust, y una figura solo se lee si su SHA-256 coincide con el del proyecto. Exporta con el mismo código que `zootropo render`, así que da el mismo hash.
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
+- Video con transparencia para componer: MOV en ProRes 4444 (el intermedio de After Effects, DaVinci y Premiere), WebM en VP9 con alfa (para la web) y PNG con alfa.
 - Render por lotes con reporte en JSON y paquete portátil para correrlo en otra máquina. Las 3 tomas de `ejemplos/escenas.zoo.json` dan los mismos cuadros (mismo SHA-256) en un Intel Core i3-1115G4 y en un AMD Ryzen 7 5700X, los dos con Windows 11 (los archivos de video pueden diferir entre versiones de ffmpeg; los cuadros no).
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
 - Banco de vectorización para cualquier carpeta de imágenes: lámina original | regiones | línea y tabla de tiempos y error (`cargo run --release -p zootropo-core --example banco -- <carpeta> <salida>`). Con fotos de miles de regiones, vectorizar tarda menos de 0.2 s y el render de 10 s a 1080p menos de un minuto.

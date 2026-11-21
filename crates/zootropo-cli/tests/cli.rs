@@ -256,7 +256,7 @@ fn errores_claros() {
 
     let o = zootropo(&["render", &proyecto, "--salida", "video.avi"]);
     assert!(
-        !o.status.success() && texto(&o).contains(".mp4 o .webm"),
+        !o.status.success() && texto(&o).contains(".webm o .mov"),
         "{}",
         texto(&o)
     );
@@ -295,6 +295,13 @@ fn errores_claros() {
         texto(&o)
     );
 
+    let o = zootropo(&["render", &proyecto, "--transparente", "--salida", "video.mp4"]);
+    assert!(
+        !o.status.success() && texto(&o).contains("no guarda transparencia"),
+        "{}",
+        texto(&o)
+    );
+
     let o = zootropo(&["render", &proyecto, "--cosa", "1"]);
     assert!(
         !o.status.success() && texto(&o).contains("opción desconocida"),
@@ -311,6 +318,40 @@ fn errores_claros() {
     let o = zootropo(&["render", &proyecto]);
     assert!(!o.status.success() && texto(&o).contains("cambió"), "{}", texto(&o));
 
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// Alfa de cada pixel de un PNG RGBA.
+fn alfas_png(ruta: &Path) -> Vec<u8> {
+    let decodificador = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(ruta).unwrap()));
+    let mut lector = decodificador.read_info().unwrap();
+    let mut datos = vec![0; lector.output_buffer_size().unwrap()];
+    let info = lector.next_frame(&mut datos).unwrap();
+    assert_eq!(info.color_type, png::ColorType::Rgba, "el PNG debe llevar alfa");
+    datos[..info.buffer_size()].chunks_exact(4).map(|p| p[3]).collect()
+}
+
+/// Con --transparente el fondo queda fuera: el PNG tiene pixeles transparentes donde
+/// no hay figura y opacos en el trazo, y el hash cambia respecto al render opaco.
+#[test]
+fn transparente_deja_el_fondo_fuera() {
+    let c = carpeta("transparente");
+    let proyecto = crear_proyecto(&c);
+    let cuadros = c.join("cuadros");
+    // A 720p el trazo (4 px de referencia a 1080p) mide 2.7 px: su centro es opaco.
+    let base = ["render", &proyecto, "--resolucion", "1280x720", "--fps", "1"];
+    let opaco = zootropo(&base);
+    let mut args = base.to_vec();
+    args.extend(["--transparente", "--cuadros", cuadros.to_str().unwrap()]);
+    let transparente = zootropo(&args);
+    assert!(transparente.status.success(), "{}", texto(&transparente));
+    assert_ne!(hash(&opaco), hash(&transparente));
+
+    let alfas = alfas_png(&cuadros.join("000009.png"));
+    assert_eq!(alfas[0], 0, "la esquina es fondo: transparente");
+    assert!(alfas.contains(&255), "el trazo es opaco");
+    let transparentes = alfas.iter().filter(|&&a| a == 0).count();
+    assert!(transparentes > alfas.len() / 2, "la mayor parte del cuadro es fondo");
     std::fs::remove_dir_all(&c).unwrap();
 }
 
@@ -499,5 +540,38 @@ fn lote_empacado_da_los_mismos_hashes() {
         "{}",
         texto(&o)
     );
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// Video con alfa: MOV en ProRes 4444 y WebM en VP9, los dos con canal alfa.
+#[test]
+#[ignore = "necesita ffmpeg con prores_ks y libvpx-vp9"]
+fn video_con_alfa() {
+    let c = carpeta("video-alfa");
+    let proyecto = crear_proyecto(&c);
+    for (archivo, esperado) in [("a.mov", "pix_fmt=yuva444p"), ("a.webm", "TAG:alpha_mode=1")] {
+        let video = c.join(archivo);
+        let o = zootropo(&[
+            "render",
+            &proyecto,
+            "--resolucion",
+            "320x180",
+            "--fps",
+            "6",
+            "--transparente",
+            "--salida",
+            video.to_str().unwrap(),
+        ]);
+        assert!(o.status.success(), "{}", texto(&o));
+        let info = Command::new("ffprobe")
+            .args(["-v", "error", "-select_streams", "v:0"])
+            .args(["-show_entries", "stream=codec_name,pix_fmt:stream_tags=alpha_mode"])
+            .args(["-of", "default=nw=1"])
+            .arg(&video)
+            .output()
+            .expect("ffprobe en el PATH");
+        let info = String::from_utf8_lossy(&info.stdout);
+        assert!(info.contains(esperado), "falta {esperado} en {archivo}:\n{info}");
+    }
     std::fs::remove_dir_all(&c).unwrap();
 }
