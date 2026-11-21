@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
-use zootropo::{Salidas, renderizar, ruta_relativa};
+use zootropo::lote::{self, Lote, Reporte};
+use zootropo::{Salidas, elegir_toma, renderizar, ruta_relativa};
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
@@ -49,6 +50,21 @@ USO
       dos renders del mismo proyecto dan el mismo hash.
       --toma se puede omitir si el proyecto tiene una sola.
 
+  zootropo lote <lote.json> [--reporte reporte.json] [--empacar CARPETA]
+      Renderiza varias tomas en una corrida (RF-15). El lote es JSON:
+        { \"version\": 1, \"trabajos\": [
+          { \"proyecto\": \"escenas.zoo.json\", \"toma\": \"morph\",
+            \"salida\": \"salidas/morph.mp4\" } ] }
+      Cada trabajo acepta también \"cuadros\", \"resolucion\" ([ancho, alto]) y
+      \"fps\"; \"toma\" se omite si el proyecto tiene una sola. Las rutas son
+      relativas al lote. Si una toma falla, se anota y siguen las demás; al
+      final el código de salida dice si alguna falló. --reporte guarda en JSON
+      el hash, los cuadros y los segundos de cada toma.
+      --empacar copia el lote, sus proyectos y sus assets a CARPETA con la
+      misma disposición, sin renderizar, para correrlo en otra máquina, e
+      imprime la ruta del lote dentro de CARPETA. Las rutas del lote deben
+      ser relativas.
+
   zootropo ayuda
 ";
 
@@ -58,6 +74,7 @@ fn main() -> ExitCode {
         Some("nuevo") => nuevo(&args[1..]),
         Some("render") => render(&args[1..]),
         Some("vectorizar") => vectorizar_cmd(&args[1..]),
+        Some("lote") => lote_cmd(&args[1..]),
         None | Some("ayuda" | "-h" | "--help") => {
             print!("{AYUDA}");
             Ok(())
@@ -338,22 +355,7 @@ fn render(args: &[String]) -> Result<()> {
     let ruta = Path::new(args.unico_posicional("el proyecto")?);
     let proyecto = Proyecto::cargar(ruta)?;
 
-    let toma = match args.opcion("--toma") {
-        Some(t) => t.to_string(),
-        None => {
-            let ids: Vec<&str> = proyecto.tomas().map(|t| t.id.as_str()).collect();
-            match ids.as_slice() {
-                [una] => una.to_string(),
-                _ => {
-                    return Err(error!(
-                        "el proyecto tiene {} tomas; elige una con --toma ({})",
-                        ids.len(),
-                        ids.join(", ")
-                    ));
-                }
-            }
-        }
-    };
+    let toma = elegir_toma(&proyecto, args.opcion("--toma"))?;
     let resolucion = match args.opcion("--resolucion") {
         Some(r) => {
             let (a, b) = r
@@ -373,10 +375,7 @@ fn render(args: &[String]) -> Result<()> {
         None => proyecto.fps,
     };
 
-    let carpeta = ruta
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+    let carpeta = lote::carpeta(ruta);
     let inicio = Instant::now();
     let cuadros = args.opcion("--cuadros").map(PathBuf::from);
     let video = args.opcion("--salida").map(PathBuf::from);
@@ -406,5 +405,61 @@ fn render(args: &[String]) -> Result<()> {
         inicio.elapsed().as_secs_f64()
     );
     println!("sha256 {hex}");
+    Ok(())
+}
+
+fn lote_cmd(args: &[String]) -> Result<()> {
+    let args = Argumentos::leer(args, &["--reporte", "--empacar"])?;
+    let ruta = Path::new(args.unico_posicional("el archivo de lote")?);
+    let lote = Lote::cargar(ruta)?;
+    if let Some(destino) = args.opcion("--empacar") {
+        let dentro = lote::empacar(ruta, &lote, Path::new(destino))?;
+        // Relativa al paquete y con `/`, para que un script la use en la otra máquina.
+        let partes: Vec<String> = dentro.iter().map(|c| c.to_string_lossy().into_owned()).collect();
+        println!("{}", partes.join("/"));
+        return Ok(());
+    }
+
+    let inicio = Instant::now();
+    let n = lote.trabajos.len();
+    let mut resultados = Vec::with_capacity(n);
+    for (i, trabajo) in lote.trabajos.iter().enumerate() {
+        let nombre = format!("{} {}", trabajo.proyecto, trabajo.toma.as_deref().unwrap_or(""));
+        let r = trabajo.correr(lote::carpeta(ruta), |hechos, total| {
+            if hechos % 24 == 0 || hechos == total {
+                eprint!("\r[{}/{n}] {nombre}: cuadro {hechos}/{total}", i + 1);
+            }
+        });
+        eprintln!();
+        let toma = r.toma.as_deref().unwrap_or("?");
+        match (&r.sha256, &r.error) {
+            (Some(hash), _) => println!(
+                "ok {toma}: {} cuadros en {:.1} s, sha256 {hash}",
+                r.cuadros.unwrap_or(0),
+                r.segundos
+            ),
+            (None, e) => println!("falló {} {toma}: {}", r.proyecto, e.as_deref().unwrap_or("?")),
+        }
+        resultados.push(r);
+    }
+
+    let fallidos = resultados.iter().filter(|r| !r.ok).count();
+    let reporte = Reporte {
+        version: lote::VERSION,
+        fallidos,
+        trabajos: resultados,
+    };
+    if let Some(destino) = args.opcion("--reporte") {
+        let texto = serde_json::to_string_pretty(&reporte).expect("un Reporte siempre se serializa") + "\n";
+        std::fs::write(destino, texto).map_err(|e| error!("no se pudo escribir {destino}: {e}"))?;
+    }
+    println!(
+        "{} de {n} tomas bien en {:.1} s",
+        n - fallidos,
+        inicio.elapsed().as_secs_f64()
+    );
+    if fallidos > 0 {
+        return Err(error!("{fallidos} de {n} tomas fallaron; el detalle está arriba"));
+    }
     Ok(())
 }

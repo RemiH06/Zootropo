@@ -2,6 +2,7 @@
 //! cuadro) y guardar rutas de assets relativas al proyecto. Al exportar desde el editor
 //! corre este mismo código, así que da el mismo hash que `zootropo render`.
 
+pub mod lote;
 pub mod video;
 
 use sha2::{Digest, Sha256};
@@ -60,6 +61,22 @@ pub fn renderizar(
         c.cerrar()?;
     }
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// La toma `pedida`, o la única del proyecto si no se pide ninguna.
+pub fn elegir_toma(proyecto: &Proyecto, pedida: Option<&str>) -> Result<String> {
+    if let Some(t) = pedida {
+        return proyecto.toma(t).map(|t| t.id.clone());
+    }
+    let ids: Vec<&str> = proyecto.tomas().map(|t| t.id.as_str()).collect();
+    match ids.as_slice() {
+        [una] => Ok(una.to_string()),
+        _ => Err(error!(
+            "el proyecto tiene {} tomas; elige una con --toma ({})",
+            ids.len(),
+            ids.join(", ")
+        )),
+    }
 }
 
 /// Ruta de `archivo` relativa a `carpeta`, con `/` para que el proyecto abra igual en Linux.

@@ -363,3 +363,141 @@ fn video_de_10_segundos_a_1080p() {
     }
     std::fs::remove_dir_all(&c).unwrap();
 }
+
+/// `ejemplos/escenas.zoo.json` (2 escenas, 3 tomas) con sus assets en una carpeta
+/// temporal, con la misma disposición que en el repo.
+fn carpeta_escenas(nombre: &str) -> PathBuf {
+    let c = std::env::temp_dir().join(format!("zootropo-cli-{nombre}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&c);
+    let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for archivo in [
+        "ejemplos/escenas.zoo.json",
+        "muestras/ilustracion.png",
+        "muestras/dresscat.png",
+        "muestras/corazon.svg",
+        "muestras/estrella.svg",
+        "muestras/trebol.svg",
+    ] {
+        let destino = c.join(archivo);
+        std::fs::create_dir_all(destino.parent().unwrap()).unwrap();
+        std::fs::copy(raiz.join(archivo), destino).unwrap();
+    }
+    c
+}
+
+/// Lote con las 3 tomas de `escenas.zoo.json` a baja resolución y una cuarta que no existe.
+const LOTE: &str = r#"{
+  "version": 1,
+  "trabajos": [
+    { "proyecto": "escenas.zoo.json", "toma": "ilustracion", "resolucion": [160, 90], "fps": 2 },
+    { "proyecto": "escenas.zoo.json", "toma": "nada" },
+    { "proyecto": "escenas.zoo.json", "toma": "dresscat", "resolucion": [160, 90], "fps": 2,
+      "cuadros": "../salidas/dresscat" },
+    { "proyecto": "escenas.zoo.json", "toma": "morph", "resolucion": [160, 90], "fps": 2 }
+  ]
+}
+"#;
+
+/// Hashes del reporte por toma; el error de la que falló.
+fn leer_reporte(ruta: &Path) -> (Vec<(String, String)>, Vec<String>) {
+    let reporte: zootropo::lote::Reporte = serde_json::from_str(&std::fs::read_to_string(ruta).unwrap()).unwrap();
+    let mut hashes = Vec::new();
+    let mut errores = Vec::new();
+    for r in reporte.trabajos {
+        match r.sha256 {
+            Some(h) => {
+                assert_eq!(r.cuadros, Some(20), "10 s a 2 fps");
+                hashes.push((r.toma.unwrap(), h));
+            }
+            None => errores.push(r.error.unwrap()),
+        }
+    }
+    assert_eq!(reporte.fallidos, errores.len());
+    (hashes, errores)
+}
+
+/// RF-12 y RF-15: un proyecto de 2 escenas y 3 tomas se renderiza toma por toma en
+/// un lote; la toma que falla queda en el reporte sin detener las demás, y cada hash
+/// es el mismo que da `zootropo render` con esa toma.
+#[test]
+fn lote_de_escenas_reporta_la_que_falla() {
+    let c = carpeta_escenas("lote");
+    let lote = c.join("ejemplos/escenas.lote.json");
+    std::fs::write(&lote, LOTE).unwrap();
+    let reporte = c.join("reporte.json");
+    let o = zootropo(&["lote", lote.to_str().unwrap(), "--reporte", reporte.to_str().unwrap()]);
+    assert!(!o.status.success(), "una toma falló: el lote debe salir con error");
+    assert!(texto(&o).contains("3 de 4 tomas bien"), "{}", texto(&o));
+
+    let (hashes, errores) = leer_reporte(&reporte);
+    let tomas: Vec<&str> = hashes.iter().map(|(t, _)| t.as_str()).collect();
+    assert_eq!(tomas, ["ilustracion", "dresscat", "morph"]);
+    assert_eq!(errores.len(), 1);
+    assert!(errores[0].contains("no existe la toma «nada»"), "{}", errores[0]);
+    assert_eq!(std::fs::read_dir(c.join("salidas/dresscat")).unwrap().count(), 20);
+
+    let proyecto = c.join("ejemplos/escenas.zoo.json");
+    for (toma, h) in &hashes {
+        let args = [
+            "render",
+            proyecto.to_str().unwrap(),
+            "--toma",
+            toma,
+            "--resolucion",
+            "160x90",
+            "--fps",
+            "2",
+        ];
+        let o = zootropo(&args);
+        assert!(o.status.success(), "{}", texto(&o));
+        assert_eq!(&hash(&o), h, "toma {toma}");
+    }
+    let distintos: std::collections::HashSet<_> = hashes.iter().map(|(_, h)| h).collect();
+    assert_eq!(distintos.len(), 3, "cada toma dibuja otra cosa");
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// RNF-02 en una sola máquina: el paquete de `--empacar` se corre en otra carpeta y
+/// da los mismos hashes que el original.
+#[test]
+fn lote_empacado_da_los_mismos_hashes() {
+    let c = carpeta_escenas("empacar");
+    let lote = c.join("ejemplos/escenas.lote.json");
+    std::fs::write(&lote, LOTE).unwrap();
+    let reporte = c.join("reporte.json");
+    zootropo(&["lote", lote.to_str().unwrap(), "--reporte", reporte.to_str().unwrap()]);
+    let (originales, _) = leer_reporte(&reporte);
+    let paquete = c.join("paquete");
+    let o = zootropo(&["lote", lote.to_str().unwrap(), "--empacar", paquete.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "ejemplos/escenas.lote.json");
+    let lote_empacado = paquete.join("ejemplos/escenas.lote.json");
+    for archivo in [
+        "ejemplos/escenas.zoo.json",
+        "muestras/dresscat.png",
+        "muestras/trebol.svg",
+    ] {
+        assert!(paquete.join(archivo).exists(), "falta {archivo} en el paquete");
+    }
+
+    // Sin el original: si el paquete leyera algo de afuera, fallaría.
+    std::fs::remove_dir_all(c.join("muestras")).unwrap();
+    zootropo(&[
+        "lote",
+        lote_empacado.to_str().unwrap(),
+        "--reporte",
+        reporte.to_str().unwrap(),
+    ]);
+    let (empacados, _) = leer_reporte(&reporte);
+    assert_eq!(empacados.len(), 3);
+    assert_eq!(empacados, originales);
+    assert!(paquete.join("salidas/dresscat/000019.png").exists());
+
+    let o = zootropo(&["lote", lote.to_str().unwrap(), "--empacar", paquete.to_str().unwrap()]);
+    assert!(
+        !o.status.success() && texto(&o).contains("no los sobrescribo"),
+        "{}",
+        texto(&o)
+    );
+    std::fs::remove_dir_all(&c).unwrap();
+}

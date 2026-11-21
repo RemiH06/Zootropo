@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "trabajos": [
+    {
+      "proyecto": "escenas.zoo.json",
+      "toma": "ilustracion",
+      "salida": "../salidas/lote/ilustracion.mp4"
+    },
+    {
+      "proyecto": "escenas.zoo.json",
+      "toma": "dresscat",
+      "salida": "../salidas/lote/dresscat.webm"
+    },
+    {
+      "proyecto": "escenas.zoo.json",
+      "toma": "morph",
+      "salida": "../salidas/lote/morph.mp4"
+    }
+  ]
+}
