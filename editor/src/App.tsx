@@ -84,6 +84,9 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   const sel = sanear(proyecto, selCruda);
   const toma = tomaDe(proyecto, sel);
   const sucio = guardado !== proyecto;
+  // Sin los bytes de cada asset en los workers, la toma no carga: se espera a que lleguen
+  // en vez de mostrar un error que se queda aunque la siguiente carga salga bien.
+  const pendientes = proyecto.assets.some((a) => enviados.current.get(a.id) !== a.hash);
 
   const cambiar = useCallback(
     (nuevo: Proyecto, grupo?: string) => {
@@ -305,7 +308,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
         duracion={toma.duracion}
         tiempo={tiempo}
         setTiempo={setTiempo}
-        assetsListos={assetsListos}
+        assetsListos={pendientes ? null : assetsListos}
         avisar={setMensaje}
       />
       <Inspector editor={editor} />

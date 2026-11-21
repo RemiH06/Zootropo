@@ -13,7 +13,8 @@ interface Props {
   duracion: number;
   tiempo: number;
   setTiempo: (t: number) => void;
-  assetsListos: number;
+  /** Sube cuando llegan assets nuevos a los workers; `null` mientras falte alguno. */
+  assetsListos: number | null;
   avisar: (m: Mensaje) => void;
 }
 
@@ -62,6 +63,7 @@ export function Lienzo(props: Props) {
   const pausada = useRef(!reproduciendo);
   pausada.current = !reproduciendo;
   useLayoutEffect(() => {
+    if (assetsListos === null) return;
     let vigente = true;
     vista.cargar(json, tomaId, ancho, alto, fps, pausada.current ? cuadroActual.current : null).then(
       ({ cuadros: n, pixeles }) => {

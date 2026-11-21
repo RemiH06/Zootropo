@@ -243,6 +243,27 @@ try {
   execFileSync(cli, ['render', rutaProyecto, '--salida', join(capturas, 'clip-del-editor.mp4')], { encoding: 'utf8' });
   anotar(`Video del clip armado en el editor: ${join(capturas, 'clip-del-editor.mp4')}`);
 
+  // === C. RF-12: un proyecto de 2 escenas y 3 tomas se abre y se navega toma por toma ===
+  rutaProyecto = join(raiz, 'ejemplos/escenas.zoo.json');
+  await page.getByRole('button', { name: 'Abrir proyecto' }).click();
+  await page.getByLabel('Calidad').selectOption('0.25');
+  const escenas = JSON.parse(readFileSync(rutaProyecto, 'utf8')) as { assets: { id: string; ruta: string }[] };
+  for (const a of escenas.assets) nucleo.asset(a.id, readFileSync(join(dirname(rutaProyecto), a.ruta)));
+  for (const toma of ['dresscat', 'morph']) {
+    await page.getByRole('button', { name: new RegExp(`^${toma} \\d`) }).click();
+    await page.waitForTimeout(1500);
+    await cuadros(page, 60);
+    await page.waitForTimeout(800);
+    nucleo.cargar(readFileSync(rutaProyecto, 'utf8'), toma, 480, 270, 24);
+    const esperadoToma = sha256(nucleo.dibujar(60));
+    verificar((await hashLienzo(page)) === esperadoToma, `toma ${toma}: el cuadro 60 del lienzo es el del núcleo`);
+  }
+  // Al abrir, la primera toma (un PNG) no debe intentar cargar antes de que lleguen sus bytes.
+  const aviso = await page.locator('.estado').textContent();
+  verificar((await page.locator('.estado.error').count()) === 0, `sin aviso de error al abrir y navegar: «${aviso}»`);
+  await page.screenshot({ path: join(capturas, '4-escenas.png') });
+  anotar('RF-12: escenas.zoo.json (2 escenas, 3 tomas) abre y al elegir dresscat y morph el lienzo muestra el cuadro de cada toma');
+
   verificar(erroresConsola.length === 0, `sin errores en la consola: ${erroresConsola.join(' | ')}`);
   anotar(`Capturas en ${capturas}`);
 } catch (e) {
