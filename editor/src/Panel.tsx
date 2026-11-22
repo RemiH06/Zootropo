@@ -28,7 +28,7 @@ export function Panel({ editor }: { editor: Editor }) {
       <section className="seccion">
         <h2>
           Figuras
-          <BotonIcono icono="mas" etiqueta="Agregar figura (SVG, PNG o JPG)" onClick={() => void editor.agregarAsset()} />
+          <BotonIcono icono="mas" etiqueta="Agregar figura (SVG, PNG o JPG)" atajo="Ctrl+I" onClick={() => void editor.agregarAsset()} />
         </h2>
         {proyecto.assets.length === 0 ? (
           <p className="vacio">Sin figuras. Agrega un SVG, PNG o JPG.</p>

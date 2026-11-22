@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Mensaje } from './App.tsx';
+import { enCampo } from './atajos.ts';
 import { BotonIcono } from './iconos.tsx';
 import { reloj, useReloj } from './reloj.ts';
 import type { VistaPrevia } from './vista-previa.ts';
@@ -24,29 +25,50 @@ const CALIDADES = [
   { valor: 0.25, etiqueta: 'Cuarto' },
 ];
 
+/**
+ * Memoria para los cuadros animados. Un cuadro de 1080p son 8.3 MB: 10 s a 24 fps
+ * caben (2 GB); si la toma no cabe, se anima a una calidad menor.
+ */
+const MEMORIA_ANIMACION = 2 ** 31;
+
+/** Cuadros pedidos a la vez al animar: los suficientes para que ningún worker espere. */
+const EN_VUELO = 8;
+
 /** Lado par y de 16 o más, como pide el núcleo. */
 function lado(v: number, calidad: number) {
   return Math.max(16, Math.round((v * calidad) / 2) * 2);
 }
 
+type Cuadro = Uint8ClampedArray<ArrayBuffer>;
+
 /**
  * Vista previa: el mismo dibujo que el render final, a la resolución elegida (RNF-03).
- * En pausa dibuja el cuadro del cabezal; al reproducir pide cuadros por adelantado a
- * todos los workers y muestra el que toca según el reloj, saltando los que no llegan.
+ * En pausa dibuja el cuadro del cabezal. Para reproducir hay que animar primero:
+ * los workers calculan todos los cuadros de la toma y se reproducen desde memoria,
+ * a sus fps exactos aunque cada cuadro tarde en dibujarse más que eso. Cualquier
+ * cambio a la toma descarta la animación.
  */
 export function Lienzo(props: Props) {
   const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar } = props;
   const lienzo = useRef<HTMLCanvasElement>(null);
   const [calidad, setCalidad] = useState(1);
   const [cuadros, setCuadros] = useState(0);
-  const [cargada, setCargada] = useState(0);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [fpsMedido, setFpsMedido] = useState<number | null>(null);
+  const [animacion, setAnimacion] = useState<{ clave: string; cuadros: Cuadro[] } | null>(null);
+  const [progreso, setProgreso] = useState<number | null>(null);
   const ancho = lado(resolucion[0], calidad);
   const alto = lado(resolucion[1], calidad);
   const cuadro = Math.min(Math.round(tiempo * fps), Math.max(cuadros - 1, 0));
 
-  const pintar = (pixeles: Uint8ClampedArray<ArrayBuffer>) => {
+  // Todo lo que cambia los pixeles de la toma. La animación solo vale para la suya.
+  const clave = `${tomaId}|${ancho}x${alto}|${fps}|${assetsListos}|${json}`;
+  const claveActual = useRef(clave);
+  claveActual.current = clave;
+  const animada = animacion?.clave === clave ? animacion.cuadros : null;
+  const animando = progreso !== null;
+
+  const pintar = (pixeles: Cuadro) => {
     const ctx = lienzo.current?.getContext('2d');
     if (!ctx || pixeles.length !== ancho * alto * 4) return;
     ctx.putImageData(new ImageData(pixeles, ancho, alto), 0, 0);
@@ -56,16 +78,15 @@ export function Lienzo(props: Props) {
   };
 
   // Cada cambio del proyecto o de la resolución vuelve a cargar la toma en los workers;
-  // en pausa, el mismo mensaje dibuja el cuadro del cabezal. Va en un efecto de layout
-  // para mandarlo antes de que el navegador pinte, no un cuadro de pantalla después.
+  // el mismo mensaje dibuja el cuadro del cabezal. Va en un efecto de layout para
+  // mandarlo antes de que el navegador pinte, no un cuadro de pantalla después.
   const cuadroActual = useRef(cuadro);
   cuadroActual.current = cuadro;
-  const pausada = useRef(!reproduciendo);
-  pausada.current = !reproduciendo;
+  const [cargada, setCargada] = useState(0);
   useLayoutEffect(() => {
     if (assetsListos === null) return;
     let vigente = true;
-    vista.cargar(json, tomaId, ancho, alto, fps, pausada.current ? cuadroActual.current : null).then(
+    vista.cargar(json, tomaId, ancho, alto, fps, cuadroActual.current).then(
       ({ cuadros: n, pixeles }) => {
         if (!vigente) return;
         if (pixeles) pintar(pixeles);
@@ -81,10 +102,101 @@ export function Lienzo(props: Props) {
     };
   }, [vista, json, tomaId, ancho, alto, fps, assetsListos, avisar]);
 
-  // En pausa: el cuadro del cabezal cuando se mueve (la carga ya dibuja el suyo); si se
-  // mueve otra vez antes de llegar, el pedido viejo se descarta.
+  // Sin animación vigente no hay qué reproducir (la toma cambió mientras sonaba).
+  if (reproduciendo && !animada) setReproduciendo(false);
+
+  // --- Animar ---
+  const cancelarAnimacion = useRef<(() => void) | null>(null);
+  const reproducirAlTerminar = useRef(false);
+  const animarAlCargar = useRef(false);
+
+  const animar = () => {
+    if (animando || !cuadros || animada) return;
+    const porCuadro = (c: number) => lado(resolucion[0], c) * lado(resolucion[1], c) * 4;
+    if (porCuadro(calidad) * cuadros > MEMORIA_ANIMACION) {
+      const cabe = CALIDADES.find((c) => c.valor < calidad && porCuadro(c.valor) * cuadros <= MEMORIA_ANIMACION);
+      if (!cabe) {
+        avisar({ texto: `La toma tiene ${cuadros} cuadros: ni en cuarto de calidad cabe en memoria para animarla. Acórtala o baja los fps.`, error: true });
+        return;
+      }
+      // Se anima en cuanto la toma esté cargada a la nueva calidad.
+      avisar({ texto: `A calidad ${CALIDADES.find((c) => c.valor === calidad)?.etiqueta.toLowerCase()} la toma no cabe en memoria: se anima a ${cabe.etiqueta.toLowerCase()}.` });
+      animarAlCargar.current = true;
+      setCalidad(cabe.valor);
+      return;
+    }
+    const clavePedida = clave;
+    const n = cuadros;
+    const lista: Cuadro[] = new Array(n);
+    let hechos = 0;
+    let siguiente = 0;
+    let vivo = true;
+    const inicio = performance.now();
+    const terminar = (completa: boolean) => {
+      if (!vivo) return;
+      vivo = false;
+      cancelarAnimacion.current = null;
+      setProgreso(null);
+      if (completa && claveActual.current === clavePedida) {
+        setAnimacion({ clave: clavePedida, cuadros: lista });
+        const s = (performance.now() - inicio) / 1000;
+        avisar({ texto: `Animada: ${n} cuadros a ${ancho}x${alto} en ${s.toFixed(1)} s` });
+        if (reproducirAlTerminar.current) setReproduciendo(true);
+      } else {
+        avisar({ texto: 'Animación cancelada' });
+      }
+      reproducirAlTerminar.current = false;
+    };
+    const pedir = () => {
+      while (vivo && siguiente < n && vista.pendientes() < EN_VUELO) {
+        const i = siguiente++;
+        vista.solicitar(i).then((px) => {
+          if (!vivo) return;
+          // null: se canceló o la toma cambió mientras tanto.
+          if (!px) return terminar(false);
+          lista[i] = px;
+          hechos++;
+          setProgreso(hechos / n);
+          if (hechos === n) terminar(true);
+          else pedir();
+        });
+      }
+    };
+    cancelarAnimacion.current = () => {
+      vista.cancelar();
+      terminar(false);
+    };
+    setAnimacion(null);
+    setProgreso(0);
+    pedir();
+  };
+
+  useEffect(() => {
+    if (animarAlCargar.current && cuadros) {
+      animarAlCargar.current = false;
+      animar();
+    }
+    // Solo cuando termina una carga.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargada]);
+
+  // Una animación vieja se suelta en cuanto la toma cambia: pueden ser 2 GB. (Cambiar
+  // la toma a media animación la cancela sola: la carga nueva descarta los pedidos.)
+  useEffect(() => {
+    setAnimacion((a) => (a && a.clave !== clave ? null : a));
+  }, [clave]);
+  useEffect(() => () => cancelarAnimacion.current?.(), []);
+
+  // En pausa: el cuadro del cabezal cuando se mueve, de la animación si la hay; si no,
+  // se pide a un worker y, si se mueve otra vez antes de llegar, el pedido se descarta.
+  // Mientras se anima no se pide nada: los workers están ocupados con la toma entera.
   useEffect(() => {
     if (reproduciendo || !cuadros) return;
+    if (animada) {
+      pintar(animada[cuadro]);
+      return;
+    }
+    if (animando) return;
     let vigente = true;
     vista.cancelar();
     vista.solicitar(cuadro).then((px) => {
@@ -93,87 +205,74 @@ export function Lienzo(props: Props) {
     return () => {
       vigente = false;
     };
-    // Solo al mover el cabezal o al pausar; los cambios del proyecto los dibuja la carga.
+    // Solo al mover el cabezal, al pausar o al terminar de animar; los cambios del
+    // proyecto los dibuja la carga.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vista, cuadro, reproduciendo]);
+  }, [vista, cuadro, reproduciendo, animada]);
 
-  // Reproducción.
+  // Reproducción desde la animación, en bucle.
   const tiempoInicial = useRef(0);
   tiempoInicial.current = tiempo;
   useEffect(() => {
-    if (!reproduciendo || !cuadros) return;
-    let vivo = true;
-    const listos = new Map<number, Uint8ClampedArray<ArrayBuffer>>();
-    const adelanto = 8;
-    let inicio = performance.now() - tiempoInicial.current * 1000;
-    let siguiente = Math.min(Math.round(tiempoInicial.current * fps), cuadros - 1);
+    if (!reproduciendo || !animada) return;
+    const n = animada.length;
+    const inicio = performance.now() - tiempoInicial.current * 1000;
     let ultimo = -1;
     const mostrados: number[] = [];
     let raf = 0;
-
-    // Los pedidos llegan hasta el último cuadro; la siguiente vuelta pide desde 0.
-    const pedir = () => {
-      while (vista.pendientes() < adelanto && siguiente < cuadros) {
-        const i = siguiente++;
-        vista.solicitar(i).then((px) => {
-          if (vivo && px) listos.set(i, px);
-        });
-      }
-    };
     const paso = (ahora: number) => {
-      if (!vivo) return;
-      let objetivo = Math.floor(((ahora - inicio) / 1000) * fps);
-      if (objetivo >= cuadros) {
-        // Vuelve a empezar: la toma se reproduce en bucle.
-        inicio = ahora;
-        objetivo = 0;
-        ultimo = -1;
-        siguiente = 0;
-        listos.clear();
-      }
-      // El cuadro que toca o, si no llegó, el más reciente que sí.
-      let mostrar = -1;
-      for (const i of listos.keys()) if (i <= objetivo && i > ultimo && i > mostrar) mostrar = i;
-      if (mostrar >= 0) {
-        pintar(listos.get(mostrar)!);
-        ultimo = mostrar;
+      const i = Math.floor(((ahora - inicio) / 1000) * fps) % n;
+      if (i !== ultimo) {
+        pintar(animada[i]);
+        ultimo = i;
         mostrados.push(ahora);
-        reloj.fijar(mostrar / fps);
-        for (const i of listos.keys()) if (i <= mostrar) listos.delete(i);
+        reloj.fijar(i / fps);
       }
       while (mostrados.length && mostrados[0] < ahora - 1000) mostrados.shift();
-      if (ahora - inicio > 1000 || objetivo > fps) setFpsMedido(mostrados.length);
-      pedir();
+      if (ahora - inicio > 1000) setFpsMedido(mostrados.length);
       raf = requestAnimationFrame(paso);
     };
-    vista.cancelar();
-    pedir();
     raf = requestAnimationFrame(paso);
     return () => {
-      vivo = false;
       cancelAnimationFrame(raf);
-      vista.cancelar();
       setFpsMedido(null);
       // El editor se pone al día con el cuadro en que se quedó.
       setTiempo(reloj.leer());
     };
-    // Se reinicia al cambiar el proyecto (`cargada`), no con cada avance del tiempo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reproduciendo, cargada, cuadros, fps, vista]);
+  }, [reproduciendo, animada, fps]);
 
   const irA = (i: number) => setTiempo(Math.min(Math.max(i, 0), Math.max(cuadros - 1, 0)) / fps);
 
-  // Espacio reproduce o pausa; las flechas avanzan un cuadro (fuera de los campos).
+  /** Reproduce si ya está animada; si no, anima y reproduce al terminar. */
+  const alternar = () => {
+    if (reproduciendo) setReproduciendo(false);
+    else if (animada) setReproduciendo(true);
+    else {
+      reproducirAlTerminar.current = true;
+      animar();
+    }
+  };
+
   const teclas = useRef<(e: KeyboardEvent) => void>(() => {});
   teclas.current = (e) => {
-    const t = e.target;
-    if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLButtonElement) return;
+    if (enCampo(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    // En un botón, Espacio lo pica; lo demás sí aplica.
+    if (e.key === ' ' && e.target instanceof HTMLButtonElement) return;
+    const salto = e.shiftKey ? fps : 1;
+    const tecla = e.key.toLowerCase();
     if (e.key === ' ') {
       e.preventDefault();
-      setReproduciendo((r) => !r);
-    } else if (e.key === 'ArrowRight' && !reproduciendo) irA(cuadro + 1);
-    else if (e.key === 'ArrowLeft' && !reproduciendo) irA(cuadro - 1);
+      alternar();
+    } else if (tecla === 'a') animar();
+    else if (e.key === 'Escape' && animando) cancelarAnimacion.current?.();
+    else if (e.key === 'ArrowRight' && !reproduciendo) irA(cuadro + salto);
+    else if (e.key === 'ArrowLeft' && !reproduciendo) irA(cuadro - salto);
     else if (e.key === 'Home') irA(0);
+    else if (e.key === 'End') irA(cuadros - 1);
+    else if (['1', '2', '3'].includes(e.key) && !animando) setCalidad(CALIDADES[Number(e.key) - 1].valor);
+    else return;
+    e.preventDefault();
   };
   useEffect(() => {
     const f = (e: KeyboardEvent) => teclas.current(e);
@@ -195,20 +294,44 @@ export function Lienzo(props: Props) {
         />
       </div>
       <div className="transporte">
+        <button
+          type="button"
+          className={`animar${animada ? ' lista' : ''}`}
+          onClick={animando ? () => cancelarAnimacion.current?.() : animar}
+          disabled={!cuadros || (!!animada && !animando)}
+          title={animando ? 'Cancelar la animación (Esc)' : 'Calcular todos los cuadros de la toma para reproducirla fluida (A)'}
+          aria-label={animando ? 'Cancelar la animación' : animada ? 'Toma animada' : 'Animar'}
+        >
+          {animando && <span className="relleno" style={{ width: `${progreso * 100}%` }} aria-hidden="true" />}
+          <span className="texto">
+            {animando ? `Animando ${Math.round(progreso * 100)} %` : animada ? 'Animada' : 'Animar'}
+          </span>
+        </button>
+        {animando && (
+          <span
+            className="oculto"
+            role="progressbar"
+            aria-label="Animando"
+            aria-valuenow={Math.round(progreso * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          />
+        )}
         <BotonIcono icono="inicio" etiqueta="Ir al inicio" atajo="Inicio" onClick={() => irA(0)} />
         <BotonIcono icono="anterior" etiqueta="Cuadro anterior" atajo="←" onClick={() => irA(cuadro - 1)} disabled={reproduciendo} />
         <BotonIcono
           icono={reproduciendo ? 'pausar' : 'reproducir'}
-          etiqueta={reproduciendo ? 'Pausar' : 'Reproducir'}
+          etiqueta={reproduciendo ? 'Pausar' : animada ? 'Reproducir' : 'Reproducir (primero hay que animar)'}
           atajo="Espacio"
           onClick={() => setReproduciendo(!reproduciendo)}
           presionado={reproduciendo}
+          disabled={!animada}
         />
         <BotonIcono icono="siguiente" etiqueta="Cuadro siguiente" atajo="→" onClick={() => irA(cuadro + 1)} disabled={reproduciendo} />
         <Contador fps={fps} cuadros={cuadros} duracion={duracion} />
         <label>
           <span className="sub">Calidad </span>
-          <select value={calidad} onChange={(e) => setCalidad(Number(e.target.value))}>
+          <select value={calidad} onChange={(e) => setCalidad(Number(e.target.value))} disabled={animando}>
             {CALIDADES.map((c) => (
               <option key={c.valor} value={c.valor}>
                 {c.etiqueta} ({lado(resolucion[0], c.valor)}x{lado(resolucion[1], c.valor)})

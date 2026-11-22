@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ATAJOS, enCampo } from './atajos.ts';
 import { type Historial, aplicar, cerrarGrupo, deshacer, iniciar, rehacer } from './historial.ts';
 import { BotonIcono } from './iconos.tsx';
 import { Inspector } from './Inspector.tsx';
@@ -208,10 +209,19 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   // Atajos. Dentro de un campo de texto se respetan los del campo.
   const atajos = useRef<(e: KeyboardEvent) => void>(() => {});
   atajos.current = (e: KeyboardEvent) => {
-    const enCampo = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+    const campo = enCampo(e);
     const ctrl = e.ctrlKey || e.metaKey;
     const tecla = e.key.toLowerCase();
-    if (ctrl && tecla === 'z' && !e.shiftKey) {
+    const atajo = (f: () => void) => {
+      e.preventDefault();
+      f();
+    };
+    if (ctrl && tecla === 'n' && sistema.enTauri) atajo(nuevo);
+    else if (ctrl && tecla === 'o' && sistema.enTauri) atajo(abrir);
+    else if (ctrl && tecla === 'e' && sistema.enTauri && exportando === null) atajo(exportar);
+    else if (ctrl && tecla === 'i') atajo(() => void agregarAsset());
+    else if (!campo && !ctrl && e.key === '?') atajo(() => ayuda.current?.showModal());
+    else if (ctrl && tecla === 'z' && !e.shiftKey) {
       e.preventDefault();
       setHistorial(deshacer);
     } else if (ctrl && (tecla === 'y' || (tecla === 'z' && e.shiftKey))) {
@@ -220,7 +230,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     } else if (ctrl && tecla === 's') {
       e.preventDefault();
       (e.shiftKey ? guardarComo : guardar)();
-    } else if (!enCampo && (e.key === 'Delete' || e.key === 'Backspace') && sel.keyframe) {
+    } else if (!campo && (e.key === 'Delete' || e.key === 'Backspace') && sel.keyframe) {
       const r = rutaCapa(sel);
       if (r) {
         cambiar(borrarKeyframe(proyecto, r, sel.keyframe.parametro, sel.keyframe.indice));
@@ -244,13 +254,14 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   }, [sucio]);
 
   const json = useMemo(() => JSON.stringify(proyecto), [proyecto]);
+  const ayuda = useRef<HTMLDialogElement>(null);
 
   return (
     <div className="app">
       <header className="barra">
         <span className="marca">Zootropo</span>
-        <BotonIcono icono="nuevo" etiqueta="Proyecto nuevo" onClick={nuevo} disabled={!sistema.enTauri} />
-        <BotonIcono icono="abrir" etiqueta="Abrir proyecto" onClick={abrir} disabled={!sistema.enTauri} />
+        <BotonIcono icono="nuevo" etiqueta="Proyecto nuevo" atajo="Ctrl+N" onClick={nuevo} disabled={!sistema.enTauri} />
+        <BotonIcono icono="abrir" etiqueta="Abrir proyecto" atajo="Ctrl+O" onClick={abrir} disabled={!sistema.enTauri} />
         <BotonIcono icono="guardar" etiqueta="Guardar" atajo="Ctrl+S" onClick={guardar} disabled={!sistema.enTauri} />
         <BotonIcono
           icono="guardarComo"
@@ -279,6 +290,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
           icono="exportar"
           etiqueta={`Exportar la toma ${toma.id} a video`}
           onClick={exportar}
+          atajo="Ctrl+E"
           disabled={!sistema.enTauri || exportando !== null}
         />
         {exportando !== null && (
@@ -297,7 +309,28 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
           {sucio && ruta ? '● ' : ''}
           {mensaje.texto}
         </span>
+        <BotonIcono icono="ayuda" etiqueta="Atajos de teclado" atajo="?" onClick={() => ayuda.current?.showModal()} />
       </header>
+      <dialog ref={ayuda} className="atajos" aria-label="Atajos de teclado" onClick={(e) => e.target === ayuda.current && ayuda.current.close()}>
+        {ATAJOS.map((g) => (
+          <section key={g.grupo}>
+            <h2>{g.grupo}</h2>
+            <table>
+              <tbody>
+                {g.lista.map(([tecla, que]) => (
+                  <tr key={tecla}>
+                    <td>
+                      <kbd>{tecla}</kbd>
+                    </td>
+                    <td>{que}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+        <p className="sub">Esc o un clic afuera para cerrar.</p>
+      </dialog>
       <Panel editor={editor} />
       <Lienzo
         vista={vista}

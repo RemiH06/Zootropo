@@ -22,6 +22,7 @@ const trazos = {
   bajar: <path d="M8 3v10M4 9l4 4 4-4" />,
   clave: <path d="m8 2 6 6-6 6-6-6z" />,
   quitarClave: <path d="m8 2 6 6-6 6-6-6zM5 8h6" />,
+  ayuda: <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM6 6.2a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.3v.5M8 11.6v.4" />,
   escena: <path d="M1.5 3.5h13v9h-13zM1.5 6h13M4 3.5v2.5M7 3.5v2.5M10 3.5v2.5M13 3.5v2.5" />,
 };
 

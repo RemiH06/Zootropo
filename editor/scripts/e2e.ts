@@ -2,8 +2,8 @@
 // El backend de Tauri se finge desde Node con archivos de verdad, así que recorre
 // la interfaz tal como la usa Remi:
 //   A. Abre ejemplos/morph: el cuadro del lienzo es el del núcleo (RNF-03), cuánto
-//      tarda la vista previa en reflejar un cambio (RF-09) y fps al reproducir el
-//      corazón con 1024 epiciclos a 1080p (RNF-04).
+//      tarda la vista previa en reflejar un cambio (RF-09), y cuánto tarda en animarse
+//      el corazón con 1024 epiciclos a 1080p y a cuántos fps se reproduce (RNF-04).
 //   B. Arma desde cero el clip corazón → estrella → trébol, lo guarda y lo renderiza
 //      con el CLI (criterio de cierre de la iteración 4, simulado).
 //
@@ -112,7 +112,9 @@ async function campo(page: Page, etiqueta: string, valor: string) {
 // las dependencias del modo de desarrollo en la primera visita).
 const config = { root: editor, configFile: join(editor, 'vite.config.ts'), logLevel: 'error' as const };
 await build(config);
-const servidor = await preview(config);
+// ZOO_E2E_PUERTO: otro puerto si el editor ya está abierto en el suyo (npm run tauri dev).
+const puerto = Number(process.env.ZOO_E2E_PUERTO ?? 5158);
+const servidor = await preview({ ...config, preview: { port: puerto, strictPort: true, host: '127.0.0.1' } });
 const navegador = await chromium.launch({ channel: 'chrome' });
 const page = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 const erroresConsola: string[] = [];
@@ -123,7 +125,7 @@ await page.exposeFunction('__backend', backend);
 await page.addInitScript(tauriFingido);
 
 try {
-  await page.goto('http://127.0.0.1:5158/');
+  await page.goto(`http://127.0.0.1:${puerto}/`);
   await page.getByRole('button', { name: 'Abrir proyecto' }).waitFor();
   await page.screenshot({ path: join(capturas, '0-vacio.png') });
 
@@ -187,12 +189,17 @@ try {
     await page.waitForTimeout(1000);
     const nombre = `corazón (1024 epiciclos) con el proyecto a ${fpsProyecto} fps`;
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    verificar(await page.getByRole('button', { name: /^Reproducir/ }).isDisabled(), 'sin animar, reproducir está bloqueado');
+    // Espacio anima la toma entera y reproduce al terminar.
     await page.keyboard.press('Space');
-    await page.waitForTimeout(5000);
+    await page.getByRole('button', { name: 'Toma animada' }).waitFor({ timeout: 300_000 });
+    const animada = await page.locator('.estado').textContent();
+    await page.waitForTimeout(3000);
     const fps = await page.locator('.fps').textContent();
     await page.screenshot({ path: join(capturas, `2-reproduciendo-${fpsProyecto}.png`) });
     await page.keyboard.press('Space');
-    anotar(`RNF-04: ${nombre} a 1920x1080, ${fps} al reproducir (${await page.evaluate(() => navigator.hardwareConcurrency)} núcleos)`);
+    anotar(`RNF-04: ${nombre}: ${animada?.replace(/^● /, '')}; ${fps} al reproducir (${await page.evaluate(() => navigator.hardwareConcurrency)} núcleos)`);
+    verificar(Number(fps?.split(' ')[0]) >= Math.min(Number(fpsProyecto), 30) - 1, 'la toma animada se reproduce a sus fps');
   }
 
   // === B. Armar el clip de la iteración 3 desde cero ===

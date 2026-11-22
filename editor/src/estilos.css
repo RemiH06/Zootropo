@@ -538,3 +538,108 @@ select {
     transition: none !important;
   }
 }
+
+/* --- Animar: el botón grande de la vista previa, con su avance adentro --- */
+
+.animar {
+  position: relative;
+  overflow: hidden;
+  min-width: 132px;
+  min-height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--laton);
+  border-radius: var(--radio);
+  background: var(--laton);
+  color: var(--tambor-0);
+  font-family: system-ui, sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.animar:hover:not(:disabled) {
+  background: var(--laton-claro);
+}
+
+.animar .relleno {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--laton);
+}
+
+.animar .texto {
+  position: relative;
+}
+
+/* Animando: fondo oscuro con una franja de latón que avanza abajo; el texto en papel
+   queda siempre sobre el fondo oscuro (10.6:1; papel sobre latón no llega a 2:1). */
+.animar:has(.relleno),
+.animar:has(.relleno):hover:not(:disabled) {
+  background: var(--tambor-3);
+  color: var(--papel);
+}
+
+.animar.lista:disabled {
+  opacity: 1;
+  background: transparent;
+  color: var(--verde);
+  border-color: var(--verde);
+  cursor: default;
+}
+
+.animar:disabled:not(.lista) {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* --- Panel de atajos --- */
+
+.atajos {
+  max-width: 520px;
+  padding: 16px 20px;
+  background: var(--tambor-1);
+  color: var(--papel);
+  border: 1px solid var(--veta);
+  border-radius: var(--radio);
+}
+
+.atajos::backdrop {
+  background: #0009;
+}
+
+.atajos h2 {
+  margin: 12px 0 6px;
+  font-size: 13px;
+  color: var(--laton);
+}
+
+.atajos table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.atajos td {
+  padding: 3px 0;
+}
+
+.atajos kbd {
+  font-family: var(--mono);
+  padding: 1px 6px;
+  border: 1px solid var(--borde-control);
+  border-radius: var(--radio);
+  background: var(--tambor-2);
+  white-space: nowrap;
+}
+
+.atajos td:first-child {
+  width: 140px;
+}
