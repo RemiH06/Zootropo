@@ -6,6 +6,7 @@ import { Nucleo } from '../nucleo.ts';
 import {
   agregarAsset,
   agregarCapa,
+  cambiarCapa,
   borrarKeyframe,
   capa,
   fijarValor,
@@ -27,7 +28,9 @@ const r0 = { escena: 0, toma: 0, capa: 0 };
 
 function conCorazon(): Proyecto {
   const [p, id] = agregarAsset(proyectoVacio(), { ruta: 'corazon.svg', hash: HASH }, 'Corazón.svg');
-  return agregarCapa(p, { escena: 0, toma: 0 }, 'fourier', id)[0];
+  // Sin las pistas con que nace la capa: las pruebas arman las suyas.
+  const q = agregarCapa(p, { escena: 0, toma: 0 }, 'fourier', id)[0];
+  return cambiarCapa(q, r0, (c) => ({ ...c, pistas: [] }));
 }
 
 describe('curvas', () => {
@@ -150,5 +153,23 @@ describe('operaciones', () => {
     const [q, b] = agregarAsset(p, { ruta: 'x/corazon.svg', hash: HASH }, 'corazon.svg');
     const [, c] = agregarAsset(q, { ruta: 'y/corazon.svg', hash: HASH }, 'corazon.svg');
     expect([a, b, c]).toEqual(['corazon', 'corazon', 'corazon-2']);
+  });
+});
+
+describe('capa nueva', () => {
+  it('nace moviéndose, como la de `zootropo nuevo`, y con vectorización si es foto', () => {
+    let p = proyectoVacio();
+    let a: string;
+    let b: string;
+    [p, a] = agregarAsset(p, { ruta: 'yo-1.jpg', hash: HASH }, 'yo-1.jpg');
+    [p, b] = agregarAsset(p, { ruta: 'yo-2.jpg', hash: HASH }, 'yo-2.jpg');
+    const c = capa(agregarCapa(p, { escena: 0, toma: 0 }, 'morph', a, [b])[0], r0);
+    const tiempos = (parametro: string) => c.pistas.find((x) => x.parametro === parametro)!.keyframes.map((k) => [k.t, k.valor]);
+    // Toma de 10 s: dibuja la primera hasta 3 s y se transforma de 4.4 a 8.6 s.
+    expect(tiempos('avance')).toEqual([[0, 0], [3, 1]]);
+    expect(tiempos('forma')).toEqual([[4.4, 0], [8.6, 1]]);
+    expect(c.vectorizacion?.modo).toBe('regiones');
+    expect(c.parametros.relleno).toBe(1);
+    expect(() => nucleo.validar(JSON.stringify(agregarCapa(p, { escena: 0, toma: 0 }, 'morph', a, [b])[0]))).not.toThrow();
   });
 });

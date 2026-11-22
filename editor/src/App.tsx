@@ -343,6 +343,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
         setTiempo={setTiempo}
         assetsListos={pendientes ? null : assetsListos}
         avisar={setMensaje}
+        quieta={toma.capas.every((c) => c.pistas.length === 0)}
       />
       <Inspector editor={editor} />
       <LineaDeTiempo editor={editor} />

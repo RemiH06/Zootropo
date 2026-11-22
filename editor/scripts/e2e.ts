@@ -208,6 +208,16 @@ try {
   porElegir = ['corazon', 'estrella', 'trebol'].map((n) => join(raiz, 'muestras', `${n}.svg`));
   await page.getByRole('button', { name: 'Proyecto nuevo' }).click();
   await page.getByRole('button', { name: 'morph' }).click(); // sin figuras: pide la primera
+  // Un morph nuevo ya se mueve, como el de `zootropo nuevo`: avance y forma con 2
+  // keyframes cada uno. El clip de abajo se arma a mano, así que se borran (Supr).
+  const porOmision = page.locator('.keyframe');
+  await porOmision.first().waitFor();
+  verificar((await porOmision.count()) === 4, 'un morph nuevo nace con avance y forma animados (4 keyframes)');
+  anotar('Morph nuevo: nace con avance y forma animados, como el de zootropo nuevo');
+  while ((await porOmision.count()) > 0) {
+    await porOmision.first().click();
+    await page.keyboard.press('Delete');
+  }
   await page.getByRole('button', { name: /^Agregar figura/ }).click();
   await page.getByRole('button', { name: /^Agregar figura/ }).click();
   await page.getByLabel('Forma 2').selectOption('estrella');

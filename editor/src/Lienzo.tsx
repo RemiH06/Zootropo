@@ -17,6 +17,8 @@ interface Props {
   /** Sube cuando llegan assets nuevos a los workers; `null` mientras falte alguno. */
   assetsListos: number | null;
   avisar: (m: Mensaje) => void;
+  /** Ninguna capa de la toma tiene keyframes: todos los cuadros salen iguales. */
+  quieta: boolean;
 }
 
 const CALIDADES = [
@@ -49,7 +51,7 @@ type Cuadro = Uint8ClampedArray<ArrayBuffer>;
  * cambio a la toma descarta la animación.
  */
 export function Lienzo(props: Props) {
-  const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar } = props;
+  const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar, quieta } = props;
   const lienzo = useRef<HTMLCanvasElement>(null);
   const [calidad, setCalidad] = useState(1);
   const [cuadros, setCuadros] = useState(0);
@@ -140,7 +142,11 @@ export function Lienzo(props: Props) {
       if (completa && claveActual.current === clavePedida) {
         setAnimacion({ clave: clavePedida, cuadros: lista });
         const s = (performance.now() - inicio) / 1000;
-        avisar({ texto: `Animada: ${n} cuadros a ${ancho}x${alto} en ${s.toFixed(1)} s` });
+        avisar(
+          quieta
+            ? { texto: 'Animada, pero la toma no tiene keyframes y no se mueve: anima Forma o Avance con el rombo del inspector.', error: true }
+            : { texto: `Animada: ${n} cuadros a ${ancho}x${alto} en ${s.toFixed(1)} s` },
+        );
         if (reproducirAlTerminar.current) setReproduciendo(true);
       } else {
         avisar({ texto: 'Animación cancelada' });
@@ -266,8 +272,10 @@ export function Lienzo(props: Props) {
       alternar();
     } else if (tecla === 'a') animar();
     else if (e.key === 'Escape' && animando) cancelarAnimacion.current?.();
-    else if (e.key === 'ArrowRight' && !reproduciendo) irA(cuadro + salto);
-    else if (e.key === 'ArrowLeft' && !reproduciendo) irA(cuadro - salto);
+    // Del reloj y no de `cuadro`: dos flechas antes de que React vuelva a dibujar
+    // leerían el mismo cuadro y una se perdería.
+    else if (e.key === 'ArrowRight' && !reproduciendo) irA(Math.round(reloj.leer() * fps) + salto);
+    else if (e.key === 'ArrowLeft' && !reproduciendo) irA(Math.round(reloj.leer() * fps) - salto);
     else if (e.key === 'Home') irA(0);
     else if (e.key === 'End') irA(cuadros - 1);
     else if (['1', '2', '3'].includes(e.key) && !animando) setCalidad(CALIDADES[Number(e.key) - 1].valor);

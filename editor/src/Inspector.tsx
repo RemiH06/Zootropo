@@ -6,6 +6,7 @@ import {
   type RutaCapa,
   borrarKeyframe,
   cambiarCapa,
+  conVectorizacionAlDia,
   cambiarKeyframe,
   cambiarProyecto,
   cambiarToma,
@@ -19,31 +20,7 @@ import {
   valorActual,
 } from './operaciones.ts';
 import { type Animable, animablesDe } from './parametros.ts';
-import type { Capa, ParametrosVectorizacion, Proyecto } from './proyecto.ts';
-
-const VECTORIZACION: ParametrosVectorizacion = {
-  modo: 'regiones',
-  colores: 8,
-  umbral: 0.5,
-  tolerancia: 1,
-  area_minima: 16,
-  omitir_fondo: true,
-};
-
-function esRaster(p: Proyecto, id: string): boolean {
-  return /\.(png|jpe?g)$/i.test(p.assets.find((a) => a.id === id)?.ruta ?? '');
-}
-
-/** La vectorización es obligatoria si la capa usa un PNG o JPG y prohibida si no. */
-function conVectorizacionAlDia(p: Proyecto, c: Capa): Capa {
-  const raster = [c.fuente, ...(c.destinos ?? [])].some((id) => esRaster(p, id));
-  if (raster && !c.vectorizacion) return { ...c, vectorizacion: VECTORIZACION };
-  if (!raster && c.vectorizacion) {
-    const { vectorizacion: _, ...resto } = c;
-    return resto;
-  }
-  return c;
-}
+import type { Capa, ParametrosVectorizacion } from './proyecto.ts';
 
 /** Tiempo en el cuadro más cercano. */
 function alCuadro(t: number, fps: number) {

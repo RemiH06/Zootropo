@@ -9,6 +9,7 @@ import {
   type Keyframe,
   type Parametro,
   type ParametrosFourier,
+  type ParametrosVectorizacion,
   type Pista,
   type Proyecto,
   type Toma,
@@ -56,6 +57,52 @@ export function parametrosIniciales(): ParametrosFourier {
     epiciclos: true,
     color_epiciclos: '#8f88b880',
   };
+}
+
+const VECTORIZACION: ParametrosVectorizacion = {
+  modo: 'regiones',
+  colores: 8,
+  umbral: 0.5,
+  tolerancia: 1,
+  area_minima: 16,
+  omitir_fondo: true,
+};
+
+export function esRaster(p: Proyecto, id: string): boolean {
+  return /\.(png|jpe?g)$/i.test(p.assets.find((a) => a.id === id)?.ruta ?? '');
+}
+
+/** La vectorización es obligatoria si la capa usa un PNG o JPG y prohibida si no. */
+export function conVectorizacionAlDia(p: Proyecto, c: Capa): Capa {
+  const raster = [c.fuente, ...(c.destinos ?? [])].some((id) => esRaster(p, id));
+  if (raster && !c.vectorizacion) return { ...c, vectorizacion: VECTORIZACION };
+  if (!raster && c.vectorizacion) {
+    const { vectorizacion: _, ...resto } = c;
+    return resto;
+  }
+  return c;
+}
+
+/**
+ * Pistas con que nace una capa, las mismas de `zootropo nuevo`: sin ellas una capa
+ * nueva no se mueve. Sola, dibuja la figura en el 80 % de la toma. En morph, dibuja
+ * la primera en el 30 % y en el resto se transforma en cada forma, con un bloque por
+ * transición: 20 % quieta, 60 % cambiando, 20 % quieta.
+ */
+function pistasIniciales(tipo: Capa['tipo'], duracion: number, formas: number): Pista[] {
+  // Tiempos al milésimo, como el CLI: 0.3 + 0.7 · 0.8 no da exacto en binario.
+  const k = (t: number, valor: number): Keyframe => ({ t: Math.round(t * 1000) / 1000, valor, curva: 'lineal' });
+  const morph = tipo === 'morph';
+  const pistas: Pista[] = [{ parametro: 'avance', keyframes: [k(0, 0), k(duracion * (morph ? 0.3 : 0.8), 1)] }];
+  if (morph && formas > 0) {
+    const bloque = (duracion * 0.7) / formas;
+    const keyframes = Array.from({ length: formas }, (_, i) => {
+      const inicio = duracion * 0.3 + bloque * i;
+      return [k(inicio + bloque * 0.2, i), k(inicio + bloque * 0.8, i + 1)];
+    }).flat();
+    pistas.push({ parametro: 'forma', keyframes });
+  }
+  return pistas;
 }
 
 export function toma(p: Proyecto, r: RutaToma): Toma {
@@ -131,14 +178,22 @@ export function renombrarEscena(p: Proyecto, escena: number, nombre: string): Pr
 
 export function agregarCapa(p: Proyecto, r: RutaToma, tipo: Capa['tipo'], fuente: string, destinos: string[] = []): [Proyecto, RutaCapa] {
   const t = toma(p, r);
-  const nueva: Capa = {
+  const morph = tipo === 'morph';
+  // Como `zootropo nuevo`: una foto o ilustración va con sus colores y rellena, y sola
+  // se dibuja región por región (todas a la vez saturan).
+  const raster = [fuente, ...destinos].some((id) => esRaster(p, id));
+  const nueva: Capa = conVectorizacionAlDia(p, {
     id: idLibre('capa-1', t.capas.map((c) => c.id)),
     tipo,
     fuente,
-    ...(tipo === 'morph' ? { destinos } : {}),
-    parametros: { ...parametrosIniciales(), ...(tipo === 'morph' ? { colores_originales: true, relleno: 0.5 } : {}) },
-    pistas: [],
-  };
+    ...(morph ? { destinos } : {}),
+    parametros: {
+      ...parametrosIniciales(),
+      ...(morph || raster ? { colores_originales: true, relleno: raster ? 1 : 0.5 } : {}),
+      ...(raster && !morph ? { orden: 'secuencial' as const } : {}),
+    },
+    pistas: pistasIniciales(tipo, t.duracion, morph ? destinos.length : 0),
+  });
   return [conToma(p, r, (tm) => ({ ...tm, capas: [...tm.capas, nueva] })), { ...r, capa: t.capas.length }];
 }
 
