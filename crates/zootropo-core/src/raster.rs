@@ -135,7 +135,61 @@ fn jpg(datos: &[u8]) -> Result<Imagen> {
     let (ancho, alto) = (info.width as u32, info.height as u32);
     revisar_tamano(ancho, alto)?;
     let pixeles = bytes.chunks_exact(3).map(|p| [p[0], p[1], p[2], 255]).collect();
-    Imagen::nueva(ancho, alto, pixeles)
+    let img = Imagen::nueva(ancho, alto, pixeles)?;
+    // Un teléfono guarda la foto como la ve el sensor y anota en el EXIF cómo girarla.
+    Ok(match decoder.exif().map(|e| orientacion(e)) {
+        Some(o @ 2..=8) => orientar(&img, o),
+        _ => img,
+    })
+}
+
+/// Etiqueta Orientation (0x0112) del IFD0 del EXIF, que empieza en la cabecera TIFF.
+/// 1 si no está o el EXIF viene roto.
+fn orientacion(exif: &[u8]) -> u16 {
+    let le = match exif.get(..2) {
+        Some(b"II") => true,
+        Some(b"MM") => false,
+        _ => return 1,
+    };
+    let u16_en = |i: usize| exif.get(i..i + 2).map(|b| if le { u16::from_le_bytes([b[0], b[1]]) } else { u16::from_be_bytes([b[0], b[1]]) });
+    let u32_en = |i: usize| {
+        exif.get(i..i + 4)
+            .map(|b| if le { u32::from_le_bytes([b[0], b[1], b[2], b[3]]) } else { u32::from_be_bytes([b[0], b[1], b[2], b[3]]) })
+    };
+    let Some(ifd) = u32_en(4).map(|v| v as usize) else { return 1 };
+    let Some(n) = u16_en(ifd) else { return 1 };
+    for k in 0..n as usize {
+        let e = ifd + 2 + k * 12;
+        if u16_en(e) == Some(0x0112) {
+            // Tipo SHORT: el valor va en los primeros 2 bytes del campo de 4.
+            return u16_en(e + 8).unwrap_or(1);
+        }
+    }
+    1
+}
+
+/// La imagen como se ve con la orientación EXIF `o` (2 a 8): espejos y giros de 90°.
+fn orientar(img: &Imagen, o: u16) -> Imagen {
+    let (w, h) = (img.ancho, img.alto);
+    let gira = o >= 5;
+    let (ancho, alto) = if gira { (h, w) } else { (w, h) };
+    let mut pixeles = Vec::with_capacity(img.pixeles.len());
+    for y in 0..alto {
+        for x in 0..ancho {
+            // De cada pixel de salida, el de entrada.
+            let (ix, iy) = match o {
+                2 => (w - 1 - x, y),
+                3 => (w - 1 - x, h - 1 - y),
+                4 => (x, h - 1 - y),
+                5 => (y, x),
+                6 => (y, h - 1 - x),
+                7 => (w - 1 - y, h - 1 - x),
+                _ => (w - 1 - y, x), // 8
+            };
+            pixeles.push(img.pixeles[(iy * w + ix) as usize]);
+        }
+    }
+    Imagen { ancho, alto, pixeles }
 }
 
 #[cfg(test)]
@@ -163,6 +217,30 @@ mod pruebas {
         assert_eq!(r.pixeles[0], [128, 0, 128, 57]);
         assert_eq!(r.pixeles[1], [10, 20, 30, 43]);
         assert!(img.reducida(5).is_none());
+    }
+
+    #[test]
+    fn orientacion_exif() {
+        // TIFF little endian con un IFD0 de una entrada: Orientation = 6.
+        let mut exif = b"II*     ".to_vec();
+        exif.extend([0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0]);
+        assert_eq!(orientacion(&exif), 6);
+        assert_eq!(orientacion(b"MM *"), 1);
+        assert_eq!(orientacion(b"basura"), 1);
+
+        // 3 × 2: a b c / d e f.
+        let px = |v: u8| [v, 0, 0, 255];
+        let img = Imagen { ancho: 3, alto: 2, pixeles: (1..=6).map(px).collect() };
+        let fila = |o| {
+            let r = orientar(&img, o);
+            (r.ancho, r.pixeles.iter().map(|p| p[0]).collect::<Vec<_>>())
+        };
+        // 6: girar 90° a la derecha. d a / e b / f c.
+        assert_eq!(fila(6), (2, vec![4, 1, 5, 2, 6, 3]));
+        // 8: girar 90° a la izquierda. c f / b e / a d.
+        assert_eq!(fila(8), (2, vec![3, 6, 2, 5, 1, 4]));
+        assert_eq!(fila(3), (3, vec![6, 5, 4, 3, 2, 1]));
+        assert_eq!(fila(2), (3, vec![3, 2, 1, 6, 5, 4]));
     }
 
     #[test]
