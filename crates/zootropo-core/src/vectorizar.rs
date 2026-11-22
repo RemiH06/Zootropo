@@ -74,6 +74,12 @@ impl ParametrosVectorizacion {
     }
 }
 
+/// Lado mayor con el que se vectoriza. Una foto de teléfono (4032 × 3024) se reduce a
+/// la mitad: vectorizarla completa tardaba de 4 a 16 s y daba miles de regiones de
+/// ruido que ni el morphing acepta; al cuadro final no le agrega detalle. Con la imagen
+/// reducida, la tolerancia y el área mínima cuentan en sus pixeles.
+pub const LADO_VECTORIZAR: u32 = 2048;
+
 /// Vectoriza la imagen. Las coordenadas son pixeles de la imagen, con (0, 0) en la
 /// esquina superior izquierda del primer pixel.
 pub fn vectorizar(img: &Imagen, p: &ParametrosVectorizacion) -> Result<Vec<Figura>> {
@@ -85,10 +91,19 @@ pub fn vectorizar(img: &Imagen, p: &ParametrosVectorizacion) -> Result<Vec<Figur
 /// dibujo sobre papel, lo omitido se vería como huecos.
 pub fn vectorizar_con_fondo(img: &Imagen, p: &ParametrosVectorizacion) -> Result<(Vec<Figura>, Option<Rgba>)> {
     p.validar()?;
-    let (figuras, fondo) = match p.modo {
-        Modo::Regiones => regiones(img, p),
-        Modo::Linea => (linea(img, p), None),
+    let reducida = img.reducida(LADO_VECTORIZAR);
+    let (fuente, k) = reducida.as_ref().map_or((img, 1), |(r, k)| (r, *k));
+    let (mut figuras, fondo) = match p.modo {
+        Modo::Regiones => regiones(fuente, p),
+        Modo::Linea => (linea(fuente, p), None),
     };
+    // De vuelta a pixeles de la imagen original: lo de después no se entera.
+    if k > 1 {
+        let k = k as f64;
+        for punto in figuras.iter_mut().flat_map(|f| &mut f.contornos).flat_map(|c| &mut c.puntos) {
+            *punto = [punto[0] * k, punto[1] * k];
+        }
+    }
     if figuras.is_empty() {
         return Err(error!(
             "la vectorización no dejó trazos; prueba otro umbral, menos área mínima u omitir_fondo = false"
@@ -360,6 +375,25 @@ mod pruebas {
             ancho: lado,
             alto: lado,
             pixeles,
+        }
+    }
+
+    #[test]
+    fn imagen_grande_se_reduce_y_sale_en_sus_pixeles() {
+        // 2100 px pasa de LADO_VECTORIZAR: se vectoriza a la mitad y las coordenadas
+        // regresan a la escala original.
+        let p = ParametrosVectorizacion {
+            colores: 2,
+            ..ParametrosVectorizacion::por_modo(Modo::Regiones)
+        };
+        let f = vectorizar(&dona(2100, 900.0), &p).unwrap();
+        assert_eq!(f.len(), 1);
+        let externo = f[0].contornos.iter().map(|c| crate::contorno::caja(std::slice::from_ref(&c.puntos))).fold(
+            [f64::MAX, f64::MAX, f64::MIN, f64::MIN],
+            |a, b| [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])],
+        );
+        for (v, esperado) in externo.iter().zip([150.0, 150.0, 1950.0, 1950.0]) {
+            assert!((v - esperado).abs() < 4.0, "caja {externo:?}");
         }
     }
 

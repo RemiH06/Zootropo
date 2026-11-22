@@ -160,7 +160,7 @@ fn emparejar(a: &[(Punto, f64)], b: &[(Punto, f64)]) -> Result<Vec<(Option<usize
     // regiones por lado, buscar solo entre vecinos con la rejilla de `ordenar`.
     if a.len().saturating_mul(b.len()) > MAX_CANDIDATOS {
         return Err(error!(
-            "morphing entre {} y {} figuras: el tope es {MAX_CANDIDATOS} pares; usa menos colores o más área mínima",
+            "morphing entre {} y {} figuras: el tope es {MAX_CANDIDATOS} pares; usa menos colores (4 a 6 en una foto) o más área mínima (200 o más)",
             a.len(),
             b.len()
         ));

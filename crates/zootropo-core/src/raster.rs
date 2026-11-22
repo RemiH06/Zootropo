@@ -50,6 +50,40 @@ impl Imagen {
         }
     }
 
+    /// Si un lado pasa de `lado_max`, la imagen reducida por el menor factor entero que
+    /// la deja dentro, y ese factor. Cada pixel nuevo promedia un bloque de k × k con
+    /// el color ponderado por el alfa, todo en enteros: mismos pixeles en nativo y en
+    /// WASM. Las orillas que no completan un bloque se promedian con lo que tienen.
+    pub fn reducida(&self, lado_max: u32) -> Option<(Imagen, u32)> {
+        let lado = self.ancho.max(self.alto);
+        if lado <= lado_max {
+            return None;
+        }
+        let k = lado.div_ceil(lado_max);
+        let (ancho, alto) = (self.ancho.div_ceil(k), self.alto.div_ceil(k));
+        let mut pixeles = Vec::with_capacity(ancho as usize * alto as usize);
+        for by in 0..alto {
+            for bx in 0..ancho {
+                let (mut rgb, mut a, mut n) = ([0u64; 3], 0u64, 0u64);
+                for y in by * k..((by + 1) * k).min(self.alto) {
+                    for x in bx * k..((bx + 1) * k).min(self.ancho) {
+                        let p = self.pixeles[(y * self.ancho + x) as usize];
+                        let pa = p[3] as u64;
+                        for c in 0..3 {
+                            rgb[c] += p[c] as u64 * pa;
+                        }
+                        a += pa;
+                        n += 1;
+                    }
+                }
+                // Redondeo al más cercano; sin alfa en el bloque, negro transparente.
+                let canal = |s: u64| if a == 0 { 0 } else { ((s + a / 2) / a) as u8 };
+                pixeles.push([canal(rgb[0]), canal(rgb[1]), canal(rgb[2]), ((a + n / 2) / n) as u8]);
+            }
+        }
+        Some((Imagen { ancho, alto, pixeles }, k))
+    }
+
     fn nueva(ancho: u32, alto: u32, pixeles: Vec<[u8; 4]>) -> Result<Imagen> {
         debug_assert_eq!(pixeles.len(), ancho as usize * alto as usize);
         Ok(Imagen { ancho, alto, pixeles })
@@ -113,6 +147,22 @@ mod pruebas {
         assert_eq!(Formato::de(b"\x89PNG\r\n\x1a\nresto"), Formato::Png);
         assert_eq!(Formato::de(&[0xFF, 0xD8, 0xFF, 0xE0]), Formato::Jpg);
         assert_eq!(Formato::de(b"<svg"), Formato::Svg);
+    }
+
+    #[test]
+    fn reducir_promedia_bloques_con_alfa() {
+        // 5 × 3 con lado máximo 2: factor 3, queda de 2 × 1.
+        let mut pixeles = vec![[0, 0, 0, 0]; 15];
+        pixeles[0] = [255, 0, 0, 255];
+        pixeles[1] = [0, 0, 255, 255];
+        pixeles[4] = [10, 20, 30, 255]; // la orilla: su bloque tiene 2 × 3 pixeles
+        let img = Imagen { ancho: 5, alto: 3, pixeles };
+        let (r, k) = img.reducida(2).unwrap();
+        assert_eq!((r.ancho, r.alto, k), (2, 1, 3));
+        // El color solo cuenta donde hay alfa; el alfa es el promedio del bloque.
+        assert_eq!(r.pixeles[0], [128, 0, 128, 57]);
+        assert_eq!(r.pixeles[1], [10, 20, 30, 43]);
+        assert!(img.reducida(5).is_none());
     }
 
     #[test]
