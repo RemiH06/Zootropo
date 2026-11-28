@@ -1,0 +1,49 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [1920, 1080],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    { "id": "gato", "ruta": "../muestras/silueta.png", "hash": "sha256:06ceecd762ffd33eaf53b3cd3664104e5e9f058059e086a4502ce942a34f9b1e" }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "gato",
+              "tipo": "volumen",
+              "fuente": "gato",
+              "volumen": {
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    { "t": 0.0, "valor": -30.0, "curva": "ease-in-out" },
+                    { "t": 5.0, "valor": 30.0, "curva": "lineal" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

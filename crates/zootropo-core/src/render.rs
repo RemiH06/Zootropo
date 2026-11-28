@@ -14,9 +14,10 @@ use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, TipoCapa, validar_resolucion};
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
+use crate::volumen::{Estilo, Lienzo, Pieza, Vista};
 use crate::{Result, error};
 use std::collections::BTreeMap;
-use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform};
+use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
 
 /// Alto de referencia: los grosores del proyecto están en pixeles a esta altura.
 const ALTO_REFERENCIA: f64 = 1080.0;
@@ -153,6 +154,41 @@ struct CapaPreparada {
     centro: Punto,
     lado: f64,
     color_epiciclos: Rgba,
+    /// Solo en capas `volumen`.
+    volumen: Option<Box<VolumenPreparado>>,
+}
+
+/// Una capa `volumen`: la pieza inflada (se calcula al preparar) y los búferes del
+/// rasterizador a la resolución del render.
+struct VolumenPreparado {
+    pieza: Pieza,
+    parametros: crate::proyecto::ParametrosVolumen,
+    sombra: Rgba,
+    tinta: Rgba,
+    lienzo: Lienzo,
+    capa: Pixmap,
+}
+
+impl VolumenPreparado {
+    fn nuevo(datos: &[u8], [ancho, alto]: [u32; 2]) -> Result<Self> {
+        if Formato::de(datos) == Formato::Svg {
+            return Err(error!("una capa volumen necesita un PNG o JPG"));
+        }
+        let pieza = Pieza::de_imagen(&Imagen::decodificar(datos)?)?;
+        Ok(VolumenPreparado {
+            pieza,
+            parametros: Default::default(),
+            sombra: Rgba([0; 4]),
+            tinta: Rgba([0; 4]),
+            lienzo: Lienzo::new(ancho, alto),
+            capa: Pixmap::new(ancho, alto).expect("resolución validada"),
+        })
+    }
+
+    fn redimensionar(&mut self, [ancho, alto]: [u32; 2]) {
+        self.lienzo = Lienzo::new(ancho, alto);
+        self.capa = Pixmap::new(ancho, alto).expect("resolución validada");
+    }
 }
 
 impl CapaPreparada {
@@ -176,6 +212,11 @@ impl CapaPreparada {
         self.color_epiciclos = Rgba::desde_hex(&capa.parametros.color_epiciclos)?;
         self.parametros = capa.parametros.clone();
         self.pistas = capa.pistas.clone();
+        if let (Some(v), Some(p)) = (self.volumen.as_deref_mut(), &capa.volumen) {
+            v.sombra = Rgba::desde_hex(&p.sombra)?;
+            v.tinta = Rgba::desde_hex(&p.tinta)?;
+            v.parametros = p.clone();
+        }
         Ok(())
     }
 }
@@ -405,6 +446,7 @@ impl Renderizador {
                     .map(Vec::as_slice)
                     .ok_or_else(|| error!("falta el contenido del asset {id}"))
             };
+            let mut volumen = None;
             let (transiciones, centro, lado) = match capa.tipo {
                 TipoCapa::Fourier => {
                     let (figuras, centro, lado) = preparar_fourier(capa, contenido(&capa.fuente)?)?;
@@ -418,6 +460,13 @@ impl Renderizador {
                     let transiciones = preparar_morph(capa, &datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
                     (transiciones, [0.0, 0.0], 1.0)
                 }
+                TipoCapa::Volumen => {
+                    let v = VolumenPreparado::nuevo(contenido(&capa.fuente)?, ajustes.resolucion)
+                        .map_err(|e| error!("capa {}: {e}", capa.id))?;
+                    let lado = v.pieza.lado;
+                    volumen = Some(Box::new(v));
+                    (vec![Vec::new()], [0.0, 0.0], lado)
+                }
             };
             let mut preparada = CapaPreparada {
                 geometria: Geometria::de(capa),
@@ -430,6 +479,7 @@ impl Renderizador {
                 centro,
                 lado,
                 color_epiciclos: Rgba([0; 4]),
+                volumen,
             };
             preparada.retocar(capa)?;
             capas.push(preparada);
@@ -473,6 +523,9 @@ impl Renderizador {
         if ajustes.resolucion != self.ajustes.resolucion {
             let [ancho, alto] = ajustes.resolucion;
             self.pixmap = Pixmap::new(ancho, alto).expect("resolución validada");
+            for v in self.capas.iter_mut().filter_map(|c| c.volumen.as_deref_mut()) {
+                v.redimensionar(ajustes.resolucion);
+            }
         }
         self.ajustes = ajustes;
         self.cuadros = (toma.duracion * ajustes.fps as f64).round() as u64;
@@ -508,6 +561,10 @@ impl Renderizador {
         }
 
         for capa in &mut self.capas {
+            if capa.volumen.is_some() {
+                dibujar_volumen(capa, t, [ancho, alto], unidad, &mut self.pixmap);
+                continue;
+            }
             // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto
             // del camino de la forma 1 a la 2. En un entero se usa la transición que sale
             // de esa forma; la que llega a ella da lo mismo (salen alineadas en cadena).
@@ -666,6 +723,50 @@ impl Renderizador {
         }
         &self.pixmap
     }
+}
+
+/// Dibuja una capa `volumen` en su propio pixmap y lo compone sobre el cuadro.
+fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], unidad: f64, destino: &mut Pixmap) {
+    let p = &capa.parametros;
+    let base = capa.color(t);
+    let escala = capa.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
+    let centro = [
+        ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
+        alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
+    ];
+    let colores_originales = p.colores_originales;
+    let pv = capa.volumen.as_ref().unwrap().parametros.clone();
+    let vista = Vista {
+        giro: capa.valor(Parametro::Giro, pv.giro, t),
+        inclinacion: capa.valor(Parametro::Inclinacion, pv.inclinacion, t),
+        escala,
+        centro,
+        grosor: pv.grosor,
+    };
+    let luz = [
+        capa.valor(Parametro::LuzAzimut, pv.luz_azimut, t),
+        capa.valor(Parametro::LuzAltura, pv.luz_altura, t),
+    ];
+    let v = capa.volumen.as_deref_mut().unwrap();
+    let estilo = Estilo {
+        luz,
+        bandas: pv.bandas,
+        brillo: pv.brillo,
+        borde: pv.borde,
+        contorno: pv.contorno * unidad,
+        color: if colores_originales { None } else { Some(base) },
+        sombra: v.sombra,
+        tinta: v.tinta,
+    };
+    v.lienzo.dibujar(&v.pieza, &vista, &estilo, v.capa.data_mut());
+    destino.draw_pixmap(
+        0,
+        0,
+        v.capa.as_ref(),
+        &PixmapPaint::default(),
+        Transform::identity(),
+        None,
+    );
 }
 
 /// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).

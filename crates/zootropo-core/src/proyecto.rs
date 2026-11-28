@@ -24,7 +24,10 @@ use std::path::Path;
 /// - 4: curvas `ease-in`, `ease-out`, `ease-in-out` y `bezier` en los keyframes;
 ///   parámetros `x`, `y` y `rotacion` (se omiten en 0) y pista de `color`. Un
 ///   archivo de antes solo cambia su número de versión.
-pub const VERSION: u32 = 4;
+/// - 5: capas `volumen` (v2): la silueta de un PNG o JPG inflada y girada en 3D, con
+///   el bloque `volumen` y los parámetros `giro`, `inclinacion`, `luz_azimut` y
+///   `luz_altura`. Las capas de antes no cambian.
+pub const VERSION: u32 = 5;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -82,6 +85,10 @@ pub enum TipoCapa {
     /// Igual, pero la forma se transforma de `fuente` a cada asset de `destinos`, en
     /// orden, según el parámetro `forma`.
     Morph,
+    /// La silueta de un asset PNG o JPG inflada como pieza con volumen y dibujada en
+    /// 3D (v2). De `parametros` usa `escala`, `x`, `y`, `color` y
+    /// `colores_originales`; lo demás va en `volumen`.
+    Volumen,
 }
 
 /// Cómo se reparte el avance entre los contornos de una capa.
@@ -107,11 +114,16 @@ pub struct Capa {
     /// puede repetirse (ir y volver).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub destinos: Vec<String>,
+    /// En una capa `volumen` puede omitirse: toma los valores por omisión.
+    #[serde(default)]
     pub parametros: ParametrosFourier,
     /// Cómo pasar un asset PNG o JPG a contornos. Obligatorio en esos assets y
     /// prohibido en una capa solo de SVG. En `morph` aplica a todos sus raster.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vectorizacion: Option<ParametrosVectorizacion>,
+    /// Obligatorio en las capas `volumen` y prohibido en las demás.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volumen: Option<ParametrosVolumen>,
     /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
     pub pistas: Vec<Pista>,
 }
@@ -158,6 +170,79 @@ pub struct ParametrosFourier {
     /// Se omite en 0.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub rotacion: f64,
+}
+
+/// Cómo se infla, se gira y se ilumina una capa `volumen` (RF-V2-07 y RF-V2-08).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParametrosVolumen {
+    /// Grados alrededor del eje vertical; positivo, la cara gira hacia la derecha de
+    /// quien mira.
+    #[serde(default)]
+    pub giro: f64,
+    /// Grados alrededor del eje horizontal; positivo, la cara mira hacia arriba.
+    #[serde(default)]
+    pub inclinacion: f64,
+    /// Multiplica la altura del inflado: 1 vuelve un disco una esfera.
+    pub grosor: f64,
+    /// Dirección de la luz en grados: azimut desde el frente (positivo a la derecha)
+    /// y altura sobre el horizonte.
+    pub luz_azimut: f64,
+    pub luz_altura: f64,
+    /// 0 sin bandas (color plano); si no, de 2 a 8.
+    pub bandas: u32,
+    pub brillo: bool,
+    /// Luz de borde (rim).
+    pub borde: bool,
+    /// Grosor del contorno en pixeles de referencia (1 = 1 px a 1080p); 0 lo apaga.
+    pub contorno: f64,
+    /// Tinte que multiplica al color en la banda más oscura.
+    pub sombra: String,
+    /// Color del contorno.
+    pub tinta: String,
+}
+
+impl Default for ParametrosVolumen {
+    fn default() -> Self {
+        ParametrosVolumen {
+            giro: 0.0,
+            inclinacion: 0.0,
+            grosor: 1.0,
+            luz_azimut: -40.0,
+            luz_altura: 35.0,
+            bandas: 3,
+            brillo: true,
+            borde: true,
+            contorno: 3.0,
+            sombra: "#585080".into(),
+            tinta: "#100e14".into(),
+        }
+    }
+}
+
+impl ParametrosVolumen {
+    pub fn validar(&self) -> Result<()> {
+        if !(self.grosor > 0.0 && self.grosor <= 10.0) {
+            return Err(error!("volumen: grosor = {} fuera de (0, 10]", self.grosor));
+        }
+        if self.bandas == 1 || self.bandas > 8 {
+            return Err(error!(
+                "volumen: bandas = {} (0 para apagarlas o de 2 a 8)",
+                self.bandas
+            ));
+        }
+        if !(self.contorno >= 0.0 && self.contorno <= 100.0) {
+            return Err(error!("volumen: contorno = {} fuera de 0 a 100", self.contorno));
+        }
+        for v in [self.giro, self.inclinacion, self.luz_azimut, self.luz_altura] {
+            if !v.is_finite() {
+                return Err(error!("volumen: los ángulos deben ser números finitos"));
+            }
+        }
+        Rgba::desde_hex(&self.sombra).map_err(|e| error!("volumen: sombra: {e}"))?;
+        Rgba::desde_hex(&self.tinta).map_err(|e| error!("volumen: tinta: {e}"))?;
+        Ok(())
+    }
 }
 
 fn es_cero(v: &f64) -> bool {
@@ -254,6 +339,7 @@ impl Proyecto {
                         destinos: Vec::new(),
                         parametros,
                         vectorizacion,
+                        volumen: None,
                         pistas,
                     }],
                 }],
@@ -331,6 +417,28 @@ impl Proyecto {
                     }
                     if !morph && c.pistas.iter().any(|p| p.parametro == Parametro::Forma) {
                         return Err(error!("capa {}: la pista de forma solo aplica a capas morph", c.id));
+                    }
+                    let volumen = c.tipo == TipoCapa::Volumen;
+                    match (&c.volumen, volumen) {
+                        (Some(v), true) => v.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
+                        (None, true) => {
+                            return Err(error!("capa {}: una capa volumen necesita el bloque «volumen»", c.id));
+                        }
+                        (Some(_), false) => return Err(error!("capa {}: «volumen» solo aplica a capas volumen", c.id)),
+                        (None, false) => {}
+                    }
+                    if volumen && c.vectorizacion.is_some() {
+                        return Err(error!("capa {}: una capa volumen no se vectoriza", c.id));
+                    }
+                    if let Some(p) = c.pistas.iter().find(|p| {
+                        p.parametro.es_de_volumen() != volumen
+                            && !matches!(
+                                p.parametro,
+                                Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color
+                            )
+                    }) {
+                        let cual = if volumen { "una capa volumen" } else { "capas volumen" };
+                        return Err(error!("capa {}: la pista {:?} no aplica a {cual}", c.id, p.parametro));
                     }
                     if let Some(v) = &c.vectorizacion {
                         v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;

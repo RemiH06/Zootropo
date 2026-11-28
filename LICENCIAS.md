@@ -2,7 +2,7 @@
 
 Zootropo es GPL-3.0-or-later (`LICENSE`). Lo que exporta (videos, cuadros, imágenes) no queda bajo la GPL.
 
-Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-21, iteración 5 (sin dependencias nuevas: el CLI usa serde y serde_json para los lotes, que ya estaban en el núcleo).
+Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-28, iteración V2.1 (entra spade; sus transitivas son MIT, Apache-2.0 o Zlib).
 
 ## Dependencias directas
 
@@ -15,6 +15,7 @@ Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | Leer JPG. Sin las funciones `x86` ni `neon`: la ruta escalar da los mismos pixeles en nativo y en WASM. |
 | sha2 | 0.11.1 | MIT OR Apache-2.0 | Hash de assets y de cuadros. |
 | serde, serde_json | 1.0 | MIT OR Apache-2.0 | Formato de proyecto, lotes y reportes en JSON. |
+| spade | 2.15.1 | MIT OR Apache-2.0 | Triangulación de Delaunay restringida y refinada de la silueta de una pieza (v2). Trae robust, hashbrown, smallvec y num-traits (MIT OR Apache-2.0), foldhash (Zlib), allocator-api2 y equivalent (MIT OR Apache-2.0). Su refinamiento recorre colas en orden fijo; los mapas hash solo se usan para pertenencia, así que la malla es la misma en nativo y en WASM. |
 
 ## Editor (`editor/`)
 

@@ -11,6 +11,7 @@ pub mod proyecto;
 pub mod raster;
 pub mod render;
 pub mod vectorizar;
+pub mod volumen;
 
 use std::fmt;
 

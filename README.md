@@ -69,6 +69,12 @@ Varias tomas de uno o más proyectos se renderizan en una sola corrida con un ar
 ./target/release/zootropo lote ejemplos/escenas.lote.json --reporte salidas/lote/reporte.json
 ```
 
+Una capa `volumen` infla la silueta de un PNG o JPG y la gira en 3D con luz por bandas y contorno. `ejemplos/volumen.zoo.json` gira el gato de −30° a 30° (con `--transparente` sale con alfa):
+
+```bash
+./target/release/zootropo render ejemplos/volumen.zoo.json --salida salidas/volumen.mp4
+```
+
 Para renderizar el mismo lote en otra máquina Windows por SSH (Pixilate) y comparar los hashes con los de esta: `scripts/pixilate.sh ejemplos/escenas.lote.json` desde Git Bash.
 
 4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release):
@@ -165,13 +171,14 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Video con transparencia para componer: MOV en ProRes 4444 (el intermedio de After Effects, DaVinci y Premiere), WebM en VP9 con alfa (para la web) y PNG con alfa.
 - Render por lotes con reporte en JSON y paquete portátil para correrlo en otra máquina. Las 3 tomas de `ejemplos/escenas.zoo.json` dan los mismos cuadros (mismo SHA-256) en un Intel Core i3-1115G4 y en un AMD Ryzen 7 5700X, los dos con Windows 11 (los archivos de video pueden diferir entre versiones de ffmpeg; los cuadros no).
+- Piezas con volumen (v2 en curso): la silueta se triangula siguiendo su contorno, se infla resolviendo una ecuación de Poisson sobre la malla (un disco da una semiesfera con menos de 1 % de error) y se dibuja con un rasterizador propio en CPU con z-buffer, 9 muestras por pixel, bandas de luz, brillo, luz de borde y contorno de casco invertido. Giro, inclinación y dirección de la luz son animables. Mismo hash en nativo y en WASM; 0.26 a 0.47 s por cuadro a 1080p. Lámina de giros en `salidas/volumen/` (`cargo run --release -p zootropo-core --example volumen`).
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
 - Banco de vectorización para cualquier carpeta de imágenes: lámina original | regiones | línea y tabla de tiempos y error (`cargo run --release -p zootropo-core --example banco -- <carpeta> <salida>`). Con fotos de miles de regiones, vectorizar tarda menos de 0.2 s y el render de 10 s a 1080p menos de un minuto.
 
 ## Funciones futuras
 
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
-- Del dibujo al volumen: dar apariencia 3D a un dibujo con geometría y luz para redibujarlo desde otros ángulos. El primer prototipo (inflar la silueta y reiluminarla por bandas) está en `taller/p1`, en Odin.
+- Del dibujo al volumen: un personaje dibujado en capas (Krita o PNG) que se vuelve un muñeco de piezas con volumen y gira ±30°. Ya existe la pieza suelta; faltan varias piezas, el cosido entre ellas y el panel del editor. El prototipo que lo decidió está en `taller/p1`, en Odin.
 
 ## Autoría
 

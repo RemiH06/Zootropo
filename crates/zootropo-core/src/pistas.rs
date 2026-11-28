@@ -31,11 +31,29 @@ pub enum Parametro {
     /// Color del trazo y del relleno de las figuras que no usan su color original.
     /// Sus keyframes llevan un color en vez de un número y se mezclan en Oklab.
     Color,
+    /// Solo en capas `volumen`: grados alrededor del eje vertical.
+    Giro,
+    /// Solo en capas `volumen`: grados alrededor del eje horizontal.
+    Inclinacion,
+    /// Solo en capas `volumen`: azimut de la luz en grados.
+    #[serde(rename = "luz_azimut")]
+    LuzAzimut,
+    /// Solo en capas `volumen`: altura de la luz en grados.
+    #[serde(rename = "luz_altura")]
+    LuzAltura,
 }
 
 impl Parametro {
     pub fn es_color(self) -> bool {
         self == Parametro::Color
+    }
+
+    /// Los que solo tienen sentido en una capa `volumen`.
+    pub fn es_de_volumen(self) -> bool {
+        matches!(
+            self,
+            Parametro::Giro | Parametro::Inclinacion | Parametro::LuzAzimut | Parametro::LuzAltura
+        )
     }
 }
 

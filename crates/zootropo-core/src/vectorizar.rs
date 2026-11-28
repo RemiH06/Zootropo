@@ -14,7 +14,7 @@
 
 pub mod cuantizar;
 mod esqueleto;
-mod regiones;
+pub(crate) mod regiones;
 mod simplificar;
 
 use crate::color::Rgba;
