@@ -8,7 +8,8 @@ use zootropo::{Salidas, elegir_toma, renderizar, ruta_relativa};
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, Proyecto, TipoCapa};
+use zootropo_core::ora::{self, CapaOra};
+use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, ParametrosVolumen, Proyecto, TipoCapa};
 use zootropo_core::raster::{Formato, Imagen};
 use zootropo_core::render::Ajustes;
 use zootropo_core::vectorizar::{self, Modo, ParametrosVectorizacion};
@@ -54,6 +55,14 @@ USO
       dos renders del mismo proyecto dan el mismo hash.
       --toma se puede omitir si el proyecto tiene una sola.
 
+  zootropo importar <personaje.ora|carpeta> [-o proyecto.zoo.json] [--duracion SEG]
+      Crea un proyecto con un muñeco de piezas con volumen que gira de −30° a
+      30° (5 s por omisión). Cada capa visible de un .ora de Krita es una pieza,
+      en el orden del archivo; de una carpeta, cada PNG en orden de nombre (el
+      primero es la pieza de abajo). Una capa cuyo nombre empieza con «detalle»
+      no se infla: se pega en la pieza de debajo (ojos, boca). Los PNG de un
+      .ora se copian tal cual a la carpeta <proyecto>.piezas/.
+
   zootropo lote <lote.json> [--reporte reporte.json] [--empacar CARPETA]
       Renderiza varias tomas en una corrida (RF-15). El lote es JSON:
         { \"version\": 1, \"trabajos\": [
@@ -76,6 +85,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let resultado = match args.first().map(String::as_str) {
         Some("nuevo") => nuevo(&args[1..]),
+        Some("importar") => importar(&args[1..]),
         Some("render") => render(&args[1..]),
         Some("vectorizar") => vectorizar_cmd(&args[1..]),
         Some("lote") => lote_cmd(&args[1..]),
@@ -349,6 +359,104 @@ fn nuevo(args: &[String]) -> Result<()> {
     if let Some(color) = fondo {
         proyecto.fondo = color.a_hex();
     }
+    proyecto.guardar(&salida)?;
+    println!("{}", salida.display());
+    Ok(())
+}
+
+fn importar(args: &[String]) -> Result<()> {
+    let args = Argumentos::leer(args, &["-o", "--duracion"])?;
+    let entrada = Path::new(args.unico_posicional("el .ora o la carpeta de PNG")?);
+    let duracion: f64 = args.numero("--duracion")?.unwrap_or(5.0);
+    let salida = match args.opcion("-o") {
+        Some(o) => PathBuf::from(o),
+        None => entrada.with_extension("zoo.json"),
+    };
+    if salida.exists() {
+        return Err(error!("{} ya existe; no lo sobrescribo", salida.display()));
+    }
+    let carpeta_proyecto = salida.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let leer = |ruta: &Path| std::fs::read(ruta).map_err(|e| error!("no se pudo leer {}: {e}", ruta.display()));
+
+    // Capas de arriba a abajo y el archivo de cada una.
+    let (capas, archivos): (Vec<CapaOra>, Vec<PathBuf>) = if entrada.is_dir() {
+        let mut pngs: Vec<PathBuf> = std::fs::read_dir(entrada)
+            .map_err(|e| error!("no se pudo leer {}: {e}", entrada.display()))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("png")))
+            .collect();
+        if pngs.is_empty() {
+            return Err(error!("{} no tiene PNG", entrada.display()));
+        }
+        pngs.sort();
+        pngs.reverse();
+        let mut capas = Vec::new();
+        for ruta in &pngs {
+            capas.push(CapaOra {
+                nombre: ruta.file_stem().and_then(|s| s.to_str()).unwrap_or("pieza").to_string(),
+                x: 0,
+                y: 0,
+                visible: true,
+                png: leer(ruta)?,
+            });
+        }
+        (capas, pngs)
+    } else {
+        let (capas, _) = ora::leer(&leer(entrada)?).map_err(|e| error!("{}: {e}", entrada.display()))?;
+        // Los PNG van tal cual a una carpeta junto al proyecto: el asset es el archivo.
+        let nombre = salida.file_name().and_then(|n| n.to_str()).unwrap_or("proyecto");
+        let carpeta = carpeta_proyecto.join(format!("{}.piezas", nombre.trim_end_matches(".zoo.json")));
+        std::fs::create_dir_all(&carpeta).map_err(|e| error!("no se pudo crear {}: {e}", carpeta.display()))?;
+        let ids = ora::ids(&capas);
+        let mut archivos = Vec::new();
+        for (c, id) in capas.iter().zip(&ids) {
+            let ruta = carpeta.join(format!("{id}.png"));
+            if ruta.exists() && std::fs::read(&ruta).ok().as_deref() != Some(c.png.as_slice()) {
+                return Err(error!("{} ya existe con otro contenido; no lo sobrescribo", ruta.display()));
+            }
+            std::fs::write(&ruta, &c.png).map_err(|e| error!("no se pudo escribir {}: {e}", ruta.display()))?;
+            archivos.push(ruta);
+        }
+        (capas, archivos)
+    };
+    let ids = ora::ids(&capas);
+    let piezas = ora::piezas(&capas, &ids)?;
+    let mut assets = Vec::new();
+    // De abajo a arriba, como las piezas.
+    for (c, (id, ruta)) in capas.iter().zip(ids.iter().zip(&archivos)).rev() {
+        if c.visible {
+            assets.push(Asset {
+                id: id.clone(),
+                ruta: ruta_relativa(ruta, carpeta_proyecto)?,
+                hash: zootropo_core::sha256(&c.png),
+            });
+        }
+    }
+    let giro = Pista {
+        parametro: Parametro::Giro,
+        keyframes: [(0.0, -30.0, Curva::EaseInOut), (duracion, 30.0, Curva::Lineal)]
+            .map(|(t, valor, curva)| Keyframe {
+                t,
+                valor: valor.into(),
+                curva,
+            })
+            .to_vec(),
+    };
+    let parametros = ParametrosFourier {
+        colores_originales: true,
+        ..ParametrosFourier::default()
+    };
+    let mut proyecto = Proyecto::nuevo(assets[0].clone(), duracion, parametros, None, vec![giro]);
+    proyecto.assets = assets;
+    let capa = &mut proyecto.escenas[0].tomas[0].capas[0];
+    capa.id = "muneco".into();
+    capa.tipo = TipoCapa::Volumen;
+    capa.fuente = String::new();
+    capa.volumen = Some(ParametrosVolumen {
+        piezas,
+        ..ParametrosVolumen::default()
+    });
+    proyecto.validar()?;
     proyecto.guardar(&salida)?;
     println!("{}", salida.display());
     Ok(())

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
-use zootropo_core::proyecto::{ParametrosVolumen, Proyecto};
+use zootropo_core::proyecto::{ParametrosVolumen, PiezaVolumen, Proyecto};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const AJUSTES: Ajustes = Ajustes {
@@ -32,7 +32,7 @@ fn proyecto(volumen: &str, pistas: &str) -> (Proyecto, BTreeMap<String, Vec<u8>>
   "fondo": "#16141c",
   "assets": [{{ "id": "disco", "ruta": "disco.png", "hash": "{}" }}],
   "escenas": [{{ "id": "e", "nombre": "E", "tomas": [{{ "id": "t", "duracion": 2.0, "capas": [
-    {{ "id": "c", "tipo": "volumen", "fuente": "disco", "volumen": {volumen}, "pistas": [{pistas}] }}
+    {{ "id": "c", "tipo": "volumen", "volumen": {volumen}, "pistas": [{pistas}] }}
   ] }}] }}]
 }}"##,
         zootropo_core::sha256(&png)
@@ -42,7 +42,11 @@ fn proyecto(volumen: &str, pistas: &str) -> (Proyecto, BTreeMap<String, Vec<u8>>
 }
 
 fn volumen_json(v: &ParametrosVolumen) -> String {
-    serde_json::to_string(v).unwrap()
+    let mut v = v.clone();
+    if v.piezas.is_empty() {
+        v.piezas.push(PiezaVolumen::nueva("disco", "disco"));
+    }
+    serde_json::to_string(&v).unwrap()
 }
 
 const GIRO: &str = r#"{ "parametro": "giro", "keyframes": [
@@ -142,7 +146,7 @@ fn validacion() {
     let (p, _) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");
     let texto = p.a_json();
     let sin_bloque = Proyecto::desde_json(&texto.replacen("\"tipo\": \"volumen\"", "\"tipo\": \"fourier\"", 1));
-    assert!(sin_bloque.unwrap_err().0.contains("solo aplica a capas volumen"));
+    assert!(sin_bloque.unwrap_err().0.contains("falta la fuente"));
 
     let mut sin_volumen = p.clone();
     sin_volumen.escenas[0].tomas[0].capas[0].volumen = None;
@@ -175,4 +179,129 @@ fn un_svg_no_es_fuente_de_volumen() {
     assets.insert("disco".into(), br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#.to_vec());
     let e = Renderizador::preparar(&p, "t", &assets, AJUSTES).err().unwrap();
     assert!(e.0.contains("PNG o JPG"), "{e}");
+}
+
+mod piezas {
+    use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
+    use zootropo_core::color::Rgba;
+    use zootropo_core::raster::Imagen;
+    use zootropo_core::volumen::{EntradaPieza, Estilo, Lienzo, Muneco, Vista};
+
+    const LADO: u32 = 512;
+
+    fn ovalo(cx: f32, cy: f32, rx: f32, ry: f32, rgb: u32) -> Imagen {
+        let mut px = Pixmap::new(LADO, LADO).unwrap();
+        let mut paint = Paint::default();
+        paint.set_color_rgba8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255);
+        let mut pb = PathBuilder::new();
+        pb.push_oval(Rect::from_ltrb(cx - rx, cy - ry, cx + rx, cy + ry).unwrap());
+        px.fill_path(
+            &pb.finish().unwrap(),
+            &paint,
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
+        Imagen::decodificar(&px.encode_png().unwrap()).unwrap()
+    }
+
+    /// Cuerpo, cola debajo, cabeza encima y unos ojos como detalle de la cabeza.
+    fn capas() -> (Vec<Imagen>, Imagen) {
+        let piezas = vec![
+            ovalo(370.0, 380.0, 110.0, 30.0, 0xc98060),  // cola
+            ovalo(256.0, 330.0, 110.0, 150.0, 0x7a97c9), // cuerpo
+            ovalo(256.0, 160.0, 100.0, 90.0, 0xeda97a),  // cabeza
+        ];
+        (piezas, ovalo(256.0, 150.0, 40.0, 12.0, 0x2a2030))
+    }
+
+    fn muneco() -> Muneco {
+        let (piezas, ojos) = capas();
+        let entradas = piezas
+            .into_iter()
+            .enumerate()
+            .map(|(i, imagen)| EntradaPieza {
+                imagen,
+                origen: [0.0, 0.0],
+                grosor: 1.0,
+                profundidad: None,
+                detalles: if i == 2 {
+                    vec![(ojos.clone(), [0.0, 0.0])]
+                } else {
+                    Vec::new()
+                },
+            })
+            .collect();
+        Muneco::nuevo(entradas).unwrap()
+    }
+
+    fn dibujar(m: &Muneco, giro: f64) -> Vec<u8> {
+        let mut lienzo = Lienzo::new(LADO, LADO);
+        let mut salida = vec![0u8; (LADO * LADO * 4) as usize];
+        let vista = Vista {
+            giro,
+            inclinacion: 0.0,
+            escala: 1.0,
+            // Escala 1 y el centro del muñeco en su lugar: el lienzo cae pixel con pixel.
+            centro: [m.centro[0], m.centro[1]],
+        };
+        let plano = Estilo {
+            bandas: 0,
+            brillo: false,
+            borde: false,
+            contorno: 0.0,
+            color: None,
+            ..Estilo::default()
+        };
+        lienzo.dibujar(m, &vista, &plano, &mut salida);
+        salida
+    }
+
+    /// RF-V2-06: de frente y con luz plana, el muñeco es el dibujo compuesto: menos de 2
+    /// niveles por canal en el 99 % de los pixeles (difieren las orillas suavizadas).
+    #[test]
+    fn de_frente_reproduce_el_dibujo() {
+        let (piezas, ojos) = capas();
+        let mut compuesto = vec![[0u8; 4]; (LADO * LADO) as usize];
+        for capa in piezas.iter().chain([&ojos]) {
+            for (d, s) in compuesto.iter_mut().zip(&capa.pixeles) {
+                let a = s[3] as u32;
+                for k in 0..3 {
+                    d[k] = ((s[k] as u32 * a + d[k] as u32 * (255 - a) + 127) / 255) as u8;
+                }
+                d[3] = (a + d[3] as u32 * (255 - a) / 255) as u8;
+            }
+        }
+        let render = dibujar(&muneco(), 0.0);
+        let mut iguales = 0;
+        for (i, c) in compuesto.iter().enumerate() {
+            // A premultiplicado, como sale del render.
+            let premul = [0, 1, 2]
+                .map(|k| (c[k] as u32 * c[3] as u32 + 127) / 255)
+                .map(|v| v as u8);
+            let r = &render[i * 4..i * 4 + 4];
+            let cerca = (0..3).all(|k| r[k].abs_diff(premul[k]) < 2) && r[3].abs_diff(c[3]) < 2;
+            iguales += cerca as usize;
+        }
+        let fraccion = iguales as f64 / compuesto.len() as f64;
+        assert!(
+            fraccion >= 0.99,
+            "solo el {:.2} % de los pixeles coincide",
+            fraccion * 100.0
+        );
+    }
+
+    /// La profundidad automática respeta el orden del dibujo (la cola detrás del cuerpo,
+    /// la cabeza delante) y a 30° se ven las piezas. Que la cola quede detrás al girar
+    /// se juzga en la lámina (`--example volumen`).
+    #[test]
+    fn la_pieza_de_abajo_queda_detras_al_girar() {
+        let m = muneco();
+        assert!(m.piezas[1].profundidad >= m.piezas[0].profundidad);
+        assert!(m.piezas[2].profundidad > m.piezas[1].profundidad);
+        let render = dibujar(&m, 30.0);
+        let (cola, cuerpo) = (Rgba([0xc9, 0x80, 0x60, 255]), Rgba([0x7a, 0x97, 0xc9, 255]));
+        let cuenta = |c: Rgba| render.chunks(4).filter(|p| p[..3] == c.0[..3]).count();
+        assert!(cuenta(cuerpo) > 0 && cuenta(cola) > 0);
+    }
 }

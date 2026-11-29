@@ -575,3 +575,56 @@ fn video_con_alfa() {
     }
     std::fs::remove_dir_all(&c).unwrap();
 }
+
+/// RF-V2-01: `importar` de un .ora hecho por código crea un muñeco con una pieza por
+/// capa, en el orden del archivo y con los detalles pegados a la pieza de abajo; de una
+/// carpeta de PNG, en orden de nombre. El render es determinista.
+#[test]
+fn importar_ora_y_carpeta() {
+    let c = carpeta("importar");
+    let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
+    std::fs::copy(muestras.join("gato-piezas.ora"), c.join("gato.ora")).unwrap();
+    let o = zootropo(&["importar", c.join("gato.ora").to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let ruta = c.join("gato.zoo.json");
+    let proyecto: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&ruta).unwrap()).unwrap();
+    let capa = &proyecto["escenas"][0]["tomas"][0]["capas"][0];
+    assert_eq!(capa["tipo"], "volumen");
+    let piezas: Vec<(String, bool)> = capa["volumen"]["piezas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["id"].as_str().unwrap().to_string(), p["detalle"] == true))
+        .collect();
+    let esperadas = ["cola", "cuerpo", "oreja-izquierda", "oreja-derecha", "cabeza", "detalle-ojos"];
+    assert_eq!(piezas.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), esperadas);
+    assert_eq!(piezas.iter().filter(|p| p.1).count(), 1);
+    assert_eq!(capa["volumen"]["piezas"][5]["padre"], "cabeza");
+    assert!(c.join("gato.piezas/cabeza.png").exists());
+    // No pisa lo que ya existe.
+    let otra = zootropo(&["importar", c.join("gato.ora").to_str().unwrap()]);
+    assert!(!otra.status.success() && texto(&otra).contains("ya existe"));
+
+    let render = |p: &Path| {
+        let o = zootropo(&["render", p.to_str().unwrap(), "--resolucion", "160x90", "--fps", "2"]);
+        assert!(o.status.success(), "{}", texto(&o));
+        hash(&o)
+    };
+    assert_eq!(render(&ruta), render(&ruta));
+
+    // Carpeta: el primer PNG por nombre es la pieza de abajo.
+    let pngs = c.join("pngs");
+    std::fs::create_dir_all(&pngs).unwrap();
+    std::fs::copy(c.join("gato.piezas/cuerpo.png"), pngs.join("1-cuerpo.png")).unwrap();
+    std::fs::copy(c.join("gato.piezas/cabeza.png"), pngs.join("2-cabeza.png")).unwrap();
+    std::fs::copy(c.join("gato.piezas/detalle-ojos.png"), pngs.join("3-detalle ojos.png")).unwrap();
+    let o = zootropo(&["importar", pngs.to_str().unwrap(), "-o", c.join("pngs.zoo.json").to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let texto_proyecto = std::fs::read_to_string(c.join("pngs.zoo.json")).unwrap();
+    let orden: Vec<usize> = ["\"1-cuerpo\"", "\"2-cabeza\"", "\"3-detalle-ojos\""]
+        .iter()
+        .map(|id| texto_proyecto.rfind(&format!("\"id\": {id}")).expect(id))
+        .collect();
+    assert!(orden.windows(2).all(|w| w[0] < w[1]), "{orden:?}");
+    render(&c.join("pngs.zoo.json"));
+}

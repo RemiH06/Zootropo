@@ -1,15 +1,17 @@
-//! Piezas con profundidad (v2): una silueta se infla por Poisson sobre una malla que
-//! sigue su contorno y se dibuja con un rasterizador propio en CPU, con z-buffer,
-//! bandas de luz, brillo, luz de borde y contorno de casco invertido.
+//! Piezas con profundidad (v2): cada pieza de un muñeco es una silueta inflada por
+//! Poisson sobre una malla que sigue su contorno; el muñeco se dibuja con un
+//! rasterizador propio en CPU, con z-buffer, bandas de luz, brillo, luz de borde y
+//! contorno de casco invertido. Los detalles (ojos, boca) no se inflan: se pegan como
+//! calcomanía en la textura de su pieza, así que siguen su superficie al girar.
 //!
 //! Todo en `f64` con sumas en orden fijo y senos de `libm`: el mismo cuadro da los
 //! mismos bytes en nativo y en WASM (RNF-V2-01). La cámara es ortográfica.
 
 pub mod malla;
 
-use crate::Result;
 use crate::color::Rgba;
 use crate::raster::Imagen;
+use crate::{Result, error};
 use malla::Malla;
 
 /// Muestras por lado de cada pixel: 3 × 3 da 10 niveles de cobertura en la orilla.
@@ -18,38 +20,66 @@ pub const MUESTREO: usize = 3;
 const BRILLO_UMBRAL: f64 = 0.985;
 /// Luz de borde donde la normal se aleja de la vista: 1 − n_z por encima de esto.
 const BORDE_UMBRAL: f64 = 0.72;
-/// El contorno se empuja hacia el fondo esta fracción del lado de la pieza, para que
+/// El contorno se empuja hacia el fondo esta fracción del lado del muñeco, para que
 /// no asome donde la superficie se ve de canto (P1).
 const EMPUJE_CONTORNO: f64 = 0.004;
+/// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
+/// apunta hacia atrás más que esto (componente z) no se dibujan.
+const CASCO_OCULTO: f64 = 0.5;
+/// Con profundidad automática, cada pieza queda al menos esto (pixeles del lienzo)
+/// delante de las de abajo donde se tapan: sin margen, sus superficies se pelean.
+const MARGEN_PROFUNDIDAD: f64 = 1.0;
 
-/// Vértice del muñeco: posición y normal con el origen en el centro de la caja de la
-/// silueta, x a la derecha, y hacia abajo y z hacia quien mira (con giro 0).
+/// Vértice del muñeco: posición en pixeles del lienzo del personaje, x a la derecha,
+/// y hacia abajo y z hacia quien mira (con giro 0); el grosor y la profundidad ya
+/// van aplicados.
 #[derive(Debug, Clone, Copy)]
 struct Vertice {
     p: [f64; 3],
     n: [f64; 3],
-    /// Pixel de la imagen del que sale su color.
+    /// Pixel de la imagen de la pieza del que sale su color.
     uv: [f64; 2],
-    /// u de Poisson y su gradiente: la normal de cada muestra se arma con ellos
-    /// interpolados, (−∇u, ±sqrt(2u)). En un disco ∇u es lineal y sale exacta; con la
+    /// u de Poisson y g·∇u (g: grosor): la normal de cada muestra se arma con ellos
+    /// interpolados, (−g·∇u, ±sqrt(2u)). En un disco ∇u es lineal y sale exacta; con la
     /// normal interpolada, el corte de las bandas quedaba en facetas.
     u: f64,
     g: [f64; 2],
 }
 
-/// Una pieza inflada: frente, espalda en espejo y la costura compartida en z = 0.
+/// Una pieza inflada: frente, espalda en espejo y la costura compartida en su plano medio.
 pub struct Pieza {
     vertices: Vec<Vertice>,
     /// Frente y espalda, con el área proyectada positiva cuando se ven de frente.
     triangulos: Vec<[u32; 3]>,
     /// Los primeros `frente` triángulos son del frente; los demás, de la espalda.
     frente: usize,
-    /// Lado mayor de la caja de la silueta, en pixeles de la imagen.
-    pub lado: f64,
     textura: Imagen,
+    /// z del plano medio, en pixeles del lienzo.
+    pub profundidad: f64,
 }
 
-/// Cómo se ve la pieza en un cuadro.
+/// Lo que hace falta para armar una pieza del muñeco.
+pub struct EntradaPieza {
+    pub imagen: Imagen,
+    /// Esquina superior izquierda de la imagen en el lienzo del personaje.
+    pub origen: [f64; 2],
+    pub grosor: f64,
+    /// `None`: la automática (delante de las de abajo donde se tapan).
+    pub profundidad: Option<f64>,
+    /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
+    /// abajo a arriba.
+    pub detalles: Vec<(Imagen, [f64; 2])>,
+}
+
+/// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
+pub struct Muneco {
+    pub piezas: Vec<Pieza>,
+    pub centro: [f64; 3],
+    /// Lado mayor de la caja en x e y, en pixeles del lienzo.
+    pub lado: f64,
+}
+
+/// Cómo se ve el muñeco en un cuadro.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vista {
     /// Grados alrededor del eje vertical; positivo, la cara gira hacia la derecha de
@@ -57,12 +87,10 @@ pub struct Vista {
     pub giro: f64,
     /// Grados alrededor del eje horizontal; positivo, la cara mira hacia arriba.
     pub inclinacion: f64,
-    /// Pixeles de pantalla por pixel de la imagen.
+    /// Pixeles de pantalla por pixel del lienzo del personaje.
     pub escala: f64,
-    /// Centro de la pieza en pantalla, en pixeles.
+    /// Dónde cae el centro del muñeco en pantalla, en pixeles.
     pub centro: [f64; 2],
-    /// Multiplica la altura de Poisson: 1 infla un disco como semiesfera.
-    pub grosor: f64,
 }
 
 /// Luz y acabado (RF-V2-08). Los colores van sin premultiplicar.
@@ -99,54 +127,94 @@ impl Default for Estilo {
     }
 }
 
-impl Pieza {
-    /// Infla la silueta de la imagen (por alfa, o lo que no es del color de la esquina).
-    pub fn de_imagen(img: &Imagen) -> Result<Pieza> {
-        let malla = Malla::de_imagen(img)?;
-        Ok(Pieza::de_malla(&malla, textura_extendida(img)))
+impl Muneco {
+    /// Una sola pieza con todo por omisión.
+    pub fn de_imagen(img: &Imagen) -> Result<Muneco> {
+        Muneco::nuevo(vec![EntradaPieza {
+            imagen: img.clone(),
+            origen: [0.0, 0.0],
+            grosor: 1.0,
+            profundidad: None,
+            detalles: Vec::new(),
+        }])
     }
 
-    pub fn de_malla(m: &Malla, textura: Imagen) -> Pieza {
-        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-        for p in &m.puntos {
-            x0 = x0.min(p[0]);
-            y0 = y0.min(p[1]);
-            x1 = x1.max(p[0]);
-            y1 = y1.max(p[1]);
+    /// Infla cada pieza, pega sus detalles y, si no la trae, le da la menor
+    /// profundidad que la deja delante de las de abajo donde se tapan: así, de frente,
+    /// el muñeco se ve como el dibujo (RF-V2-06).
+    pub fn nuevo(entradas: Vec<EntradaPieza>) -> Result<Muneco> {
+        let mut piezas: Vec<Pieza> = Vec::with_capacity(entradas.len());
+        let mut alturas: Vec<Alturas> = Vec::with_capacity(entradas.len());
+        for (i, e) in entradas.into_iter().enumerate() {
+            let malla = Malla::de_imagen(&e.imagen).map_err(|err| error!("pieza {}: {err}", i + 1))?;
+            let mut textura = textura_extendida(&e.imagen);
+            for (detalle, origen) in &e.detalles {
+                pegar(
+                    &mut textura,
+                    detalle,
+                    [origen[0] - e.origen[0], origen[1] - e.origen[1]],
+                );
+            }
+            let h = Alturas::de(&malla, &e.imagen, e.origen, e.grosor);
+            let profundidad = e.profundidad.unwrap_or_else(|| {
+                (0..i)
+                    .filter_map(|j| {
+                        h.encima_de(&alturas[j])
+                            .map(|dh| piezas[j].profundidad + dh + MARGEN_PROFUNDIDAD)
+                    })
+                    .fold(0.0, f64::max)
+            });
+            alturas.push(h);
+            piezas.push(Pieza::nueva(&malla, textura, e.origen, e.grosor, profundidad));
         }
-        let c = [(x0 + x1) / 2.0, (y0 + y1) / 2.0];
+        let (mut a, mut b) = ([f64::MAX; 3], [f64::MIN; 3]);
+        for v in piezas.iter().flat_map(|p| &p.vertices) {
+            for k in 0..3 {
+                a[k] = a[k].min(v.p[k]);
+                b[k] = b[k].max(v.p[k]);
+            }
+        }
+        Ok(Muneco {
+            centro: [0, 1, 2].map(|k| (a[k] + b[k]) / 2.0),
+            lado: (b[0] - a[0]).max(b[1] - a[1]),
+            piezas,
+        })
+    }
+
+    pub fn triangulos(&self) -> usize {
+        self.piezas.iter().map(|p| p.triangulos.len()).sum()
+    }
+}
+
+impl Pieza {
+    fn nueva(m: &Malla, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
         let n = m.puntos.len();
         // Frente: índices 0..n. Espalda: n..2n, salvo el borde, que es el mismo vértice.
         let mut vertices = Vec::with_capacity(2 * n);
         let mut espalda = vec![0u32; n];
         for i in 0..n {
-            let h = (2.0 * m.u[i]).sqrt();
-            let [gx, gy] = m.gradiente[i];
-            // Normal de z = sqrt(2u): proporcional a (−∇u, sqrt(2u)). En el borde
-            // queda horizontal y sin dividir entre cero.
-            let nn = normalizar([-gx, -gy, h]);
+            let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * m.u[i]).sqrt() };
+            let g = [grosor * m.gradiente[i][0], grosor * m.gradiente[i][1]];
             let [x, y] = m.puntos[i];
             vertices.push(Vertice {
-                p: [x - c[0], y - c[1], h],
-                n: nn,
+                p: [origen[0] + x, origen[1] + y, profundidad + grosor * raiz],
+                // Normal de z = g·sqrt(2u): proporcional a (−g·∇u, sqrt(2u)). En el
+                // borde queda horizontal y sin dividir entre cero.
+                n: normalizar([-g[0], -g[1], raiz]),
                 uv: [x, y],
                 u: m.u[i],
-                g: m.gradiente[i],
+                g,
             });
         }
         for i in 0..n {
             if m.en_borde[i] {
                 espalda[i] = i as u32;
-                vertices[i].p[2] = 0.0;
-                vertices[i].n[2] = 0.0;
-                vertices[i].n = normalizar(vertices[i].n);
             } else {
                 espalda[i] = vertices.len() as u32;
                 let v = vertices[i];
                 vertices.push(Vertice {
-                    p: [v.p[0], v.p[1], -v.p[2]],
+                    p: [v.p[0], v.p[1], 2.0 * profundidad - v.p[2]],
                     n: [v.n[0], v.n[1], -v.n[2]],
-                    uv: v.uv,
                     ..v
                 });
             }
@@ -163,13 +231,101 @@ impl Pieza {
             vertices,
             triangulos,
             frente,
-            lado: (x1 - x0).max(y1 - y0),
             textura,
+            profundidad,
+        }
+    }
+}
+
+/// Altura del frente de una pieza en cada pixel del lienzo que cubre, para la
+/// profundidad automática.
+struct Alturas {
+    /// Caja en pixeles enteros del lienzo: x0, y0, ancho, alto.
+    caja: [i64; 4],
+    /// Altura en el centro de cada pixel; negativa fuera de la silueta.
+    h: Vec<f64>,
+}
+
+impl Alturas {
+    fn de(m: &Malla, img: &Imagen, origen: [f64; 2], grosor: f64) -> Alturas {
+        let (w, alto) = (img.ancho as usize, img.alto as usize);
+        let mut h = vec![-1.0; w * alto];
+        for t in &m.triangulos {
+            let p = t.map(|i| m.puntos[i as usize]);
+            let u = t.map(|i| m.u[i as usize]);
+            let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
+            if area <= 0.0 {
+                continue;
+            }
+            let x0 = p.iter().map(|q| q[0]).fold(f64::MAX, f64::min).floor().max(0.0) as usize;
+            let x1 = (p.iter().map(|q| q[0]).fold(f64::MIN, f64::max).ceil().max(0.0) as usize).min(w);
+            let y0 = p.iter().map(|q| q[1]).fold(f64::MAX, f64::min).floor().max(0.0) as usize;
+            let y1 = (p.iter().map(|q| q[1]).fold(f64::MIN, f64::max).ceil().max(0.0) as usize).min(alto);
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let (px, py) = (x as f64 + 0.5, y as f64 + 0.5);
+                    let e = [(1usize, 2usize), (2, 0), (0, 1)]
+                        .map(|(a, b)| (p[b][0] - p[a][0]) * (py - p[a][1]) - (p[b][1] - p[a][1]) * (px - p[a][0]));
+                    if e.iter().all(|&v| v >= 0.0) {
+                        let uu = (e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / area;
+                        h[y * w + x] = grosor * (2.0 * uu.max(0.0)).sqrt();
+                    }
+                }
+            }
+        }
+        Alturas {
+            caja: [
+                origen[0].floor() as i64,
+                origen[1].floor() as i64,
+                w as i64,
+                alto as i64,
+            ],
+            h,
         }
     }
 
-    pub fn triangulos(&self) -> usize {
-        self.triangulos.len()
+    /// Cuánto tiene que subir esta pieza para quedar delante de `abajo` donde las dos
+    /// cubren el mismo pixel: el máximo de h_abajo − h_esta. `None` si no se tapan.
+    fn encima_de(&self, abajo: &Alturas) -> Option<f64> {
+        let [ax, ay, aw, ah] = self.caja;
+        let [bx, by, bw, bh] = abajo.caja;
+        let (x0, x1) = (ax.max(bx), (ax + aw).min(bx + bw));
+        let (y0, y1) = (ay.max(by), (ay + ah).min(by + bh));
+        let mut maximo: Option<f64> = None;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let a = self.h[((y - ay) * aw + (x - ax)) as usize];
+                let b = abajo.h[((y - by) * bw + (x - bx)) as usize];
+                if a >= 0.0 && b >= 0.0 {
+                    maximo = Some(maximo.map_or(b - a, |m| m.max(b - a)));
+                }
+            }
+        }
+        maximo
+    }
+}
+
+/// Pega `detalle` sobre `textura` con su alfa, con su esquina en `origen` (pixeles de
+/// la textura). Lo que cae fuera se pierde.
+fn pegar(textura: &mut Imagen, detalle: &Imagen, origen: [f64; 2]) {
+    let (ox, oy) = (origen[0].round() as i64, origen[1].round() as i64);
+    let (tw, th) = (textura.ancho as i64, textura.alto as i64);
+    for y in 0..detalle.alto as i64 {
+        for x in 0..detalle.ancho as i64 {
+            let (tx, ty) = (x + ox, y + oy);
+            if tx < 0 || ty < 0 || tx >= tw || ty >= th {
+                continue;
+            }
+            let s = detalle.pixeles[(y * detalle.ancho as i64 + x) as usize];
+            let a = s[3] as u32;
+            if a == 0 {
+                continue;
+            }
+            let d = &mut textura.pixeles[(ty * tw + tx) as usize];
+            for k in 0..3 {
+                d[k] = ((s[k] as u32 * a + d[k] as u32 * (255 - a) + 127) / 255) as u8;
+            }
+        }
     }
 }
 
@@ -262,28 +418,29 @@ impl Lienzo {
         }
     }
 
-    /// Dibuja la pieza y deja el resultado en `salida` (RGBA premultiplicado, ancho ×
-    /// alto, lo que no es pieza transparente).
-    pub fn dibujar(&mut self, pieza: &Pieza, vista: &Vista, estilo: &Estilo, salida: &mut [u8]) {
+    /// Dibuja el muñeco y deja el resultado en `salida` (RGBA premultiplicado, ancho ×
+    /// alto, lo que no es muñeco transparente).
+    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, estilo: &Estilo, salida: &mut [u8]) {
         let s = MUESTREO as f64;
         let rot = Rotacion::de(vista);
         let (cx, cy) = (vista.centro[0] * s, vista.centro[1] * s);
         let k = vista.escala * s;
-        let grosor = vista.grosor.max(0.0);
+        let c = muneco.centro;
         let a_pantalla = |p: [f64; 3]| -> [f64; 3] {
-            let q = rot.aplicar([p[0], p[1], p[2] * grosor]);
+            let q = rot.aplicar([p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
             [cx + q[0] * k, cy + q[1] * k, q[2] * k]
         };
-        // La normal de z·g: (n_x·g, n_y·g, n_z) normalizada.
-        let normal = |n: [f64; 3]| rot.aplicar(normalizar([n[0] * grosor, n[1] * grosor, n[2]]));
-        let pantalla: Vec<[f64; 3]> = pieza.vertices.iter().map(|v| a_pantalla(v.p)).collect();
-        let normales: Vec<[f64; 3]> = pieza.vertices.iter().map(|v| normal(v.n)).collect();
+        let pantallas: Vec<Vec<[f64; 3]>> = muneco
+            .piezas
+            .iter()
+            .map(|p| p.vertices.iter().map(|v| a_pantalla(v.p)).collect())
+            .collect();
 
-        // Solo se limpia y se promedia la caja de pixeles que la pieza (con su
+        // Solo se limpia y se promedia la caja de pixeles que el muñeco (con su
         // contorno) puede tocar; lo de afuera de la caja no se lee en este cuadro.
         let margen = estilo.contorno.max(0.0) * s + 2.0;
         let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-        for p in &pantalla {
+        for p in pantallas.iter().flatten() {
             x0 = x0.min(p[0]);
             y0 = y0.min(p[1]);
             x1 = x1.max(p[0]);
@@ -313,40 +470,44 @@ impl Lienzo {
             [sa * ce, -se, ca * ce]
         };
         let medio = normalizar([luz[0], luz[1], luz[2] + 1.0]);
-        let tex = &pieza.textura;
-        // Parte horizontal de la normal (−g·∇u) y el eje z, ya girados.
-        let horizontal: Vec<[f64; 3]> = pieza
-            .vertices
-            .iter()
-            .map(|v| rot.aplicar([-grosor * v.g[0], -grosor * v.g[1], 0.0]))
-            .collect();
         let eje_z = rot.aplicar([0.0, 0.0, 1.0]);
-        for (j, t) in pieza.triangulos.iter().enumerate() {
-            let z = if j < pieza.frente { eje_z } else { eje_z.map(|c| -c) };
-            let idx = [t[0] as usize, t[1] as usize, t[2] as usize];
-            let v = idx.map(|i| pantalla[i]);
-            let n = idx.map(|i| horizontal[i]);
-            let u = idx.map(|i| pieza.vertices[i].u);
-            let uv = idx.map(|i| pieza.vertices[i].uv);
-            self.rasterizar(v, true, |b| {
-                let base = match estilo.color {
-                    Some(c) => c.0,
-                    None => {
-                        let u = b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0];
-                        let w = b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1];
-                        let x = (u.max(0.0) as usize).min(tex.ancho as usize - 1);
-                        let y = (w.max(0.0) as usize).min(tex.alto as usize - 1);
-                        tex.pixeles[y * tex.ancho as usize + x]
-                    }
-                };
-                let h = (2.0 * (b[0] * u[0] + b[1] * u[1] + b[2] * u[2]).max(0.0)).sqrt();
-                let nn = [
-                    b[0] * n[0][0] + b[1] * n[1][0] + b[2] * n[2][0] + h * z[0],
-                    b[0] * n[0][1] + b[1] * n[1][1] + b[2] * n[2][1] + h * z[1],
-                    b[0] * n[0][2] + b[1] * n[1][2] + b[2] * n[2][2] + h * z[2],
-                ];
-                sombrear(base, nn, luz, medio, estilo)
-            });
+        // De la pieza de arriba a la de abajo: lo que queda tapado falla la prueba de
+        // profundidad antes de sombrearse.
+        for (pieza, pantalla) in muneco.piezas.iter().zip(&pantallas).rev() {
+            let tex = &pieza.textura;
+            // Parte horizontal de la normal (−g·∇u), ya girada.
+            let horizontal: Vec<[f64; 3]> = pieza
+                .vertices
+                .iter()
+                .map(|v| rot.aplicar([-v.g[0], -v.g[1], 0.0]))
+                .collect();
+            for (j, t) in pieza.triangulos.iter().enumerate() {
+                let z = if j < pieza.frente { eje_z } else { eje_z.map(|c| -c) };
+                let idx = [t[0] as usize, t[1] as usize, t[2] as usize];
+                let v = idx.map(|i| pantalla[i]);
+                let n = idx.map(|i| horizontal[i]);
+                let u = idx.map(|i| pieza.vertices[i].u);
+                let uv = idx.map(|i| pieza.vertices[i].uv);
+                self.rasterizar(v, true, |b| {
+                    let base = match estilo.color {
+                        Some(c) => c.0,
+                        None => {
+                            let u = b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0];
+                            let w = b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1];
+                            let x = (u.max(0.0) as usize).min(tex.ancho as usize - 1);
+                            let y = (w.max(0.0) as usize).min(tex.alto as usize - 1);
+                            tex.pixeles[y * tex.ancho as usize + x]
+                        }
+                    };
+                    let h = (2.0 * (b[0] * u[0] + b[1] * u[1] + b[2] * u[2]).max(0.0)).sqrt();
+                    let nn = [
+                        b[0] * n[0][0] + b[1] * n[1][0] + b[2] * n[2][0] + h * z[0],
+                        b[0] * n[0][1] + b[1] * n[1][1] + b[2] * n[2][1] + h * z[1],
+                        b[0] * n[0][2] + b[1] * n[1][2] + b[2] * n[2][2] + h * z[2],
+                    ];
+                    sombrear(base, nn, luz, medio, estilo)
+                });
+            }
         }
 
         // Casco invertido: la superficie inflada por sus normales, solo las caras de
@@ -354,16 +515,27 @@ impl Lienzo {
         // todas sus muestras quedan detrás y no escriben.
         if estilo.contorno > 0.0 {
             let ancho = estilo.contorno * s;
-            let empuje = EMPUJE_CONTORNO * pieza.lado * k;
-            let casco: Vec<[f64; 3]> = pantalla
-                .iter()
-                .zip(&normales)
-                .map(|(p, n)| [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje])
-                .collect();
+            let empuje = EMPUJE_CONTORNO * muneco.lado * k;
             let tinta = estilo.tinta.0;
-            for t in &pieza.triangulos {
-                let v = [casco[t[0] as usize], casco[t[1] as usize], casco[t[2] as usize]];
-                self.rasterizar(v, false, |_| tinta);
+            for (pieza, pantalla) in muneco.piezas.iter().zip(&pantallas) {
+                let mut de_espaldas = Vec::with_capacity(pantalla.len());
+                let casco: Vec<[f64; 3]> = pantalla
+                    .iter()
+                    .zip(&pieza.vertices)
+                    .map(|(p, v)| {
+                        let n = rot.aplicar(v.n);
+                        de_espaldas.push(n[2] < -CASCO_OCULTO);
+                        [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje]
+                    })
+                    .collect();
+                for t in &pieza.triangulos {
+                    // Lo que mira muy hacia atrás queda detrás del frente de su pieza.
+                    if t.iter().all(|&i| de_espaldas[i as usize]) {
+                        continue;
+                    }
+                    let v = [casco[t[0] as usize], casco[t[1] as usize], casco[t[2] as usize]];
+                    self.rasterizar(v, false, |_| tinta);
+                }
             }
         }
 

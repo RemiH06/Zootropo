@@ -24,9 +24,9 @@ use std::path::Path;
 /// - 4: curvas `ease-in`, `ease-out`, `ease-in-out` y `bezier` en los keyframes;
 ///   parámetros `x`, `y` y `rotacion` (se omiten en 0) y pista de `color`. Un
 ///   archivo de antes solo cambia su número de versión.
-/// - 5: capas `volumen` (v2): la silueta de un PNG o JPG inflada y girada en 3D, con
-///   el bloque `volumen` y los parámetros `giro`, `inclinacion`, `luz_azimut` y
-///   `luz_altura`. Las capas de antes no cambian.
+/// - 5: capas `volumen` (v2): un muñeco de piezas, cada una la silueta de un PNG o
+///   JPG inflada, girado en 3D, con el bloque `volumen` y los parámetros `giro`,
+///   `inclinacion`, `luz_azimut` y `luz_altura`. Las capas de antes no cambian.
 pub const VERSION: u32 = 5;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
@@ -108,7 +108,9 @@ pub enum Orden {
 pub struct Capa {
     pub id: String,
     pub tipo: TipoCapa,
-    /// Id del asset del que salen los contornos.
+    /// Id del asset del que salen los contornos. Vacío (y se omite) en una capa
+    /// `volumen`, que lleva un asset por pieza.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub fuente: String,
     /// Solo en `morph`: assets a los que se transforma la fuente, en orden. Un asset
     /// puede repetirse (ir y volver).
@@ -183,7 +185,9 @@ pub struct ParametrosVolumen {
     /// Grados alrededor del eje horizontal; positivo, la cara mira hacia arriba.
     #[serde(default)]
     pub inclinacion: f64,
-    /// Multiplica la altura del inflado: 1 vuelve un disco una esfera.
+    /// Las piezas del muñeco, de la de abajo a la de arriba (el orden del dibujo).
+    pub piezas: Vec<PiezaVolumen>,
+    /// Multiplica la altura del inflado de todas las piezas: 1 vuelve un disco una esfera.
     pub grosor: f64,
     /// Dirección de la luz en grados: azimut desde el frente (positivo a la derecha)
     /// y altura sobre el horizonte.
@@ -202,9 +206,74 @@ pub struct ParametrosVolumen {
     pub tinta: String,
 }
 
+/// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PiezaVolumen {
+    pub id: String,
+    /// Id del asset.
+    pub fuente: String,
+    /// Esquina superior izquierda de la imagen en el lienzo del personaje, en
+    /// pixeles. Se omite en [0, 0].
+    #[serde(default, skip_serializing_if = "es_origen")]
+    pub origen: [f64; 2],
+    /// Multiplica la altura de esta pieza. Se omite en 1.
+    #[serde(default = "uno", skip_serializing_if = "es_uno")]
+    pub grosor: f64,
+    /// z del plano medio de la pieza, en pixeles del lienzo, hacia quien mira. Sin
+    /// ella, la menor que deja la pieza delante de las de abajo donde se tapan, para
+    /// que de frente se vea el dibujo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profundidad: Option<f64>,
+    /// Pieza a la que va unida. En un detalle, la pieza sobre la que se pega.
+    // shortcut: fuera de los detalles, `padre` y `pivote` se validan y se guardan pero
+    // el render no los usa todavía; el cosido y el giro por pieza son la iteración V2.3.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub padre: Option<String>,
+    /// Punto del lienzo sobre el que gira la pieza.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pivote: Option<[f64; 2]>,
+    /// No se infla: su dibujo se pega a la superficie del padre (ojos, boca, líneas).
+    #[serde(default, skip_serializing_if = "es_falso")]
+    pub detalle: bool,
+}
+
+fn uno() -> f64 {
+    1.0
+}
+
+fn es_uno(v: &f64) -> bool {
+    *v == 1.0
+}
+
+fn es_origen(v: &[f64; 2]) -> bool {
+    *v == [0.0, 0.0]
+}
+
+fn es_falso(v: &bool) -> bool {
+    !*v
+}
+
+impl PiezaVolumen {
+    /// Una pieza con todo por omisión.
+    pub fn nueva(id: &str, fuente: &str) -> Self {
+        PiezaVolumen {
+            id: id.into(),
+            fuente: fuente.into(),
+            origen: [0.0, 0.0],
+            grosor: 1.0,
+            profundidad: None,
+            padre: None,
+            pivote: None,
+            detalle: false,
+        }
+    }
+}
+
 impl Default for ParametrosVolumen {
     fn default() -> Self {
         ParametrosVolumen {
+            piezas: Vec::new(),
             giro: 0.0,
             inclinacion: 0.0,
             grosor: 1.0,
@@ -241,6 +310,45 @@ impl ParametrosVolumen {
         }
         Rgba::desde_hex(&self.sombra).map_err(|e| error!("volumen: sombra: {e}"))?;
         Rgba::desde_hex(&self.tinta).map_err(|e| error!("volumen: tinta: {e}"))?;
+        if !self.piezas.iter().any(|p| !p.detalle) {
+            return Err(error!("volumen: hace falta al menos una pieza que no sea detalle"));
+        }
+        let mut ids = HashSet::new();
+        for p in &self.piezas {
+            if !ids.insert(p.id.as_str()) {
+                return Err(error!("volumen: pieza repetida {}", p.id));
+            }
+            let finitos = p.origen.iter().chain(&p.profundidad).chain(p.pivote.iter().flatten()).all(|v| v.is_finite());
+            if !finitos || !(p.grosor > 0.0 && p.grosor <= 10.0) {
+                return Err(error!("volumen: pieza {}: origen, profundidad, pivote o grosor fuera de rango", p.id));
+            }
+        }
+        let pieza = |id: &str| self.piezas.iter().find(|p| p.id == id);
+        for p in &self.piezas {
+            match (&p.padre, p.detalle) {
+                (None, true) => return Err(error!("volumen: el detalle {} necesita un padre", p.id)),
+                (Some(padre), _) => {
+                    let Some(q) = pieza(padre) else {
+                        return Err(error!("volumen: pieza {}: no existe el padre «{padre}»", p.id));
+                    };
+                    if q.detalle {
+                        return Err(error!("volumen: pieza {}: el padre «{padre}» es un detalle", p.id));
+                    }
+                    // Sin ciclos: subir de padre en padre termina antes de dar la vuelta.
+                    let mut actual = q;
+                    for _ in 0..self.piezas.len() {
+                        match actual.padre.as_deref().and_then(pieza) {
+                            Some(siguiente) if siguiente.id == p.id => {
+                                return Err(error!("volumen: la pieza {} es su propio ancestro", p.id));
+                            }
+                            Some(siguiente) => actual = siguiente,
+                            None => break,
+                        }
+                    }
+                }
+                (None, false) => {}
+            }
+        }
         Ok(())
     }
 }
@@ -394,7 +502,16 @@ impl Proyecto {
                     if !ids_capas.insert(c.id.as_str()) {
                         return Err(error!("toma {}: capa repetida {}", t.id, c.id));
                     }
-                    for fuente in std::iter::once(&c.fuente).chain(&c.destinos) {
+                    let volumen = c.tipo == TipoCapa::Volumen;
+                    if volumen != c.fuente.is_empty() {
+                        return Err(error!(
+                            "capa {}: {}",
+                            c.id,
+                            if volumen { "una capa volumen no lleva fuente: cada pieza tiene la suya" } else { "falta la fuente" }
+                        ));
+                    }
+                    let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
+                    for fuente in std::iter::once(&c.fuente).filter(|f| !f.is_empty()).chain(&c.destinos).chain(piezas) {
                         if !ids_assets.contains(fuente.as_str()) {
                             return Err(error!("capa {}: no existe el asset «{fuente}»", c.id));
                         }
@@ -418,7 +535,6 @@ impl Proyecto {
                     if !morph && c.pistas.iter().any(|p| p.parametro == Parametro::Forma) {
                         return Err(error!("capa {}: la pista de forma solo aplica a capas morph", c.id));
                     }
-                    let volumen = c.tipo == TipoCapa::Volumen;
                     match (&c.volumen, volumen) {
                         (Some(v), true) => v.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
                         (None, true) => {

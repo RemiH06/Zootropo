@@ -6,6 +6,7 @@ pub mod color;
 pub mod contorno;
 pub mod fourier;
 pub mod morph;
+pub mod ora;
 pub mod pistas;
 pub mod proyecto;
 pub mod raster;

@@ -522,6 +522,7 @@ name = "zootropo-core"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "miniz_oxide 0.8.9",
  "png",
  "serde",
  "serde_json",

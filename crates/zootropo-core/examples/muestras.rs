@@ -10,6 +10,7 @@
 use std::f64::consts::{PI, TAU};
 use std::fmt::Write;
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
+use zootropo_core::ora::{self, CapaOra};
 
 fn svg(contenido: &str) -> String {
     format!(
@@ -187,6 +188,115 @@ fn logo() -> Pixmap {
     l
 }
 
+/// Una capa transparente de 1024 px con lo que dibuje `f`.
+fn capa(nombre: &str, f: impl FnOnce(&mut Pixmap)) -> CapaOra {
+    let mut l = Pixmap::new(1024, 1024).unwrap();
+    f(&mut l);
+    CapaOra {
+        nombre: nombre.into(),
+        x: 0,
+        y: 0,
+        visible: true,
+        png: l.encode_png().unwrap(),
+    }
+}
+
+/// Relleno con contorno de tinta, como lo entintaría alguien a mano.
+fn entintado(l: &mut Pixmap, pb: PathBuilder, relleno: u32) {
+    let path = pb.finish().expect("figura válida");
+    l.fill_path(&path, &pintura(relleno), FillRule::Winding, Transform::identity(), None);
+    let trazo = Stroke {
+        width: 6.0,
+        ..Stroke::default()
+    };
+    l.stroke_path(&path, &pintura(0x2a2030), &trazo, Transform::identity(), None);
+}
+
+fn ovalo(cx: f32, cy: f32, rx: f32, ry: f32) -> PathBuilder {
+    let mut pb = PathBuilder::new();
+    pb.push_oval(tiny_skia::Rect::from_ltrb(cx - rx, cy - ry, cx + rx, cy + ry).unwrap());
+    pb
+}
+
+fn triangulo(p: [(f32, f32); 3]) -> PathBuilder {
+    let mut pb = PathBuilder::new();
+    pb.move_to(p[0].0, p[0].1);
+    pb.line_to(p[1].0, p[1].1);
+    pb.line_to(p[2].0, p[2].1);
+    pb.close();
+    pb
+}
+
+/// Ojos con pupila: un detalle, no se infla.
+fn ojos(l: &mut Pixmap, izq: (f32, f32), der: (f32, f32), r: f32) {
+    for (x, y) in [izq, der] {
+        entintado(l, ovalo(x, y, r, r * 1.25), 0xffffff);
+        circulo(l, x + r * 0.15, y + r * 0.2, r * 0.5, 0x2a2030);
+    }
+}
+
+/// Personaje original por código para la v2 (RF-V2-01): 9 piezas y 2 detalles, en
+/// capas de arriba a abajo como las guarda Krita.
+fn personaje() -> Vec<CapaOra> {
+    let piel = 0xeda97a;
+    let cafe = 0xc98060;
+    vec![
+        capa("detalle ojos", |l| ojos(l, (430.0, 330.0), (540.0, 330.0), 22.0)),
+        capa("detalle boca", |l| {
+            let mut pb = PathBuilder::new();
+            pb.move_to(455.0, 395.0);
+            pb.quad_to(485.0, 425.0, 515.0, 395.0);
+            let trazo = Stroke {
+                width: 7.0,
+                line_cap: tiny_skia::LineCap::Round,
+                ..Stroke::default()
+            };
+            l.stroke_path(&pb.finish().unwrap(), &pintura(0x2a2030), &trazo, Transform::identity(), None);
+        }),
+        capa("cabeza", |l| entintado(l, ovalo(485.0, 350.0, 150.0, 135.0), piel)),
+        capa("brazo derecho", |l| entintado(l, ovalo(660.0, 600.0, 55.0, 75.0), cafe)),
+        capa("cuerpo", |l| entintado(l, ovalo(485.0, 620.0, 115.0, 160.0), 0x7a97c9)),
+        capa("pierna derecha", |l| entintado(l, ovalo(560.0, 830.0, 45.0, 90.0), cafe)),
+        capa("pierna izquierda", |l| entintado(l, ovalo(410.0, 830.0, 45.0, 90.0), cafe)),
+        capa("oreja derecha", |l| entintado(l, triangulo([(570.0, 260.0), (640.0, 110.0), (650.0, 290.0)]), piel)),
+        capa("oreja izquierda", |l| entintado(l, triangulo([(400.0, 260.0), (330.0, 110.0), (320.0, 290.0)]), piel)),
+        capa("brazo izquierdo", |l| entintado(l, ovalo(310.0, 600.0, 55.0, 75.0), cafe)),
+        capa("cola", |l| entintado(l, ovalo(720.0, 720.0, 170.0, 40.0), cafe)),
+    ]
+}
+
+/// El gato de `silueta` partido en piezas y con color (V2.2): cola, cuerpo, orejas,
+/// cabeza y los ojos como detalle.
+fn gato_partido() -> Vec<CapaOra> {
+    let pelo = 0xd9925a;
+    vec![
+        capa("detalle ojos", |l| ojos(l, (455.0, 290.0), (569.0, 290.0), 26.0)),
+        capa("cabeza", |l| circulo(l, 512.0, 300.0, 150.0, pelo)),
+        capa("oreja derecha", |l| poligono(l, &[(644.0, 230.0), (624.0, 90.0), (544.0, 170.0)], 0xc47e48)),
+        capa("oreja izquierda", |l| poligono(l, &[(380.0, 230.0), (400.0, 90.0), (480.0, 170.0)], 0xc47e48)),
+        capa("cuerpo", |l| {
+            let mut pb = PathBuilder::new();
+            pb.move_to(512.0, 380.0);
+            pb.cubic_to(700.0, 400.0, 760.0, 700.0, 720.0, 900.0);
+            pb.line_to(304.0, 900.0);
+            pb.cubic_to(264.0, 700.0, 324.0, 400.0, 512.0, 380.0);
+            pb.close();
+            rellenar(l, pb, pelo);
+        }),
+        capa("cola", |l| {
+            let mut cola = PathBuilder::new();
+            cola.move_to(700.0, 870.0);
+            cola.cubic_to(880.0, 860.0, 900.0, 640.0, 820.0, 560.0);
+            let trazo = Stroke {
+                width: 40.0,
+                line_cap: tiny_skia::LineCap::Round,
+                ..Stroke::default()
+            };
+            l.stroke_path(&cola.finish().unwrap(), &pintura(0xc47e48), &trazo, Transform::identity(), None);
+        }),
+    ]
+}
+
 fn main() {
     let carpeta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
     std::fs::create_dir_all(&carpeta).expect("crear muestras/");
@@ -198,6 +308,11 @@ fn main() {
     ] {
         let ruta = carpeta.join(format!("{nombre}.svg"));
         std::fs::write(&ruta, contenido).expect("escribir muestra");
+        println!("{}", ruta.display());
+    }
+    for (nombre, capas) in [("personaje", personaje()), ("gato-piezas", gato_partido())] {
+        let ruta = carpeta.join(format!("{nombre}.ora"));
+        std::fs::write(&ruta, ora::escribir([1024, 1024], &capas)).expect("escribir muestra");
         println!("{}", ruta.display());
     }
     for (nombre, imagen) in [("silueta", silueta()), ("ilustracion", ilustracion()), ("logo", logo())] {

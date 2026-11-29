@@ -19,8 +19,8 @@
             {
               "id": "gato",
               "tipo": "volumen",
-              "fuente": "gato",
               "volumen": {
+                "piezas": [{ "id": "gato", "fuente": "gato" }],
                 "grosor": 1.0,
                 "luz_azimut": -40.0,
                 "luz_altura": 35.0,

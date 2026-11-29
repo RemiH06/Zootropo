@@ -3,3 +3,4 @@
 # según el sistema operativo.
 * text=auto eol=lf
 *.png binary
+*.ora binary

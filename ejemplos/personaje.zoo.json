@@ -1,0 +1,178 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "cola",
+      "ruta": "personaje.piezas/cola.png",
+      "hash": "sha256:85b3074f0c180a1a403bf312c3f74eb3509f82977f5749213b4ec6cb37bfaae9"
+    },
+    {
+      "id": "brazo-izquierdo",
+      "ruta": "personaje.piezas/brazo-izquierdo.png",
+      "hash": "sha256:b9eaa9b508e82cd4e5d88cf077e36c01c865d1a81b7d36509eab2a8d3b15dad7"
+    },
+    {
+      "id": "oreja-izquierda",
+      "ruta": "personaje.piezas/oreja-izquierda.png",
+      "hash": "sha256:d457db3678d98ab320427f06f7097a4c408f545af79366d1cd33f12749a3d8d0"
+    },
+    {
+      "id": "oreja-derecha",
+      "ruta": "personaje.piezas/oreja-derecha.png",
+      "hash": "sha256:80ba402e65ff7ee1c1f9287ce4cc591cfd57891f7efb748847aee0e45b74ae23"
+    },
+    {
+      "id": "pierna-izquierda",
+      "ruta": "personaje.piezas/pierna-izquierda.png",
+      "hash": "sha256:fad9caa3f25c081d13782c04f88f789fe15082083d6653a12d1480433836803a"
+    },
+    {
+      "id": "pierna-derecha",
+      "ruta": "personaje.piezas/pierna-derecha.png",
+      "hash": "sha256:82d75dac86c0b3ae8134f5cef817ab3c4f29adfaefc925e223685b43e24db1a7"
+    },
+    {
+      "id": "cuerpo",
+      "ruta": "personaje.piezas/cuerpo.png",
+      "hash": "sha256:89f7ea30bad6d6cb413374ad6d803f59df86f0be73d327eda00d69a2bc694e35"
+    },
+    {
+      "id": "brazo-derecho",
+      "ruta": "personaje.piezas/brazo-derecho.png",
+      "hash": "sha256:cc4f383defceb9b92b52916f667f3981af213e130c5ae53becded2f8390a6cf0"
+    },
+    {
+      "id": "cabeza",
+      "ruta": "personaje.piezas/cabeza.png",
+      "hash": "sha256:af112a879096810b48b91825febaeb4bb398df469670118e08a4b916d13ed209"
+    },
+    {
+      "id": "detalle-boca",
+      "ruta": "personaje.piezas/detalle-boca.png",
+      "hash": "sha256:82c883fa53a510c36c1a9753bca8b518b33e184dccda37896856fc6798b25cf4"
+    },
+    {
+      "id": "detalle-ojos",
+      "ruta": "personaje.piezas/detalle-ojos.png",
+      "hash": "sha256:66d9c9d032e7975009d5bd3ed7724afd8d309b53c79e16c8dab4a32f547e0494"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "cola",
+                    "fuente": "cola"
+                  },
+                  {
+                    "id": "brazo-izquierdo",
+                    "fuente": "brazo-izquierdo"
+                  },
+                  {
+                    "id": "oreja-izquierda",
+                    "fuente": "oreja-izquierda"
+                  },
+                  {
+                    "id": "oreja-derecha",
+                    "fuente": "oreja-derecha"
+                  },
+                  {
+                    "id": "pierna-izquierda",
+                    "fuente": "pierna-izquierda"
+                  },
+                  {
+                    "id": "pierna-derecha",
+                    "fuente": "pierna-derecha"
+                  },
+                  {
+                    "id": "cuerpo",
+                    "fuente": "cuerpo"
+                  },
+                  {
+                    "id": "brazo-derecho",
+                    "fuente": "brazo-derecho"
+                  },
+                  {
+                    "id": "cabeza",
+                    "fuente": "cabeza"
+                  },
+                  {
+                    "id": "detalle-boca",
+                    "fuente": "detalle-boca",
+                    "padre": "cabeza",
+                    "detalle": true
+                  },
+                  {
+                    "id": "detalle-ojos",
+                    "fuente": "detalle-ojos",
+                    "padre": "cabeza",
+                    "detalle": true
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -30.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

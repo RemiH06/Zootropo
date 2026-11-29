@@ -11,10 +11,12 @@ use crate::contorno::{self, Figura, Punto};
 use crate::fourier::Espectro;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
-use crate::proyecto::{Capa, Orden, ParametrosFourier, Proyecto, TipoCapa, validar_resolucion};
+use crate::proyecto::{
+    Capa, Orden, ParametrosFourier, ParametrosVolumen, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
+};
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
-use crate::volumen::{Estilo, Lienzo, Pieza, Vista};
+use crate::volumen::{EntradaPieza, Estilo, Lienzo, Muneco, Vista};
 use crate::{Result, error};
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
@@ -123,6 +125,9 @@ struct Geometria {
     destinos: Vec<String>,
     muestras: u32,
     vectorizacion: Option<ParametrosVectorizacion>,
+    /// En `volumen`: las piezas y el grosor global, que se hornean al preparar.
+    piezas: Vec<PiezaVolumen>,
+    grosor: f64,
 }
 
 impl Geometria {
@@ -133,6 +138,8 @@ impl Geometria {
             destinos: capa.destinos.clone(),
             muestras: capa.parametros.muestras,
             vectorizacion: capa.vectorizacion.clone(),
+            piezas: capa.volumen.as_ref().map(|v| v.piezas.clone()).unwrap_or_default(),
+            grosor: capa.volumen.as_ref().map_or(1.0, |v| v.grosor),
         }
     }
 }
@@ -158,11 +165,11 @@ struct CapaPreparada {
     volumen: Option<Box<VolumenPreparado>>,
 }
 
-/// Una capa `volumen`: la pieza inflada (se calcula al preparar) y los búferes del
+/// Una capa `volumen`: el muñeco (se arma al preparar) y los búferes del
 /// rasterizador a la resolución del render.
 struct VolumenPreparado {
-    pieza: Pieza,
-    parametros: crate::proyecto::ParametrosVolumen,
+    muneco: Muneco,
+    parametros: ParametrosVolumen,
     sombra: Rgba,
     tinta: Rgba,
     lienzo: Lienzo,
@@ -170,14 +177,35 @@ struct VolumenPreparado {
 }
 
 impl VolumenPreparado {
-    fn nuevo(datos: &[u8], [ancho, alto]: [u32; 2]) -> Result<Self> {
-        if Formato::de(datos) == Formato::Svg {
-            return Err(error!("una capa volumen necesita un PNG o JPG"));
+    fn nuevo<'a>(
+        p: &ParametrosVolumen,
+        contenido: impl Fn(&String) -> Result<&'a [u8]>,
+        [ancho, alto]: [u32; 2],
+    ) -> Result<Self> {
+        let imagen = |pieza: &PiezaVolumen| -> Result<Imagen> {
+            let datos = contenido(&pieza.fuente)?;
+            if Formato::de(datos) == Formato::Svg {
+                return Err(error!("pieza {}: una pieza necesita un PNG o JPG", pieza.id));
+            }
+            Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))
+        };
+        let mut entradas = Vec::new();
+        for pieza in p.piezas.iter().filter(|q| !q.detalle) {
+            let mut detalles = Vec::new();
+            for d in p.piezas.iter().filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str())) {
+                detalles.push((imagen(d)?, d.origen));
+            }
+            entradas.push(EntradaPieza {
+                imagen: imagen(pieza)?,
+                origen: pieza.origen,
+                grosor: pieza.grosor * p.grosor,
+                profundidad: pieza.profundidad,
+                detalles,
+            });
         }
-        let pieza = Pieza::de_imagen(&Imagen::decodificar(datos)?)?;
         Ok(VolumenPreparado {
-            pieza,
-            parametros: Default::default(),
+            muneco: Muneco::nuevo(entradas)?,
+            parametros: p.clone(),
             sombra: Rgba([0; 4]),
             tinta: Rgba([0; 4]),
             lienzo: Lienzo::new(ancho, alto),
@@ -461,9 +489,10 @@ impl Renderizador {
                     (transiciones, [0.0, 0.0], 1.0)
                 }
                 TipoCapa::Volumen => {
-                    let v = VolumenPreparado::nuevo(contenido(&capa.fuente)?, ajustes.resolucion)
+                    let p = capa.volumen.as_ref().ok_or_else(|| error!("capa {}: falta el bloque volumen", capa.id))?;
+                    let v = VolumenPreparado::nuevo(p, contenido, ajustes.resolucion)
                         .map_err(|e| error!("capa {}: {e}", capa.id))?;
-                    let lado = v.pieza.lado;
+                    let lado = v.muneco.lado;
                     volumen = Some(Box::new(v));
                     (vec![Vec::new()], [0.0, 0.0], lado)
                 }
@@ -735,13 +764,13 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
     ];
     let colores_originales = p.colores_originales;
-    let pv = capa.volumen.as_ref().unwrap().parametros.clone();
+    let pv = &capa.volumen.as_ref().unwrap().parametros;
+    let (bandas, brillo, borde, contorno) = (pv.bandas, pv.brillo, pv.borde, pv.contorno);
     let vista = Vista {
         giro: capa.valor(Parametro::Giro, pv.giro, t),
         inclinacion: capa.valor(Parametro::Inclinacion, pv.inclinacion, t),
         escala,
         centro,
-        grosor: pv.grosor,
     };
     let luz = [
         capa.valor(Parametro::LuzAzimut, pv.luz_azimut, t),
@@ -750,15 +779,15 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
     let v = capa.volumen.as_deref_mut().unwrap();
     let estilo = Estilo {
         luz,
-        bandas: pv.bandas,
-        brillo: pv.brillo,
-        borde: pv.borde,
-        contorno: pv.contorno * unidad,
+        bandas,
+        brillo,
+        borde,
+        contorno: contorno * unidad,
         color: if colores_originales { None } else { Some(base) },
         sombra: v.sombra,
         tinta: v.tinta,
     };
-    v.lienzo.dibujar(&v.pieza, &vista, &estilo, v.capa.data_mut());
+    v.lienzo.dibujar(&v.muneco, &vista, &estilo, v.capa.data_mut());
     destino.draw_pixmap(
         0,
         0,
