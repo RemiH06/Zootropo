@@ -32,6 +32,8 @@ pub struct Malla {
     /// coordenadas de pantalla (y hacia abajo).
     pub triangulos: Vec<[u32; 3]>,
     pub en_borde: Vec<bool>,
+    /// Aristas del contorno (pares de índices), para medir la distancia al borde.
+    pub aristas_borde: Vec<[u32; 2]>,
     /// Solución de ∇²u = −2 con u = 0 en el borde; la altura es sqrt(2u).
     pub u: Vec<f64>,
     /// Gradiente de u por vértice, promedio de los triángulos pesado por área.
@@ -170,13 +172,14 @@ impl Malla {
             return Err(error!("la silueta no dejó triángulos"));
         }
         let mut en_borde = vec![false; puntos.len()];
+        let mut aristas_borde = Vec::new();
         for arista in cdt.undirected_edges() {
             if arista.is_constraint_edge() {
-                for v in arista.vertices() {
-                    let i = nuevo[v.fix().index()];
-                    if i != u32::MAX {
-                        en_borde[i as usize] = true;
-                    }
+                let [a, b] = arista.vertices().map(|v| nuevo[v.fix().index()]);
+                if a != u32::MAX && b != u32::MAX {
+                    en_borde[a as usize] = true;
+                    en_borde[b as usize] = true;
+                    aristas_borde.push([a, b]);
                 }
             }
         }
@@ -192,10 +195,76 @@ impl Malla {
             puntos,
             triangulos,
             en_borde,
+            aristas_borde,
             u,
             gradiente,
         })
     }
+
+    /// Por vértice, la distancia al contorno (tope `radio`) y la dirección unitaria
+    /// hacia adentro (del punto más cercano del borde al vértice). En el borde, la
+    /// dirección es la de ∇u, que apunta hacia adentro.
+    ///
+    /// Solo hace falta lo que está a menos de `radio`: las aristas van a cubetas de
+    /// ese lado y cada vértice mira las 3 × 3 de alrededor.
+    pub fn distancias(&self, radio: f64) -> Vec<(f64, Punto)> {
+        let lado = radio.max(1.0);
+        let celda = |p: Punto| [(p[0] / lado).floor() as i64, (p[1] / lado).floor() as i64];
+        let mut cubetas: std::collections::BTreeMap<[i64; 2], Vec<usize>> = Default::default();
+        for (k, &[a, b]) in self.aristas_borde.iter().enumerate() {
+            let (pa, pb) = (self.puntos[a as usize], self.puntos[b as usize]);
+            let (c0, c1) = (
+                celda([pa[0].min(pb[0]), pa[1].min(pb[1])]),
+                celda([pa[0].max(pb[0]), pa[1].max(pb[1])]),
+            );
+            for cy in c0[1]..=c1[1] {
+                for cx in c0[0]..=c1[0] {
+                    cubetas.entry([cx, cy]).or_default().push(k);
+                }
+            }
+        }
+        let interior = |i: usize| {
+            let g = self.gradiente[i];
+            let l = (g[0] * g[0] + g[1] * g[1]).sqrt();
+            if l > 0.0 { [g[0] / l, g[1] / l] } else { [0.0, 0.0] }
+        };
+        (0..self.puntos.len())
+            .map(|i| {
+                let p = self.puntos[i];
+                if self.en_borde[i] {
+                    return (0.0, interior(i));
+                }
+                let c = celda(p);
+                let mut mejor = (radio, interior(i));
+                for cy in c[1] - 1..=c[1] + 1 {
+                    for cx in c[0] - 1..=c[0] + 1 {
+                        for &k in cubetas.get(&[cx, cy]).map_or(&[][..], Vec::as_slice) {
+                            let [a, b] = self.aristas_borde[k];
+                            let q = mas_cercano(p, self.puntos[a as usize], self.puntos[b as usize]);
+                            let (dx, dy) = (p[0] - q[0], p[1] - q[1]);
+                            let d = (dx * dx + dy * dy).sqrt();
+                            if d < mejor.0 && d > 0.0 {
+                                mejor = (d, [dx / d, dy / d]);
+                            }
+                        }
+                    }
+                }
+                mejor
+            })
+            .collect()
+    }
+}
+
+/// Punto del segmento a-b más cercano a p.
+fn mas_cercano(p: Punto, a: Punto, b: Punto) -> Punto {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 > 0.0 {
+        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    [a[0] + t * dx, a[1] + t * dy]
 }
 
 /// Dos veces el área con signo del triángulo.

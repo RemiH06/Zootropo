@@ -18,6 +18,12 @@ Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | Descomprimir los PNG de un `.ora` de Krita (deflate). Ya venía como dependencia de png. |
 | spade | 2.15.1 | MIT OR Apache-2.0 | Triangulación de Delaunay restringida y refinada de la silueta de una pieza (v2). Trae robust, hashbrown, smallvec y num-traits (MIT OR Apache-2.0), foldhash (Zlib), allocator-api2 y equivalent (MIT OR Apache-2.0). Su refinamiento recorre colas en orden fijo; los mapas hash solo se usan para pertenencia, así que la malla es la misma en nativo y en WASM. |
 
+## Imágenes de terceros en el repo
+
+| Archivo | Origen | Licencia |
+|---|---|---|
+| `muestras/kenney/sample.png` | Imagen de muestra de Kenney Modular Characters, https://kenney.nl/assets/modular-characters | CC0 1.0 (dominio público) |
+
 ## Editor (`editor/`)
 
 El editor no entra al binario `zootropo` ni al núcleo: es una app aparte. `editor/src-tauri` es su propio workspace de Cargo.

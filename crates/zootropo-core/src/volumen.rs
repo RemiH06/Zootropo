@@ -10,6 +10,7 @@
 pub mod malla;
 
 use crate::color::Rgba;
+use crate::contorno::Punto;
 use crate::raster::Imagen;
 use crate::{Result, error};
 use malla::Malla;
@@ -39,9 +40,10 @@ struct Vertice {
     n: [f64; 3],
     /// Pixel de la imagen de la pieza del que sale su color.
     uv: [f64; 2],
-    /// u de Poisson y g·∇u (g: grosor): la normal de cada muestra se arma con ellos
-    /// interpolados, (−g·∇u, ±sqrt(2u)). En un disco ∇u es lineal y sale exacta; con la
-    /// normal interpolada, el corte de las bandas quedaba en facetas.
+    /// q y g·a del perfil (`Inflado`; g: grosor): la normal de cada muestra se arma con
+    /// ellos interpolados, (−g·a, ±sqrt(2q)). En un globo con forma de disco a = ∇u es
+    /// lineal y sale exacta; con la normal interpolada, el corte de las bandas quedaba
+    /// en facetas.
     u: f64,
     g: [f64; 2],
 }
@@ -66,6 +68,8 @@ pub struct EntradaPieza {
     pub grosor: f64,
     /// `None`: la automática (delante de las de abajo donde se tapan).
     pub profundidad: Option<f64>,
+    /// `None`: globo (Poisson). `Some(r)`: cara plana con orilla redonda de radio r.
+    pub bisel: Option<f64>,
     /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
     /// abajo a arriba.
     pub detalles: Vec<(Imagen, [f64; 2])>,
@@ -135,6 +139,7 @@ impl Muneco {
             origen: [0.0, 0.0],
             grosor: 1.0,
             profundidad: None,
+            bisel: None,
             detalles: Vec::new(),
         }])
     }
@@ -155,7 +160,8 @@ impl Muneco {
                     [origen[0] - e.origen[0], origen[1] - e.origen[1]],
                 );
             }
-            let h = Alturas::de(&malla, &e.imagen, e.origen, e.grosor);
+            let inflado = Inflado::de(&malla, e.bisel);
+            let h = Alturas::de(&malla, &inflado, &e.imagen, e.origen, e.grosor);
             let profundidad = e.profundidad.unwrap_or_else(|| {
                 (0..i)
                     .filter_map(|j| {
@@ -165,7 +171,7 @@ impl Muneco {
                     .fold(0.0, f64::max)
             });
             alturas.push(h);
-            piezas.push(Pieza::nueva(&malla, textura, e.origen, e.grosor, profundidad));
+            piezas.push(Pieza::nueva(&malla, &inflado, textura, e.origen, e.grosor, profundidad));
         }
         let (mut a, mut b) = ([f64::MAX; 3], [f64::MIN; 3]);
         for v in piezas.iter().flat_map(|p| &p.vertices) {
@@ -187,22 +193,22 @@ impl Muneco {
 }
 
 impl Pieza {
-    fn nueva(m: &Malla, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
+    fn nueva(m: &Malla, f: &Inflado, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
         let n = m.puntos.len();
         // Frente: índices 0..n. Espalda: n..2n, salvo el borde, que es el mismo vértice.
         let mut vertices = Vec::with_capacity(2 * n);
         let mut espalda = vec![0u32; n];
         for i in 0..n {
-            let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * m.u[i]).sqrt() };
-            let g = [grosor * m.gradiente[i][0], grosor * m.gradiente[i][1]];
+            let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * f.q[i]).sqrt() };
+            let g = [grosor * f.a[i][0], grosor * f.a[i][1]];
             let [x, y] = m.puntos[i];
             vertices.push(Vertice {
-                p: [origen[0] + x, origen[1] + y, profundidad + grosor * raiz],
-                // Normal de z = g·sqrt(2u): proporcional a (−g·∇u, sqrt(2u)). En el
-                // borde queda horizontal y sin dividir entre cero.
+                p: [origen[0] + x, origen[1] + y, profundidad + grosor * f.escala * raiz],
+                // Proporcional a (−g·a, sqrt(2q)) (ver `Inflado`). En el borde queda
+                // horizontal y sin dividir entre cero.
                 n: normalizar([-g[0], -g[1], raiz]),
                 uv: [x, y],
-                u: m.u[i],
+                u: f.q[i],
                 g,
             });
         }
@@ -237,6 +243,40 @@ impl Pieza {
     }
 }
 
+/// El perfil de una pieza como dos campos por vértice: la altura es
+/// g·escala·sqrt(2q) y su normal, proporcional a (−g·a, sqrt(2q)). Las dos formas
+/// caben en la misma cuenta, así que el rasterizador no sabe cuál dibuja.
+struct Inflado {
+    q: Vec<f64>,
+    a: Vec<Punto>,
+    escala: f64,
+}
+
+impl Inflado {
+    fn de(m: &Malla, bisel: Option<f64>) -> Inflado {
+        match bisel {
+            // Globo: q = u (Poisson) y a = ∇u.
+            None => Inflado {
+                q: m.u.clone(),
+                a: m.gradiente.clone(),
+                escala: 1.0,
+            },
+            // Bisel de radio R: con s = min(d/R, 1), la altura R·sqrt(2s − s²) es un
+            // cuarto de círculo que llega plano a la distancia R del borde; su pendiente
+            // por sqrt(2s − s²) es (1 − s) en la dirección hacia adentro.
+            Some(r) => {
+                let (mut q, mut a) = (Vec::new(), Vec::new());
+                for (d, dir) in m.distancias(r) {
+                    let s = (d / r).min(1.0);
+                    q.push((2.0 * s - s * s) / 2.0);
+                    a.push([(1.0 - s) * dir[0], (1.0 - s) * dir[1]]);
+                }
+                Inflado { q, a, escala: r }
+            }
+        }
+    }
+}
+
 /// Altura del frente de una pieza en cada pixel del lienzo que cubre, para la
 /// profundidad automática.
 struct Alturas {
@@ -247,12 +287,12 @@ struct Alturas {
 }
 
 impl Alturas {
-    fn de(m: &Malla, img: &Imagen, origen: [f64; 2], grosor: f64) -> Alturas {
+    fn de(m: &Malla, f: &Inflado, img: &Imagen, origen: [f64; 2], grosor: f64) -> Alturas {
         let (w, alto) = (img.ancho as usize, img.alto as usize);
         let mut h = vec![-1.0; w * alto];
         for t in &m.triangulos {
             let p = t.map(|i| m.puntos[i as usize]);
-            let u = t.map(|i| m.u[i as usize]);
+            let u = t.map(|i| f.q[i as usize]);
             let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
             if area <= 0.0 {
                 continue;
@@ -268,7 +308,7 @@ impl Alturas {
                         .map(|(a, b)| (p[b][0] - p[a][0]) * (py - p[a][1]) - (p[b][1] - p[a][1]) * (px - p[a][0]));
                     if e.iter().all(|&v| v >= 0.0) {
                         let uu = (e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / area;
-                        h[y * w + x] = grosor * (2.0 * uu.max(0.0)).sqrt();
+                        h[y * w + x] = grosor * f.escala * (2.0 * uu.max(0.0)).sqrt();
                     }
                 }
             }
@@ -647,4 +687,50 @@ fn sombrear(base: [u8; 4], n: [f64; 3], luz: [f64; 3], medio: [f64; 3], e: &Esti
     }
     // Todos en [0, 255]: sumar 0.5 y truncar redondea.
     [(c[0] + 0.5) as u8, (c[1] + 0.5) as u8, (c[2] + 0.5) as u8, 255]
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    fn disco(r: f64) -> Malla {
+        let n = 400;
+        let borde: Vec<Punto> = (0..n)
+            .map(|i| {
+                let (s, c) = libm::sincos(i as f64 / n as f64 * std::f64::consts::TAU);
+                [r * c, r * s]
+            })
+            .collect();
+        Malla::de_contorno(&borde).unwrap()
+    }
+
+    /// Un bisel de radio 20 en un disco de radio 100: cara plana a altura 20 desde la
+    /// distancia 20 del borde, y la normal ahí apunta de frente.
+    #[test]
+    fn bisel_plano_arriba_con_orilla_redonda() {
+        let m = disco(100.0);
+        let f = Inflado::de(&m, Some(20.0));
+        for i in 0..m.puntos.len() {
+            let rho = (m.puntos[i][0].powi(2) + m.puntos[i][1].powi(2)).sqrt();
+            let h = f.escala * (2.0 * f.q[i]).sqrt();
+            if rho < 75.0 {
+                assert!((h - 20.0).abs() < 1e-9 && f.a[i] == [0.0, 0.0], "ρ = {rho}: h = {h}");
+            }
+            // En la orilla, un cuarto de círculo: h² + (20 − d)² = 20².
+            let d = 100.0 - rho;
+            if d > 1.0 && d < 19.0 {
+                let esperada = (400.0 - (20.0 - d).powi(2)).sqrt();
+                assert!((h - esperada).abs() < 0.6, "d = {d}: {h} contra {esperada}");
+            }
+        }
+    }
+
+    /// El globo es exactamente el Poisson de V2.1.
+    #[test]
+    fn globo_es_poisson() {
+        let m = disco(60.0);
+        let f = Inflado::de(&m, None);
+        assert_eq!(f.q, m.u);
+        assert_eq!(f.escala, 1.0);
+    }
 }

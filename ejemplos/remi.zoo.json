@@ -1,0 +1,222 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "pierna-izquierda",
+      "ruta": "remi.piezas/pierna-izquierda.png",
+      "hash": "sha256:3321e0fe91af5f98e903f40eabe5a9e4f96d87330d5f3eeb12148348e9df36cf"
+    },
+    {
+      "id": "pierna-derecha",
+      "ruta": "remi.piezas/pierna-derecha.png",
+      "hash": "sha256:5343c0e5980760b8fcc7d829e7d778d75f4e0d81887efffc0aa87197118ca743"
+    },
+    {
+      "id": "zapato-izquierdo",
+      "ruta": "remi.piezas/zapato-izquierdo.png",
+      "hash": "sha256:a317af229a86a4fed1517792b25d63f2163db531d003e974c5a3552758e9e97e"
+    },
+    {
+      "id": "zapato-derecho",
+      "ruta": "remi.piezas/zapato-derecho.png",
+      "hash": "sha256:359ba10a696e246f6d7d2e79496c0c6520ec5c433af7ee093807d722e6492508"
+    },
+    {
+      "id": "camisa",
+      "ruta": "remi.piezas/camisa.png",
+      "hash": "sha256:3ac57577c6c7df578668d7944fa457acca3528b6c088100287e7a1fc0860df37"
+    },
+    {
+      "id": "bata-izquierda",
+      "ruta": "remi.piezas/bata-izquierda.png",
+      "hash": "sha256:0edced4b1574fed84e031bbeb4825285d78efdce3371ebfb5892267223c57378"
+    },
+    {
+      "id": "bata-derecha",
+      "ruta": "remi.piezas/bata-derecha.png",
+      "hash": "sha256:c8025f099e0d57a29380c4d4de16ab3e60b4b94163e88b5cad2465a114eab582"
+    },
+    {
+      "id": "manga-izquierda",
+      "ruta": "remi.piezas/manga-izquierda.png",
+      "hash": "sha256:e722e0a1e18a8475ff553de46d38576785ebb66ffbaf355846f747f8ce2ca259"
+    },
+    {
+      "id": "manga-derecha",
+      "ruta": "remi.piezas/manga-derecha.png",
+      "hash": "sha256:7da38f9b52c9d664ba744627403e92e3cfc2346e6c53f98fb53d08dac2234cc5"
+    },
+    {
+      "id": "cabeza",
+      "ruta": "remi.piezas/cabeza.png",
+      "hash": "sha256:1ed93c51e1845b9e4f09fcab33b6f276975caee3ca3c5f99dd62a767edd9a34a"
+    },
+    {
+      "id": "detalle-lentes",
+      "ruta": "remi.piezas/detalle-lentes.png",
+      "hash": "sha256:b2efbdb59367a982056fc2fe3e69cb734ce6e299e4f342d335a69a6aa0ea9505"
+    },
+    {
+      "id": "detalle-nariz",
+      "ruta": "remi.piezas/detalle-nariz.png",
+      "hash": "sha256:e771d2513f9101c02395974820fc128a0941241060b841cbc72766c349378a79"
+    },
+    {
+      "id": "detalle-boca",
+      "ruta": "remi.piezas/detalle-boca.png",
+      "hash": "sha256:d7fdade5032144853fd553064f2a01864b914f3a093f1f49cf32563bb960bc10"
+    },
+    {
+      "id": "cabello",
+      "ruta": "remi.piezas/cabello.png",
+      "hash": "sha256:b5a643f0f0e17ed6566ecba560c77f6fe0fcbeda17f3545e8bad9f05840d0228"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "pierna-izquierda",
+                    "fuente": "pierna-izquierda",
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "pierna-derecha",
+                    "fuente": "pierna-derecha",
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "zapato-izquierdo",
+                    "fuente": "zapato-izquierdo",
+                    "perfil": "bisel",
+                    "radio": 14
+                  },
+                  {
+                    "id": "zapato-derecho",
+                    "fuente": "zapato-derecho",
+                    "perfil": "bisel",
+                    "radio": 14
+                  },
+                  {
+                    "id": "camisa",
+                    "fuente": "camisa",
+                    "grosor": 0.8
+                  },
+                  {
+                    "id": "bata-izquierda",
+                    "fuente": "bata-izquierda",
+                    "perfil": "bisel",
+                    "radio": 18
+                  },
+                  {
+                    "id": "bata-derecha",
+                    "fuente": "bata-derecha",
+                    "perfil": "bisel",
+                    "radio": 18
+                  },
+                  {
+                    "id": "manga-izquierda",
+                    "fuente": "manga-izquierda",
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "manga-derecha",
+                    "fuente": "manga-derecha",
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "cabeza",
+                    "fuente": "cabeza"
+                  },
+                  {
+                    "id": "detalle-lentes",
+                    "fuente": "detalle-lentes",
+                    "padre": "cabeza",
+                    "detalle": true
+                  },
+                  {
+                    "id": "detalle-nariz",
+                    "fuente": "detalle-nariz",
+                    "padre": "cabeza",
+                    "detalle": true
+                  },
+                  {
+                    "id": "detalle-boca",
+                    "fuente": "detalle-boca",
+                    "padre": "cabeza",
+                    "detalle": true
+                  },
+                  {
+                    "id": "cabello",
+                    "fuente": "cabello",
+                    "perfil": "bisel",
+                    "radio": 30
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -30.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ use crate::fourier::Espectro;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{
-    Capa, Orden, ParametrosFourier, ParametrosVolumen, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
+    Capa, Orden, ParametrosFourier, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
@@ -200,6 +200,7 @@ impl VolumenPreparado {
                 origen: pieza.origen,
                 grosor: pieza.grosor * p.grosor,
                 profundidad: pieza.profundidad,
+                bisel: pieza.radio.or(pieza.perfil.radio_por_omision()).filter(|_| pieza.perfil != Perfil::Globo),
                 detalles,
             });
         }

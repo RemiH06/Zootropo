@@ -236,6 +236,44 @@ pub struct PiezaVolumen {
     /// No se infla: su dibujo se pega a la superficie del padre (ojos, boca, líneas).
     #[serde(default, skip_serializing_if = "es_falso")]
     pub detalle: bool,
+    /// Forma del corte de la pieza. Se omite en `globo`.
+    #[serde(default, skip_serializing_if = "Perfil::es_globo")]
+    pub perfil: Perfil,
+    /// En `bisel` y `lamina`: distancia al borde, en pixeles del lienzo, en la que la
+    /// orilla redonda llega a la cara plana (también la mitad del grueso). Sin ella,
+    /// 24 en `bisel` y 4 en `lamina`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radio: Option<f64>,
+}
+
+/// Cómo se infla una pieza (V2.3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Perfil {
+    /// Poisson: cada parte se infla según su grosor, como un globo (cabeza, cuerpo).
+    /// En lo alargado el corte sale √2 más alto que ancho; `grosor` 0.7 lo vuelve un
+    /// tubo redondo (brazos, piernas).
+    #[default]
+    Globo,
+    /// Cara plana con la orilla redonda de radio `radio` (ropa, zapatos, placas).
+    Bisel,
+    /// Un bisel delgado: lámina de grueso 2·`radio` (mechones, tela, papel).
+    Lamina,
+}
+
+impl Perfil {
+    fn es_globo(&self) -> bool {
+        *self == Perfil::Globo
+    }
+
+    /// Radio de la orilla redonda si no se da otro; `None` en `globo`.
+    pub fn radio_por_omision(self) -> Option<f64> {
+        match self {
+            Perfil::Globo => None,
+            Perfil::Bisel => Some(24.0),
+            Perfil::Lamina => Some(4.0),
+        }
+    }
 }
 
 fn uno() -> f64 {
@@ -266,6 +304,8 @@ impl PiezaVolumen {
             padre: None,
             pivote: None,
             detalle: false,
+            perfil: Perfil::Globo,
+            radio: None,
         }
     }
 }
@@ -319,6 +359,14 @@ impl ParametrosVolumen {
                 return Err(error!("volumen: pieza repetida {}", p.id));
             }
             let finitos = p.origen.iter().chain(&p.profundidad).chain(p.pivote.iter().flatten()).all(|v| v.is_finite());
+            if let Some(r) = p.radio {
+                if p.perfil == Perfil::Globo {
+                    return Err(error!("volumen: pieza {}: «radio» solo aplica a los perfiles bisel y lamina", p.id));
+                }
+                if !(r > 0.0 && r <= 4096.0) {
+                    return Err(error!("volumen: pieza {}: radio = {r} fuera de (0, 4096]", p.id));
+                }
+            }
             if !finitos || !(p.grosor > 0.0 && p.grosor <= 10.0) {
                 return Err(error!("volumen: pieza {}: origen, profundidad, pivote o grosor fuera de rango", p.id));
             }

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
-use zootropo_core::proyecto::{ParametrosVolumen, PiezaVolumen, Proyecto};
+use zootropo_core::proyecto::{ParametrosVolumen, Perfil, PiezaVolumen, Proyecto};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const AJUSTES: Ajustes = Ajustes {
@@ -170,6 +170,18 @@ fn validacion() {
     let (mut p1, _) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");
     p1.escenas[0].tomas[0].capas[0].volumen = Some(bandas);
     assert!(p1.validar().unwrap_err().0.contains("bandas"));
+
+    // `radio` solo con bisel o lamina, y positivo.
+    let con_radio = |perfil: Perfil, radio: f64| {
+        let (mut p, _) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");
+        let pieza = &mut p.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().piezas[0];
+        pieza.perfil = perfil;
+        pieza.radio = Some(radio);
+        p.validar()
+    };
+    assert!(con_radio(Perfil::Globo, 10.0).unwrap_err().0.contains("solo aplica"));
+    assert!(con_radio(Perfil::Bisel, 0.0).unwrap_err().0.contains("fuera de"));
+    assert!(con_radio(Perfil::Lamina, 6.0).is_ok());
 }
 
 /// Una pieza que no es PNG ni JPG se rechaza al preparar, con mensaje claro.
@@ -225,6 +237,7 @@ mod piezas {
                 origen: [0.0, 0.0],
                 grosor: 1.0,
                 profundidad: None,
+                bisel: None,
                 detalles: if i == 2 {
                     vec![(ojos.clone(), [0.0, 0.0])]
                 } else {
