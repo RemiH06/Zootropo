@@ -157,6 +157,10 @@ pub struct Keyframe {
 #[serde(deny_unknown_fields)]
 pub struct Pista {
     pub parametro: Parametro,
+    /// Solo en capas `volumen`: la pieza que anima (`giro`, `inclinacion` o `rotacion`
+    /// sobre su pivote). Sin ella, la pista anima la capa entera.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pieza: Option<String>,
     pub keyframes: Vec<Keyframe>,
 }
 
@@ -243,6 +247,7 @@ mod pruebas {
     fn pista(curva: Curva) -> Pista {
         Pista {
             parametro: Parametro::Avance,
+            pieza: None,
             keyframes: vec![
                 Keyframe {
                     t: 1.0,

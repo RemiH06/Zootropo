@@ -169,6 +169,10 @@ struct CapaPreparada {
 /// rasterizador a la resolución del render.
 struct VolumenPreparado {
     muneco: Muneco,
+    /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
+    ids: Vec<String>,
+    /// Búfer de [giro, inclinacion, rotacion] por pieza del cuadro actual.
+    poses: Vec<[f64; 3]>,
     parametros: ParametrosVolumen,
     sombra: Rgba,
     tinta: Rgba,
@@ -189,8 +193,10 @@ impl VolumenPreparado {
             }
             Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))
         };
+        let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
+        let indice = |id: &str| solidas.iter().position(|q| q.id == id);
         let mut entradas = Vec::new();
-        for pieza in p.piezas.iter().filter(|q| !q.detalle) {
+        for pieza in &solidas {
             let mut detalles = Vec::new();
             for d in p.piezas.iter().filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str())) {
                 detalles.push((imagen(d)?, d.origen));
@@ -202,9 +208,13 @@ impl VolumenPreparado {
                 profundidad: pieza.profundidad,
                 bisel: pieza.radio.or(pieza.perfil.radio_por_omision()).filter(|_| pieza.perfil != Perfil::Globo),
                 detalles,
+                padre: pieza.padre.as_deref().and_then(indice),
+                pivote: pieza.pivote,
             });
         }
         Ok(VolumenPreparado {
+            ids: solidas.iter().map(|q| q.id.clone()).collect(),
+            poses: vec![[0.0; 3]; solidas.len()],
             muneco: Muneco::nuevo(entradas)?,
             parametros: p.clone(),
             sombra: Rgba([0; 4]),
@@ -224,14 +234,14 @@ impl CapaPreparada {
     fn valor(&self, parametro: Parametro, fijo: f64, t: f64) -> f64 {
         self.pistas
             .iter()
-            .find(|p| p.parametro == parametro)
+            .find(|p| p.parametro == parametro && p.pieza.is_none())
             .map_or(fijo, |p| p.valor(t))
     }
 
     fn color(&self, t: f64) -> Rgba {
         self.pistas
             .iter()
-            .find(|p| p.parametro == Parametro::Color)
+            .find(|p| p.parametro == Parametro::Color && p.pieza.is_none())
             .map_or(self.color, |p| p.color(t))
     }
 
@@ -778,6 +788,18 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         capa.valor(Parametro::LuzAltura, pv.luz_altura, t),
     ];
     let v = capa.volumen.as_deref_mut().unwrap();
+    for (pose, id) in v.poses.iter_mut().zip(&v.ids) {
+        *pose = [0.0; 3];
+        for p in capa.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
+            let k = match p.parametro {
+                Parametro::Giro => 0,
+                Parametro::Inclinacion => 1,
+                Parametro::Rotacion => 2,
+                _ => continue,
+            };
+            pose[k] = p.valor(t);
+        }
+    }
     let estilo = Estilo {
         luz,
         bandas,
@@ -788,7 +810,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         sombra: v.sombra,
         tinta: v.tinta,
     };
-    v.lienzo.dibujar(&v.muneco, &vista, &estilo, v.capa.data_mut());
+    v.lienzo.dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
     destino.draw_pixmap(
         0,
         0,
@@ -851,6 +873,7 @@ mod pruebas {
         };
         let pistas = vec![Pista {
             parametro: Parametro::Avance,
+            pieza: None,
             keyframes: vec![
                 Keyframe {
                     t: 0.0,
@@ -1040,6 +1063,7 @@ mod pruebas {
         let (p, assets) = rectangulo(|c| {
             c.pistas = vec![Pista {
                 parametro: Parametro::Rotacion,
+                pieza: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,
@@ -1065,6 +1089,7 @@ mod pruebas {
         let (p, assets) = rectangulo(|c| {
             c.pistas = vec![Pista {
                 parametro: Parametro::Color,
+                pieza: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,

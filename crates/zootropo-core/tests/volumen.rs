@@ -182,6 +182,19 @@ fn validacion() {
     assert!(con_radio(Perfil::Globo, 10.0).unwrap_err().0.contains("solo aplica"));
     assert!(con_radio(Perfil::Bisel, 0.0).unwrap_err().0.contains("fuera de"));
     assert!(con_radio(Perfil::Lamina, 6.0).is_ok());
+
+    // Una pista por pieza: la pieza existe y solo anima giro, inclinacion o rotacion.
+    let con_pista = |parametro: &str, pieza: &str| {
+        let pista = format!(
+            r#"{{ "parametro": "{parametro}", "pieza": "{pieza}", "keyframes": [ {{ "t": 0.0, "valor": 10.0, "curva": "lineal" }} ] }}"#
+        );
+        let (mut p, _) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");
+        p.escenas[0].tomas[0].capas[0].pistas = serde_json::from_str(&format!("[{pista}]")).unwrap();
+        p.validar()
+    };
+    assert!(con_pista("rotacion", "disco").is_ok());
+    assert!(con_pista("rotacion", "nadie").unwrap_err().0.contains("no existe"));
+    assert!(con_pista("escala", "disco").unwrap_err().0.contains("solo anima"));
 }
 
 /// Una pieza que no es PNG ni JPG se rechaza al preparar, con mensaje claro.
@@ -228,6 +241,11 @@ mod piezas {
     }
 
     fn muneco() -> Muneco {
+        muneco_con(false)
+    }
+
+    /// Con `cosido`, la cola y la cabeza van cosidas al cuerpo.
+    fn muneco_con(cosido: bool) -> Muneco {
         let (piezas, ojos) = capas();
         let entradas = piezas
             .into_iter()
@@ -238,6 +256,8 @@ mod piezas {
                 grosor: 1.0,
                 profundidad: None,
                 bisel: None,
+                padre: (cosido && i != 1).then_some(1),
+                pivote: None,
                 detalles: if i == 2 {
                     vec![(ojos.clone(), [0.0, 0.0])]
                 } else {
@@ -249,6 +269,10 @@ mod piezas {
     }
 
     fn dibujar(m: &Muneco, giro: f64) -> Vec<u8> {
+        dibujar_con(m, giro, &[])
+    }
+
+    fn dibujar_con(m: &Muneco, giro: f64, poses: &[[f64; 3]]) -> Vec<u8> {
         let mut lienzo = Lienzo::new(LADO, LADO);
         let mut salida = vec![0u8; (LADO * LADO * 4) as usize];
         let vista = Vista {
@@ -266,7 +290,7 @@ mod piezas {
             color: None,
             ..Estilo::default()
         };
-        lienzo.dibujar(m, &vista, &plano, &mut salida);
+        lienzo.dibujar(m, &vista, poses, &plano, &mut salida);
         salida
     }
 
@@ -285,7 +309,10 @@ mod piezas {
                 d[3] = (a + d[3] as u32 * (255 - a) / 255) as u8;
             }
         }
+        let cosido = dibujar(&muneco_con(true), 0.0);
         let render = dibujar(&muneco(), 0.0);
+        // Cosidas, el sesgo hace lo que antes hacía la profundidad: de frente, lo mismo.
+        assert!(cosido.iter().zip(&render).filter(|(a, b)| a.abs_diff(**b) > 1).count() < render.len() / 1000);
         let mut iguales = 0;
         for (i, c) in compuesto.iter().enumerate() {
             // A premultiplicado, como sale del render.
@@ -316,5 +343,56 @@ mod piezas {
         let (cola, cuerpo) = (Rgba([0xc9, 0x80, 0x60, 255]), Rgba([0x7a, 0x97, 0xc9, 255]));
         let cuenta = |c: Rgba| render.chunks(4).filter(|p| p[..3] == c.0[..3]).count();
         assert!(cuenta(cuerpo) > 0 && cuenta(cola) > 0);
+    }
+
+    /// Cosida, una pieza comparte el plano medio de su padre (no flota al girar) y
+    /// gana de frente por el sesgo.
+    #[test]
+    fn cosida_no_se_despega_del_padre() {
+        let m = muneco_con(true);
+        assert_eq!(m.piezas[2].profundidad, m.piezas[1].profundidad);
+        assert_eq!(m.piezas[0].profundidad, m.piezas[1].profundidad);
+        assert!(m.piezas[2].sesgo > 0.0 && m.piezas[0].sesgo <= 0.0);
+    }
+
+    /// RF-V2-04: la cabeza ladeada 20° sobre su pivote, con el muñeco a −30°, 0° y 30°,
+    /// no deja rendija en la unión: ningún pixel transparente cerca del pivote.
+    #[test]
+    fn la_cabeza_gira_sin_rendija() {
+        let m = muneco_con(true);
+        let p = m.piezas[2].pivote;
+        for giro in [-30.0, 0.0, 30.0] {
+            for ladeo in [-20.0, 20.0] {
+                let mut poses = vec![[0.0; 3]; 3];
+                poses[2] = [0.0, 0.0, ladeo];
+                let render = dibujar_con(&m, giro, &poses);
+                // Dónde cae el pivote en pantalla (cámara ortográfica, escala 1).
+                let (sg, cg) = libm::sincos(f64::to_radians(giro));
+                let (dx, dz) = (p[0] - m.centro[0], p[2] - m.centro[2]);
+                let x = m.centro[0] + dx * cg + dz * sg;
+                let y = p[1];
+                for oy in -12i64..=12 {
+                    for ox in -12i64..=12 {
+                        if ox * ox + oy * oy > 144 {
+                            continue;
+                        }
+                        let (px, py) = (x as i64 + ox, y as i64 + oy);
+                        let alfa = render[((py * LADO as i64 + px) * 4 + 3) as usize];
+                        assert_eq!(alfa, 255, "rendija en ({px}, {py}) con giro {giro} y ladeo {ladeo}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// RF-V2-07: con poses por pieza, el mismo cuadro da los mismos bytes, y sin poses,
+    /// los de siempre.
+    #[test]
+    fn poses_deterministas() {
+        let m = muneco_con(true);
+        let poses = [[5.0, -3.0, 12.0], [0.0; 3], [0.0, 10.0, -8.0]];
+        assert_eq!(dibujar_con(&m, 20.0, &poses), dibujar_con(&m, 20.0, &poses));
+        assert_ne!(dibujar_con(&m, 20.0, &poses), dibujar_con(&m, 20.0, &[]));
+        assert_eq!(dibujar_con(&m, 20.0, &[[0.0; 3]; 3]), dibujar_con(&m, 20.0, &[]));
     }
 }

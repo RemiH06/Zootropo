@@ -111,24 +111,28 @@
                   {
                     "id": "pierna-izquierda",
                     "fuente": "pierna-izquierda",
-                    "grosor": 0.7
+                    "grosor": 0.7,
+                    "padre": "camisa"
                   },
                   {
                     "id": "pierna-derecha",
                     "fuente": "pierna-derecha",
-                    "grosor": 0.7
+                    "grosor": 0.7,
+                    "padre": "camisa"
                   },
                   {
                     "id": "zapato-izquierdo",
                     "fuente": "zapato-izquierdo",
                     "perfil": "bisel",
-                    "radio": 14
+                    "radio": 14,
+                    "padre": "pierna-izquierda"
                   },
                   {
                     "id": "zapato-derecho",
                     "fuente": "zapato-derecho",
                     "perfil": "bisel",
-                    "radio": 14
+                    "radio": 14,
+                    "padre": "pierna-derecha"
                   },
                   {
                     "id": "camisa",
@@ -139,27 +143,32 @@
                     "id": "bata-izquierda",
                     "fuente": "bata-izquierda",
                     "perfil": "bisel",
-                    "radio": 18
+                    "radio": 18,
+                    "padre": "camisa"
                   },
                   {
                     "id": "bata-derecha",
                     "fuente": "bata-derecha",
                     "perfil": "bisel",
-                    "radio": 18
+                    "radio": 18,
+                    "padre": "camisa"
                   },
                   {
                     "id": "manga-izquierda",
                     "fuente": "manga-izquierda",
-                    "grosor": 0.7
+                    "grosor": 0.7,
+                    "padre": "bata-izquierda"
                   },
                   {
                     "id": "manga-derecha",
                     "fuente": "manga-derecha",
-                    "grosor": 0.7
+                    "grosor": 0.7,
+                    "padre": "bata-derecha"
                   },
                   {
                     "id": "cabeza",
-                    "fuente": "cabeza"
+                    "fuente": "cabeza",
+                    "padre": "camisa"
                   },
                   {
                     "id": "detalle-lentes",
@@ -183,7 +192,8 @@
                     "id": "cabello",
                     "fuente": "cabello",
                     "perfil": "bisel",
-                    "radio": 30
+                    "radio": 30,
+                    "padre": "cabeza"
                   }
                 ],
                 "grosor": 1.0,
@@ -208,6 +218,27 @@
                     {
                       "t": 5.0,
                       "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "cabeza",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 10.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -10.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 10.0,
                       "curva": "lineal"
                     }
                   ]

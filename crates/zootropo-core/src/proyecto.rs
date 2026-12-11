@@ -594,7 +594,17 @@ impl Proyecto {
                     if volumen && c.vectorizacion.is_some() {
                         return Err(error!("capa {}: una capa volumen no se vectoriza", c.id));
                     }
-                    if let Some(p) = c.pistas.iter().find(|p| {
+                    for p in &c.pistas {
+                        let Some(id) = &p.pieza else { continue };
+                        let pieza = c.volumen.iter().flat_map(|v| &v.piezas).find(|q| &q.id == id);
+                        if !matches!(pieza, Some(q) if !q.detalle) {
+                            return Err(error!("capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle", c.id, p.parametro));
+                        }
+                        if !matches!(p.parametro, Parametro::Giro | Parametro::Inclinacion | Parametro::Rotacion) {
+                            return Err(error!("capa {}: una pieza solo anima giro, inclinacion o rotacion, no {:?}", c.id, p.parametro));
+                        }
+                    }
+                    if let Some(p) = c.pistas.iter().filter(|p| p.pieza.is_none()).find(|p| {
                         p.parametro.es_de_volumen() != volumen
                             && !matches!(
                                 p.parametro,
@@ -610,7 +620,7 @@ impl Proyecto {
                     let mut animados = HashSet::new();
                     for p in &c.pistas {
                         p.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
-                        if !animados.insert(p.parametro) {
+                        if !animados.insert((p.parametro, p.pieza.clone())) {
                             return Err(error!("capa {}: dos pistas para {:?}", c.id, p.parametro));
                         }
                     }

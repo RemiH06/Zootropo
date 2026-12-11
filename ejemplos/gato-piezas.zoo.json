@@ -70,7 +70,8 @@
                 "piezas": [
                   {
                     "id": "cola",
-                    "fuente": "cola"
+                    "fuente": "cola",
+                    "padre": "cuerpo"
                   },
                   {
                     "id": "cuerpo",
@@ -78,15 +79,18 @@
                   },
                   {
                     "id": "oreja-izquierda",
-                    "fuente": "oreja-izquierda"
+                    "fuente": "oreja-izquierda",
+                    "padre": "cabeza"
                   },
                   {
                     "id": "oreja-derecha",
-                    "fuente": "oreja-derecha"
+                    "fuente": "oreja-derecha",
+                    "padre": "cabeza"
                   },
                   {
                     "id": "cabeza",
-                    "fuente": "cabeza"
+                    "fuente": "cabeza",
+                    "padre": "cuerpo"
                   },
                   {
                     "id": "detalle-ojos",
@@ -117,6 +121,27 @@
                     {
                       "t": 5.0,
                       "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "cabeza",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -15.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 15.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -15.0,
                       "curva": "lineal"
                     }
                   ]

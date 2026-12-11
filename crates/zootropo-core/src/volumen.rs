@@ -58,6 +58,14 @@ pub struct Pieza {
     textura: Imagen,
     /// z del plano medio, en pixeles del lienzo.
     pub profundidad: f64,
+    /// Ventaja en la prueba de profundidad, en la dirección de la vista: cuánto más
+    /// adelante "cuenta" la pieza sin moverse. Una pieza cosida a su padre se queda en
+    /// su plano y gana con esto donde el dibujo la pone encima; como no se desplaza,
+    /// al girar no flota (paralaje).
+    pub sesgo: f64,
+    /// Punto sobre el que gira, en pixeles del lienzo (z: su plano medio).
+    pub pivote: [f64; 3],
+    pub padre: Option<usize>,
 }
 
 /// Lo que hace falta para armar una pieza del muñeco.
@@ -73,6 +81,11 @@ pub struct EntradaPieza {
     /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
     /// abajo a arriba.
     pub detalles: Vec<(Imagen, [f64; 2])>,
+    /// Índice (en estas entradas) de la pieza a la que va cosida: comparte su plano
+    /// medio y gira con ella.
+    pub padre: Option<usize>,
+    /// Sin él: el centro de lo que la pieza comparte con su padre, o el de su caja.
+    pub pivote: Option<[f64; 2]>,
 }
 
 /// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
@@ -141,6 +154,8 @@ impl Muneco {
             profundidad: None,
             bisel: None,
             detalles: Vec::new(),
+            padre: None,
+            pivote: None,
         }])
     }
 
@@ -148,9 +163,16 @@ impl Muneco {
     /// profundidad que la deja delante de las de abajo donde se tapan: así, de frente,
     /// el muñeco se ve como el dibujo (RF-V2-06).
     pub fn nuevo(entradas: Vec<EntradaPieza>) -> Result<Muneco> {
-        let mut piezas: Vec<Pieza> = Vec::with_capacity(entradas.len());
-        let mut alturas: Vec<Alturas> = Vec::with_capacity(entradas.len());
-        for (i, e) in entradas.into_iter().enumerate() {
+        let n = entradas.len();
+        if let Some(i) = (0..n).find(|&i| entradas[i].padre.is_some_and(|p| p >= n || p == i)) {
+            return Err(error!("pieza {}: padre inválido", i + 1));
+        }
+        // Primero lo de cada pieza y la profundidad que se ve de frente («de prueba»):
+        // la menor que la deja delante de las de abajo donde se tapan.
+        let mut preparadas = Vec::with_capacity(n);
+        let mut alturas: Vec<Alturas> = Vec::with_capacity(n);
+        let mut prueba: Vec<f64> = Vec::with_capacity(n);
+        for (i, e) in entradas.iter().enumerate() {
             let malla = Malla::de_imagen(&e.imagen).map_err(|err| error!("pieza {}: {err}", i + 1))?;
             let mut textura = textura_extendida(&e.imagen);
             for (detalle, origen) in &e.detalles {
@@ -162,16 +184,43 @@ impl Muneco {
             }
             let inflado = Inflado::de(&malla, e.bisel);
             let h = Alturas::de(&malla, &inflado, &e.imagen, e.origen, e.grosor);
-            let profundidad = e.profundidad.unwrap_or_else(|| {
+            let t = e.profundidad.unwrap_or_else(|| {
                 (0..i)
-                    .filter_map(|j| {
-                        h.encima_de(&alturas[j])
-                            .map(|dh| piezas[j].profundidad + dh + MARGEN_PROFUNDIDAD)
-                    })
+                    .filter_map(|j| h.encima_de(&alturas[j]).map(|dh| prueba[j] + dh + MARGEN_PROFUNDIDAD))
                     .fold(0.0, f64::max)
             });
+            prueba.push(t);
             alturas.push(h);
-            piezas.push(Pieza::nueva(&malla, &inflado, textura, e.origen, e.grosor, profundidad));
+            preparadas.push((malla, inflado, textura));
+        }
+        // La profundidad de verdad: la de prueba, o la del padre si va cosida (sin
+        // profundidad propia). Se sube por los padres; sin ciclos, porque cada paso
+        // cuenta y hay n piezas.
+        let geometrica = |i: usize| -> Result<f64> {
+            let mut j = i;
+            for _ in 0..=n {
+                match (entradas[j].profundidad, entradas[j].padre) {
+                    (None, Some(p)) => j = p,
+                    _ => return Ok(prueba[j]),
+                }
+            }
+            Err(error!("pieza {}: los padres forman un ciclo", i + 1))
+        };
+        let mut piezas: Vec<Pieza> = Vec::with_capacity(n);
+        for (i, ((malla, inflado, textura), e)) in preparadas.into_iter().zip(&entradas).enumerate() {
+            let d = geometrica(i)?;
+            let mut pieza = Pieza::nueva(&malla, &inflado, textura, e.origen, e.grosor, d);
+            pieza.sesgo = prueba[i] - d;
+            pieza.padre = e.padre;
+            let centro = match (e.pivote, e.padre) {
+                (Some(p), _) => p,
+                (None, Some(p)) => alturas[i]
+                    .centro_comun(&alturas[p])
+                    .unwrap_or_else(|| alturas[i].centro()),
+                (None, None) => alturas[i].centro(),
+            };
+            pieza.pivote = [centro[0], centro[1], d];
+            piezas.push(pieza);
         }
         let (mut a, mut b) = ([f64::MAX; 3], [f64::MIN; 3]);
         for v in piezas.iter().flat_map(|p| &p.vertices) {
@@ -239,6 +288,9 @@ impl Pieza {
             frente,
             textura,
             profundidad,
+            sesgo: 0.0,
+            pivote: [0.0, 0.0, profundidad],
+            padre: None,
         }
     }
 }
@@ -322,6 +374,33 @@ impl Alturas {
             ],
             h,
         }
+    }
+
+    /// Centro de los pixeles que cubre, en pixeles del lienzo.
+    fn centro(&self) -> [f64; 2] {
+        self.centro_comun(self).unwrap_or([
+            self.caja[0] as f64 + self.caja[2] as f64 / 2.0,
+            self.caja[1] as f64 + self.caja[3] as f64 / 2.0,
+        ])
+    }
+
+    /// Centro de los pixeles que cubren las dos piezas.
+    fn centro_comun(&self, otra: &Alturas) -> Option<[f64; 2]> {
+        let [ax, ay, aw, ah] = self.caja;
+        let [bx, by, bw, bh] = otra.caja;
+        let (mut sx, mut sy, mut n) = (0.0, 0.0, 0u64);
+        for y in ay.max(by)..(ay + ah).min(by + bh) {
+            for x in ax.max(bx)..(ax + aw).min(bx + bw) {
+                if self.h[((y - ay) * aw + (x - ax)) as usize] >= 0.0
+                    && otra.h[((y - by) * bw + (x - bx)) as usize] >= 0.0
+                {
+                    sx += x as f64 + 0.5;
+                    sy += y as f64 + 0.5;
+                    n += 1;
+                }
+            }
+        }
+        (n > 0).then(|| [sx / n as f64, sy / n as f64])
     }
 
     /// Cuánto tiene que subir esta pieza para quedar delante de `abajo` donde las dos
@@ -439,6 +518,88 @@ impl Rotacion {
     }
 }
 
+/// Matriz de 3 × 3 para girar una pieza sobre su pivote.
+#[derive(Clone, Copy, PartialEq)]
+struct Mat3([[f64; 3]; 3]);
+
+impl Mat3 {
+    /// Primero `rotacion` en el plano del dibujo (a favor de las manecillas, con y
+    /// hacia abajo), luego `giro` (eje vertical) y luego `inclinacion` (eje
+    /// horizontal), con los mismos signos que la vista.
+    fn de_pose([giro, inclinacion, rotacion]: [f64; 3]) -> Mat3 {
+        let (sr, cr) = libm::sincos(rotacion.to_radians());
+        let (sg, cg) = libm::sincos(giro.to_radians());
+        let (si, ci) = libm::sincos(inclinacion.to_radians());
+        let rz = Mat3([[cr, -sr, 0.0], [sr, cr, 0.0], [0.0, 0.0, 1.0]]);
+        let ry = Mat3([[cg, 0.0, sg], [0.0, 1.0, 0.0], [-sg, 0.0, cg]]);
+        let rx = Mat3([[1.0, 0.0, 0.0], [0.0, ci, -si], [0.0, si, ci]]);
+        rx.por(&ry).por(&rz)
+    }
+
+    fn por(&self, o: &Mat3) -> Mat3 {
+        let mut m = [[0.0; 3]; 3];
+        for (i, fila) in m.iter_mut().enumerate() {
+            for (j, v) in fila.iter_mut().enumerate() {
+                *v = self.0[i][0] * o.0[0][j] + self.0[i][1] * o.0[1][j] + self.0[i][2] * o.0[2][j];
+            }
+        }
+        Mat3(m)
+    }
+
+    fn aplicar(&self, v: [f64; 3]) -> [f64; 3] {
+        let m = &self.0;
+        [
+            m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+            m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+            m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
+        ]
+    }
+}
+
+/// Giro y traslación de una pieza en el mundo; `None` si no se mueve.
+type Mundo = Option<(Mat3, [f64; 3])>;
+
+/// Dónde queda cada pieza con las poses del cuadro: giro y traslación del mundo, o
+/// `None` si ni ella ni sus padres se mueven (así, sin poses, los bytes son los de
+/// antes). Cada pieza gira sobre su pivote y luego con su padre.
+fn mundos(m: &Muneco, poses: &[[f64; 3]]) -> Vec<Mundo> {
+    let n = m.piezas.len();
+    let mut salida: Vec<Option<Mundo>> = vec![None; n];
+    fn uno(
+        i: usize,
+        m: &Muneco,
+        poses: &[[f64; 3]],
+        hechas: &mut Vec<Option<Mundo>>,
+        pasos: usize,
+    ) -> Mundo {
+        if let Some(h) = hechas[i] {
+            return h;
+        }
+        let pose = poses.get(i).copied().unwrap_or([0.0; 3]);
+        let local = (pose != [0.0; 3]).then(|| {
+            let r = Mat3::de_pose(pose);
+            let c = m.piezas[i].pivote;
+            let rc = r.aplicar(c);
+            (r, [c[0] - rc[0], c[1] - rc[1], c[2] - rc[2]])
+        });
+        let padre = match m.piezas[i].padre {
+            Some(p) if pasos < m.piezas.len() => uno(p, m, poses, hechas, pasos + 1),
+            _ => None,
+        };
+        let total = match (padre, local) {
+            (None, l) => l,
+            (Some(w), None) => Some(w),
+            (Some((rp, tp)), Some((rl, tl))) => {
+                let t = rp.aplicar(tl);
+                Some((rp.por(&rl), [t[0] + tp[0], t[1] + tp[1], t[2] + tp[2]]))
+            }
+        };
+        hechas[i] = Some(total);
+        total
+    }
+    (0..n).map(|i| uno(i, m, poses, &mut salida, 0)).collect()
+}
+
 /// Búferes del rasterizador, reusados entre cuadros.
 pub struct Lienzo {
     ancho: usize,
@@ -460,7 +621,9 @@ impl Lienzo {
 
     /// Dibuja el muñeco y deja el resultado en `salida` (RGBA premultiplicado, ancho ×
     /// alto, lo que no es muñeco transparente).
-    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, estilo: &Estilo, salida: &mut [u8]) {
+    /// `poses`: por pieza, [giro, inclinacion, rotacion] en grados sobre su pivote
+    /// (vacío: todas quietas).
+    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, poses: &[[f64; 3]], estilo: &Estilo, salida: &mut [u8]) {
         let s = MUESTREO as f64;
         let rot = Rotacion::de(vista);
         let (cx, cy) = (vista.centro[0] * s, vista.centro[1] * s);
@@ -470,10 +633,34 @@ impl Lienzo {
             let q = rot.aplicar([p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
             [cx + q[0] * k, cy + q[1] * k, q[2] * k]
         };
+        let mundos = mundos(muneco, poses);
+        // Las direcciones (normales) de cada pieza: su giro y luego el de la vista.
+        let girar = |w: &Mundo, d: [f64; 3]| match w {
+            Some((r, _)) => rot.aplicar(r.aplicar(d)),
+            None => rot.aplicar(d),
+        };
         let pantallas: Vec<Vec<[f64; 3]>> = muneco
             .piezas
             .iter()
-            .map(|p| p.vertices.iter().map(|v| a_pantalla(v.p)).collect())
+            .zip(&mundos)
+            .map(|(p, w)| {
+                let sesgo = p.sesgo * k;
+                p.vertices
+                    .iter()
+                    .map(|v| {
+                        let q = match w {
+                            Some((r, t)) => {
+                                let q = r.aplicar(v.p);
+                                [q[0] + t[0], q[1] + t[1], q[2] + t[2]]
+                            }
+                            None => v.p,
+                        };
+                        let mut s = a_pantalla(q);
+                        s[2] += sesgo;
+                        s
+                    })
+                    .collect()
+            })
             .collect();
 
         // Solo se limpia y se promedia la caja de pixeles que el muñeco (con su
@@ -510,16 +697,16 @@ impl Lienzo {
             [sa * ce, -se, ca * ce]
         };
         let medio = normalizar([luz[0], luz[1], luz[2] + 1.0]);
-        let eje_z = rot.aplicar([0.0, 0.0, 1.0]);
         // De la pieza de arriba a la de abajo: lo que queda tapado falla la prueba de
         // profundidad antes de sombrearse.
-        for (pieza, pantalla) in muneco.piezas.iter().zip(&pantallas).rev() {
+        for ((pieza, pantalla), w) in muneco.piezas.iter().zip(&pantallas).zip(&mundos).rev() {
+            let eje_z = girar(w, [0.0, 0.0, 1.0]);
             let tex = &pieza.textura;
             // Parte horizontal de la normal (−g·∇u), ya girada.
             let horizontal: Vec<[f64; 3]> = pieza
                 .vertices
                 .iter()
-                .map(|v| rot.aplicar([-v.g[0], -v.g[1], 0.0]))
+                .map(|v| girar(w, [-v.g[0], -v.g[1], 0.0]))
                 .collect();
             for (j, t) in pieza.triangulos.iter().enumerate() {
                 let z = if j < pieza.frente { eje_z } else { eje_z.map(|c| -c) };
@@ -557,13 +744,13 @@ impl Lienzo {
             let ancho = estilo.contorno * s;
             let empuje = EMPUJE_CONTORNO * muneco.lado * k;
             let tinta = estilo.tinta.0;
-            for (pieza, pantalla) in muneco.piezas.iter().zip(&pantallas) {
+            for ((pieza, pantalla), w) in muneco.piezas.iter().zip(&pantallas).zip(&mundos) {
                 let mut de_espaldas = Vec::with_capacity(pantalla.len());
                 let casco: Vec<[f64; 3]> = pantalla
                     .iter()
                     .zip(&pieza.vertices)
                     .map(|(p, v)| {
-                        let n = rot.aplicar(v.n);
+                        let n = girar(w, v.n);
                         de_espaldas.push(n[2] < -CASCO_OCULTO);
                         [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje]
                     })
