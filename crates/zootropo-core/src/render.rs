@@ -6,19 +6,21 @@
 //! renderizar en cualquier orden o repartir en lotes, y la memoria no crece con la
 //! duración (RNF-10).
 
+use crate::cine::{self, ParametrosCine};
 use crate::color::Rgba;
 use crate::contorno::{self, Figura, Punto};
+use crate::dunas::{self, ParametrosDunas};
 use crate::fourier::Espectro;
 use crate::humo;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{
-    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa,
+    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, Toma,
     validar_resolucion,
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
-use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Vista};
+use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Tela, Vista};
 use crate::{Result, error};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -168,6 +170,8 @@ struct CapaPreparada {
     volumen: Option<Box<VolumenPreparado>>,
     /// Solo en capas `humo`: sus parámetros, con la semilla del proyecto ya mezclada.
     humo: Option<ParametrosHumo>,
+    /// Solo en capas `dunas`: igual, y cuál de las capas le da sombra.
+    dunas: Option<(ParametrosDunas, Option<usize>)>,
 }
 
 /// Imágenes ya preparadas, por asset y si cuentan completas.
@@ -577,6 +581,7 @@ pub struct Renderizador {
     capas: Vec<CapaPreparada>,
     pixmap: Pixmap,
     cadena: Vec<Punto>,
+    cine: Option<ParametrosCine>,
 }
 
 impl Renderizador {
@@ -623,7 +628,7 @@ impl Renderizador {
                     volumen = Some(Box::new(v));
                     (vec![Vec::new()], [0.0, 0.0], lado)
                 }
-                TipoCapa::Humo => (vec![Vec::new()], [0.0, 0.0], 1.0),
+                TipoCapa::Humo | TipoCapa::Dunas => (vec![Vec::new()], [0.0, 0.0], 1.0),
             };
             let mut preparada = CapaPreparada {
                 geometria: Geometria::de(capa),
@@ -638,9 +643,11 @@ impl Renderizador {
                 color_epiciclos: Rgba([0; 4]),
                 volumen,
                 humo: None,
+                dunas: None,
             };
             preparada.retocar(capa)?;
             preparada.humo = humo_de(capa, proyecto);
+            preparada.dunas = dunas_de(capa, toma, proyecto);
             capas.push(preparada);
         }
         let [ancho, alto] = ajustes.resolucion;
@@ -652,6 +659,7 @@ impl Renderizador {
             capas,
             pixmap: Pixmap::new(ancho, alto).expect("resolución validada"),
             cadena: Vec::new(),
+            cine: toma.cine.clone(),
         })
     }
 
@@ -701,6 +709,7 @@ impl Renderizador {
             }
             preparada.retocar(capa)?;
             preparada.humo = humo_de(capa, proyecto);
+            preparada.dunas = dunas_de(capa, toma, proyecto);
         }
         if ajustes.resolucion != self.ajustes.resolucion {
             let [ancho, alto] = ajustes.resolucion;
@@ -712,6 +721,7 @@ impl Renderizador {
         self.ajustes = ajustes;
         self.cuadros = (toma.duracion * ajustes.fps as f64).round() as u64;
         self.fondo = fondo;
+        self.cine = toma.cine.clone();
         Ok(true)
     }
 
@@ -742,11 +752,39 @@ impl Renderizador {
             self.pixmap.fill(self.fondo.a_skia());
         }
 
-        for capa in &mut self.capas {
-            if capa.volumen.is_some() {
-                dibujar_volumen(capa, t, [ancho, alto], unidad, &mut self.pixmap);
+        // Las figuras van antes que nada: las dunas necesitan su silueta para la sombra.
+        for capa in self.capas.iter_mut().filter(|c| c.volumen.is_some()) {
+            dibujar_volumen(capa, t, [ancho, alto], unidad);
+        }
+        for n in 0..self.capas.len() {
+            let capa = &self.capas[n];
+            if let Some(v) = &capa.volumen {
+                self.pixmap.draw_pixmap(
+                    0,
+                    0,
+                    v.capa.as_ref(),
+                    &PixmapPaint::default(),
+                    Transform::identity(),
+                    None,
+                );
                 continue;
             }
+            if let Some((d, figura)) = &capa.dunas {
+                let p = &capa.parametros;
+                let vista = dunas::Vista {
+                    x: capa.valor(Parametro::X, p.x, t),
+                    y: capa.valor(Parametro::Y, p.y, t).max(0.05),
+                    foco: capa.valor(Parametro::Escala, p.escala, t).max(0.05),
+                    t,
+                };
+                let figura = figura
+                    .and_then(|i| self.capas[i].volumen.as_ref())
+                    .map(|v| v.capa.data());
+                let tam = self.ajustes.resolucion.map(|v| v as usize);
+                dunas::dibujar(d, &vista, figura, tam, self.pixmap.data_mut());
+                continue;
+            }
+            let capa = &mut self.capas[n];
             if let Some(h) = &capa.humo {
                 let p = &capa.parametros;
                 let vista = humo::Vista {
@@ -918,6 +956,10 @@ impl Renderizador {
                 }
             }
         }
+        if let Some(c) = self.cine.as_ref().filter(|_| !self.transparente) {
+            let tam = self.ajustes.resolucion.map(|v| v as usize);
+            cine::aplicar(c, i, tam, self.pixmap.data_mut());
+        }
         &self.pixmap
     }
 }
@@ -929,8 +971,18 @@ fn humo_de(capa: &Capa, proyecto: &Proyecto) -> Option<ParametrosHumo> {
     })
 }
 
-/// Dibuja una capa `volumen` en su propio pixmap y lo compone sobre el cuadro.
-fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], unidad: f64, destino: &mut Pixmap) {
+fn dunas_de(capa: &Capa, toma: &Toma, proyecto: &Proyecto) -> Option<(ParametrosDunas, Option<usize>)> {
+    let mut d = capa.dunas.clone()?;
+    d.semilla ^= proyecto.semilla as u32;
+    let figura = d
+        .figura
+        .as_ref()
+        .and_then(|f| toma.capas.iter().position(|c| c.id == *f));
+    Some((d, figura))
+}
+
+/// Dibuja una capa `volumen` en su propio pixmap.
+fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], unidad: f64) {
     let p = &capa.parametros;
     let base = capa.color(t);
     let escala = capa.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
@@ -968,6 +1020,27 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
             pose[k] = p.valor(t);
         }
     }
+    let VolumenPreparado {
+        muneco,
+        ids,
+        parametros,
+        ..
+    } = &mut *v;
+    for (pieza, id) in muneco.piezas.iter_mut().zip(ids.iter()) {
+        let valor = |q: Parametro, fijo: f64| {
+            let mut suyas = capa.pistas.iter().filter(|p| p.parametro == q);
+            suyas
+                .find(|p| p.pieza.as_deref() == Some(id.as_str()))
+                .map_or(fijo, |p| p.valor(t))
+        };
+        let onda = parametros.piezas.iter().find(|q| q.id == *id).and_then(|q| q.onda);
+        pieza.tela = onda.map(|onda| Tela {
+            onda,
+            fuerza: valor(Parametro::Onda, 1.0),
+            dobla: valor(Parametro::Dobla, 0.0),
+            t,
+        });
+    }
     let estilo = Estilo {
         luz,
         bandas,
@@ -983,14 +1056,6 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
     };
     v.lienzo
         .dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
-    destino.draw_pixmap(
-        0,
-        0,
-        v.capa.as_ref(),
-        &PixmapPaint::default(),
-        Transform::identity(),
-        None,
-    );
 }
 
 /// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).

@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 7), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 8), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -26,7 +26,9 @@ export type Parametro =
   | 'luz_altura'
   | 'visible'
   | 'mueve_x'
-  | 'mueve_y';
+  | 'mueve_y'
+  | 'onda'
+  | 'dobla';
 
 export interface Keyframe {
   t: number;
@@ -96,6 +98,8 @@ export interface PiezaVolumen {
   perfil?: Perfil;
   radio?: number;
   relieve?: PuntoRelieve[];
+  /** Ondea como tela desde su pivote. Se edita en el archivo. */
+  onda?: { direccion: number; amplitud: number; largo: number; velocidad: number; fase?: number };
 }
 
 export interface ParametrosVolumen {
@@ -140,14 +144,16 @@ export interface ParametrosHumo {
 
 export interface Capa {
   id: string;
-  tipo: 'fourier' | 'morph' | 'volumen' | 'humo';
-  /** Falta en las capas `volumen` (cada pieza trae la suya) y en las `humo`. */
+  tipo: 'fourier' | 'morph' | 'volumen' | 'humo' | 'dunas';
+  /** Falta en las capas `volumen` (cada pieza trae la suya) y en las `humo` y `dunas`. */
   fuente?: string;
   destinos?: string[];
   parametros: ParametrosFourier;
   vectorizacion?: ParametrosVectorizacion;
   volumen?: ParametrosVolumen;
   humo?: ParametrosHumo;
+  /** Un desierto por fórmula (ver `ParametrosDunas` en el núcleo). Se edita en el archivo. */
+  dunas?: Record<string, unknown>;
   pistas: Pista[];
 }
 
@@ -155,6 +161,8 @@ export interface Toma {
   id: string;
   duracion: number;
   capas: Capa[];
+  /** Resplandor, viñeta, grano y contraste de la cámara. Se edita en el archivo. */
+  cine?: Record<string, number>;
 }
 
 export interface Escena {
@@ -179,7 +187,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 7;
+export const VERSION = 8;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
@@ -188,9 +196,9 @@ export function esDeVolumen(p: Parametro): p is ParametroVolumen {
 }
 
 /** Los que solo tienen sentido en una pieza: siempre van con pista. */
-export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y';
+export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y' | 'onda' | 'dobla';
 export function esDePieza(p: Parametro): p is ParametroPieza {
-  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y';
+  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y' || p === 'onda' || p === 'dobla';
 }
 
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */

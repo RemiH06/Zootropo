@@ -52,6 +52,10 @@ pub enum Parametro {
     /// Igual que `mueve_x`, hacia abajo.
     #[serde(rename = "mueve_y")]
     MueveY,
+    /// Solo en una pieza con `onda`: multiplica su amplitud (0 sin viento, 1 normal).
+    Onda,
+    /// Solo en una pieza con `onda`: grados que se dobla de su pivote a la punta.
+    Dobla,
 }
 
 impl Parametro {
@@ -70,6 +74,8 @@ impl Parametro {
                 | Parametro::Visible
                 | Parametro::MueveX
                 | Parametro::MueveY
+                | Parametro::Onda
+                | Parametro::Dobla
         )
     }
 }

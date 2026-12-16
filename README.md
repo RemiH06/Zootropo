@@ -94,6 +94,12 @@ En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/gale
 - `recorte` en un detalle: solo se ve dentro de otro. Con el iris recortado por el ojo y las dos pistas de arriba, el personaje mira a donde sea.
 - `color_luz` en el acabado pintado: de qué color es la luz.
 
+`ejemplos/escena/desierto.zoo.json` son tres tomas de una caminante en un desierto (`muestras/escena/desierto.py`; el personaje es de Remi). Agrega:
+
+- Capas `dunas`: terreno, sol, bruma y arena en el aire por fórmula, en metros. Con `figura` y `distancia`, una capa `volumen` le hace sombra a la arena.
+- `onda` en una pieza: ondea como tela desde su pivote. Sus pistas `onda` y `dobla` le quitan el viento o la doblan.
+- `cine` en una toma: resplandor, viñeta, grano y contraste sobre el cuadro ya compuesto.
+
 `ejemplos/volumen.zoo.json` es el gato como una sola pieza; con `--transparente` sale con alfa.
 
 Para compilar, probar o renderizar en otra máquina con Rust por SSH, sobre una copia de los cambios locales: `scripts/remoto.sh 'cargo test --release --workspace'` (con `-t ruta` trae un resultado).

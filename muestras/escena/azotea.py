@@ -389,7 +389,7 @@ def capa_volumen(m, ident, carpeta, assets, **parametros):
         else:
             solida = corto
         piezas.append(q)
-    return capa(ident, "volumen", m.pistas, dict(escala=m.escala, colores_originales=True, **parametros), volumen={**dict(grosor=1.0, brillo=True, borde=True), **m.volumen, "piezas": piezas})
+    return capa(ident, "volumen", m.pistas, {"escala": m.escala, "colores_originales": True, **parametros}, volumen={**dict(grosor=1.0, brillo=True, borde=True), **m.volumen, "piezas": piezas})
 
 
 def capa(ident, tipo, pistas, parametros, **bloque_):

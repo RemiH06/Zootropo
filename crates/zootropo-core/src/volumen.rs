@@ -11,6 +11,9 @@ pub mod acabado;
 pub mod malla;
 pub mod pincel;
 pub mod relieve;
+mod tela;
+
+pub use tela::Tela;
 
 use crate::color::Rgba;
 use crate::contorno::Punto;
@@ -89,6 +92,8 @@ pub struct Pieza {
     /// Punto sobre el que gira, en pixeles del lienzo (z: su plano medio).
     pub pivote: [f64; 3],
     pub padre: Option<usize>,
+    /// Cómo ondea en el cuadro que sigue; `None`, rígida.
+    pub tela: Option<Tela>,
     /// Las pinceladas ya hechas: las suyas no cambian de un cuadro a otro, y las de su
     /// imagen se comparten (ver `Base`).
     trazos: Mutex<Option<TrazosHechos>>,
@@ -495,6 +500,7 @@ impl Pieza {
             sesgo: 0.0,
             pivote: [0.0, 0.0, profundidad],
             padre: None,
+            tela: None,
             trazos: Mutex::new(None),
             hechos: Arc::default(),
             detalles: Vec::new(),
@@ -907,21 +913,29 @@ impl Lienzo {
             Some((r, _)) => rot.aplicar(r.aplicar(d)),
             None => rot.aplicar(d),
         };
+        let telas: Vec<Option<Vec<tela::Deformado>>> = muneco
+            .piezas
+            .iter()
+            .map(|p| p.tela.map(|t| t.deformar(&p.vertices, p.pivote)))
+            .collect();
         let pantallas: Vec<Vec<[f64; 3]>> = muneco
             .piezas
             .iter()
             .zip(&mundos)
-            .map(|(p, w)| {
+            .zip(&telas)
+            .map(|((p, w), tela)| {
                 let sesgo = p.sesgo * k;
                 p.vertices
                     .iter()
-                    .map(|v| {
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let vp = tela.as_ref().map_or(v.p, |d| d[i].p);
                         let q = match w {
                             Some((r, t)) => {
-                                let q = r.aplicar(v.p);
+                                let q = r.aplicar(vp);
                                 [q[0] + t[0], q[1] + t[1], q[2] + t[2]]
                             }
-                            None => v.p,
+                            None => vp,
                         };
                         let mut s = a_pantalla(q);
                         s[2] += sesgo;
@@ -989,8 +1003,9 @@ impl Lienzo {
             .iter()
             .zip(&pantallas)
             .zip(&mundos)
+            .zip(&telas)
             .enumerate()
-            .map(|(i, ((pieza, pantalla), w))| Puesta {
+            .map(|(i, (((pieza, pantalla), w), tela))| Puesta {
                 pieza,
                 pantalla,
                 id: i as u16 + 1,
@@ -998,12 +1013,28 @@ impl Lienzo {
                 horizontal: pieza
                     .vertices
                     .iter()
-                    .map(|v| girar(w, [-v.g[0], -v.g[1], 0.0]))
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let (x, y) = (-v.g[0], -v.g[1]);
+                        match tela {
+                            Some(d) => {
+                                let (s, c) = d[i].giro;
+                                girar(w, [x * c - y * s, x * s + y * c, 0.0])
+                            }
+                            None => girar(w, [x, y, 0.0]),
+                        }
+                    })
                     .collect(),
                 comba: pieza
                     .vertices
                     .iter()
-                    .map(|v| girar(w, [v.comba[0], v.comba[1], 0.0]))
+                    .enumerate()
+                    .map(|(i, v)| {
+                        // Los pliegues, en la escala de la normal de este punto.
+                        let alto = (2.0 * v.u.max(0.0)).sqrt();
+                        let f = tela.as_ref().map_or([0.0; 2], |d| d[i].pliegue);
+                        girar(w, [v.comba[0] + f[0] * alto, v.comba[1] + f[1] * alto, 0.0])
+                    })
                     .collect(),
             })
             .collect();

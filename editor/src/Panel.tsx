@@ -6,6 +6,7 @@ import type { Capa } from './proyecto.ts';
 
 function descripcion(c: Capa): string {
   if (c.humo) return 'humo';
+  if (c.dunas) return 'dunas';
   if (c.volumen) return `${c.volumen.piezas.length} piezas`;
   return c.tipo === 'morph' ? `morph ${c.fuente} → ${c.destinos?.join(' → ')}` : (c.fuente ?? '');
 }

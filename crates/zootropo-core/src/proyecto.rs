@@ -4,7 +4,9 @@
 //! la representación más corta que se lee de vuelta igual, así que guardar, abrir y
 //! volver a guardar da el mismo archivo byte a byte (RF-11).
 
+use crate::cine::ParametrosCine;
 use crate::color::Rgba;
+use crate::dunas::ParametrosDunas;
 use crate::pistas::{Parametro, Pista};
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
@@ -31,7 +33,8 @@ use std::path::Path;
 ///   Las capas de antes no cambian.
 /// - 7: pistas `mueve_x` y `mueve_y` de las piezas y detalles de un muñeco, y el
 ///   `recorte` de un detalle. Las capas de antes no cambian.
-pub const VERSION: u32 = 7;
+/// - 8: capas `dunas`, el acabado `cine` de una toma y la `onda` de una pieza. Lo de antes no cambia.
+pub const VERSION: u32 = 8;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -79,6 +82,10 @@ pub struct Toma {
     /// Segundos.
     pub duracion: f64,
     pub capas: Vec<Capa>,
+    /// Lo que la cámara le hace al cuadro ya compuesto: resplandor, viñeta, grano. No se
+    /// aplica con fondo transparente.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cine: Option<ParametrosCine>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +104,8 @@ pub enum TipoCapa {
     /// (de dónde sale), `escala` (cuánto sube, en fracción del lado menor del cuadro) y
     /// `color` (el de la luz; su alfa, la opacidad); lo demás va en `humo`.
     Humo,
+    /// Un desierto con su cielo, dibujado por fórmula (ver `ParametrosDunas`).
+    Dunas,
 }
 
 /// Cómo se reparte el avance entre los contornos de una capa.
@@ -137,6 +146,9 @@ pub struct Capa {
     /// Obligatorio en las capas `humo` y prohibido en las demás.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub humo: Option<ParametrosHumo>,
+    /// Obligatorio en las capas `dunas` y prohibido en las demás.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dunas: Option<ParametrosDunas>,
     /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
     pub pistas: Vec<Pista>,
 }
@@ -388,6 +400,34 @@ pub struct PiezaVolumen {
     /// contorno.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relieve: Vec<PuntoRelieve>,
+    /// Ondea como tela desde su pivote (una venda, un mechón). Sin ella es rígida.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub onda: Option<Onda>,
+}
+
+/// La onda que recorre una pieza de tela, del pivote a la punta suelta.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Onda {
+    /// Hacia dónde cuelga o vuela desde el pivote, en grados: 0 a la derecha, 90 abajo.
+    pub direccion: f64,
+    /// Cuánto se aparta la punta y cuánto mide una onda, en pixeles del lienzo.
+    pub amplitud: f64,
+    pub largo: f64,
+    /// Ondas por segundo, y en qué parte de la onda empieza (de 0 a 1).
+    pub velocidad: f64,
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub fase: f64,
+}
+
+impl Onda {
+    fn validar(&self) -> Result<()> {
+        let todos = [self.direccion, self.amplitud, self.velocidad, self.fase];
+        if todos.iter().any(|v| !v.is_finite() || v.abs() > 1e5) || !(1.0..=1e5).contains(&self.largo) {
+            return Err(error!("onda: números fuera de rango (el largo, de 1 a 100 000)"));
+        }
+        Ok(())
+    }
 }
 
 /// Un punto de altura sobre una pieza, en pixeles del lienzo.
@@ -466,6 +506,7 @@ impl PiezaVolumen {
             perfil: Perfil::Globo,
             radio: None,
             relieve: Vec::new(),
+            onda: None,
         }
     }
 }
@@ -536,6 +577,12 @@ impl ParametrosVolumen {
                 .chain(&p.profundidad)
                 .chain(p.pivote.iter().flatten())
                 .all(|v| v.is_finite());
+            if let Some(o) = &p.onda {
+                o.validar().map_err(|e| error!("volumen: pieza {}: {e}", p.id))?;
+                if p.detalle {
+                    return Err(error!("volumen: {}: un detalle no lleva «onda»", p.id));
+                }
+            }
             if let Some(r) = p.radio {
                 if p.perfil == Perfil::Globo {
                     return Err(error!(
@@ -661,7 +708,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // De la 1 a la 7: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 8: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
@@ -713,8 +760,10 @@ impl Proyecto {
                         vectorizacion,
                         volumen: None,
                         humo: None,
+                        dunas: None,
                         pistas,
                     }],
+                    cine: None,
                 }],
             }],
             assets: vec![asset],
@@ -762,6 +811,9 @@ impl Proyecto {
                 if !(t.duracion > 0.0 && t.duracion <= 86_400.0) {
                     return Err(error!("toma {}: duración {} s fuera de rango", t.id, t.duracion));
                 }
+                if let Some(c) = &t.cine {
+                    c.validar().map_err(|e| error!("toma {}: {e}", t.id))?;
+                }
                 let mut ids_capas = HashSet::new();
                 for c in &t.capas {
                     if !ids_capas.insert(c.id.as_str()) {
@@ -769,13 +821,14 @@ impl Proyecto {
                     }
                     let volumen = c.tipo == TipoCapa::Volumen;
                     let humo = c.tipo == TipoCapa::Humo;
-                    if (volumen || humo) != c.fuente.is_empty() {
+                    let dunas = c.tipo == TipoCapa::Dunas;
+                    if (volumen || humo || dunas) != c.fuente.is_empty() {
                         return Err(error!(
                             "capa {}: {}",
                             c.id,
                             match c.tipo {
                                 TipoCapa::Volumen => "una capa volumen no lleva fuente: cada pieza tiene la suya",
-                                TipoCapa::Humo => "una capa humo no lleva fuente",
+                                TipoCapa::Humo | TipoCapa::Dunas => "una capa humo o dunas no lleva fuente",
                                 _ => "falta la fuente",
                             }
                         ));
@@ -784,6 +837,22 @@ impl Proyecto {
                         (Some(h), true) => h.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
                         (None, true) => return Err(error!("capa {}: una capa humo necesita el bloque «humo»", c.id)),
                         (Some(_), false) => return Err(error!("capa {}: «humo» solo aplica a capas humo", c.id)),
+                        (None, false) => {}
+                    }
+                    match (&c.dunas, dunas) {
+                        (Some(d), true) => {
+                            d.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
+                            if let Some(f) = &d.figura
+                                && !t.capas.iter().any(|q| q.id == *f && q.tipo == TipoCapa::Volumen)
+                            {
+                                return Err(error!(
+                                    "capa {}: la figura «{f}» no es una capa volumen de la toma",
+                                    c.id
+                                ));
+                            }
+                        }
+                        (None, true) => return Err(error!("capa {}: una capa dunas necesita el bloque «dunas»", c.id)),
+                        (Some(_), false) => return Err(error!("capa {}: «dunas» solo aplica a capas dunas", c.id)),
                         (None, false) => {}
                     }
                     let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
@@ -823,14 +892,15 @@ impl Proyecto {
                         (Some(_), false) => return Err(error!("capa {}: «volumen» solo aplica a capas volumen", c.id)),
                         (None, false) => {}
                     }
-                    if (volumen || humo) && c.vectorizacion.is_some() {
-                        return Err(error!("capa {}: una capa volumen o humo no se vectoriza", c.id));
+                    if (volumen || humo || dunas) && c.vectorizacion.is_some() {
+                        return Err(error!("capa {}: una capa volumen, humo o dunas no se vectoriza", c.id));
                     }
                     for p in &c.pistas {
                         let visible = p.parametro == Parametro::Visible;
+                        let tela = matches!(p.parametro, Parametro::Onda | Parametro::Dobla);
                         let mueve = matches!(p.parametro, Parametro::MueveX | Parametro::MueveY);
                         let Some(id) = &p.pieza else {
-                            if visible || mueve {
+                            if visible || mueve || tela {
                                 return Err(error!(
                                     "capa {}: la pista de {:?} necesita en «pieza» lo que anima",
                                     c.id, p.parametro
@@ -848,7 +918,10 @@ impl Proyecto {
                             }
                             continue;
                         }
-                        if mueve && pieza.is_some() {
+                        if tela && pieza.is_some_and(|q| q.onda.is_none() || q.detalle) {
+                            return Err(error!("capa {}: la pieza «{id}» no tiene «onda» que animar", c.id));
+                        }
+                        if (mueve || tela) && pieza.is_some() {
                             continue;
                         }
                         if !matches!(pieza, Some(q) if !q.detalle) {
@@ -877,7 +950,7 @@ impl Proyecto {
                         let cual = if volumen { "una capa volumen" } else { "capas volumen" };
                         return Err(error!("capa {}: la pista {:?} no aplica a {cual}", c.id, p.parametro));
                     }
-                    if humo
+                    if (humo || dunas)
                         && let Some(p) = c.pistas.iter().find(|p| {
                             !matches!(
                                 p.parametro,
@@ -886,7 +959,7 @@ impl Proyecto {
                         })
                     {
                         return Err(error!(
-                            "capa {}: la pista {:?} no aplica a una capa humo",
+                            "capa {}: la pista {:?} no aplica a una capa humo o dunas",
                             c.id, p.parametro
                         ));
                     }

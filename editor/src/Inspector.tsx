@@ -47,6 +47,10 @@ export function Inspector({ editor }: { editor: Editor }) {
           <SeccionMuneco editor={editor} r={rc} />
         ) : capaDe(proyecto, rc).humo ? (
           <SeccionHumo editor={editor} r={rc} />
+        ) : capaDe(proyecto, rc).dunas ? (
+          <section className="seccion">
+            <p className="vacio">Este desierto se edita en el archivo .zoo.json, en el bloque «dunas».</p>
+          </section>
         ) : (
           <SeccionCapa editor={editor} r={rc} />
         ))}
