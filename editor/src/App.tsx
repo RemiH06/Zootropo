@@ -52,6 +52,8 @@ export interface Editor {
   ruta: string | null;
   agregarAsset: () => Promise<{ id: string; proyecto: Proyecto } | null>;
   importarMuneco: () => Promise<void>;
+  /** Otra versión del dibujo para el muñeco elegido, con los ajustes que ya tiene. */
+  actualizarMuneco: () => Promise<void>;
   /** Imágenes de las piezas de los muñecos, por id de asset. */
   imagenes: ReadonlyMap<string, ImagenPieza>;
 }
@@ -96,6 +98,9 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   const [sinFondo, setSinFondo] = useState(false);
 
   const proyecto = historial.presente;
+  // El más reciente, para lo que espera a un diálogo: el de su clausura ya puede ser viejo.
+  const reciente = useRef(proyecto);
+  reciente.current = proyecto;
   const sel = sanear(proyecto, selCruda);
   const toma = tomaDe(proyecto, sel);
   const sucio = guardado !== proyecto;
@@ -111,6 +116,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
         setMensaje({ texto: (e as Error).message, error: true });
         return false;
       }
+      reciente.current = nuevo;
       setHistorial((h) => aplicar(h, nuevo, grupo ?? null));
       setMensaje((m) => (m.error ? { texto: '' } : m));
       return true;
@@ -139,6 +145,12 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     },
     [vista],
   );
+
+  // Deshacer puede regresar a otra versión de un dibujo: se vuelve a mandar la que toca.
+  useEffect(() => {
+    if (ruta) sincronizarAssets(proyecto).catch((e) => setMensaje({ texto: String(e), error: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proyecto.assets, ruta, sincronizarAssets]);
 
   const abrirProyecto = (abierto: sistema.Abierto) => {
     const p = JSON.parse(abierto.json) as Proyecto;
@@ -209,22 +221,40 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     }
     const elegido = await sistema.elegirAsset();
     if (!elegido) return null;
-    const [p, id] = agregarAssetA(proyecto, { ruta: elegido.ruta, hash: elegido.hash }, elegido.nombre);
-    if (p !== proyecto && !cambiar(p)) return null;
+    const [p, id] = agregarAssetA(reciente.current, { ruta: elegido.ruta, hash: elegido.hash }, elegido.nombre);
+    if (p !== reciente.current && !cambiar(p)) return null;
     await sincronizarAssets(p);
     return { id, proyecto: p };
-  }, [ruta, proyecto, cambiar, sincronizarAssets]);
+  }, [ruta, cambiar, sincronizarAssets]);
 
   const importarMuneco = async () => {
     try {
       if (!ruta) throw new Error('Guarda el proyecto primero: las piezas se guardan junto a él');
       const importado = await sistema.importarMuneco();
       if (!importado) return;
-      const [p, r] = agregarMuneco(proyecto, sel, importado);
+      const [p, r] = agregarMuneco(reciente.current, sel, importado);
       if (!cambiar(p)) return;
       setSel({ ...r, keyframe: null });
       await sincronizarAssets(p);
       setMensaje({ texto: `Importado con ${importado.piezas.length} piezas. Revisa a qué va cosida cada una.` });
+    } catch (e) {
+      setMensaje({ texto: e instanceof Error ? e.message : String(e), error: true });
+    }
+  };
+
+  const actualizarMuneco = async () => {
+    const capa = sel.capa === null ? undefined : toma.capas[sel.capa];
+    if (!capa?.volumen) return;
+    try {
+      const r = await sistema.actualizarMuneco(JSON.stringify(proyecto), toma.id, capa.id);
+      if (r && reciente.current !== proyecto) throw new Error('El proyecto cambió mientras elegías el dibujo: inténtalo otra vez');
+      if (!r || !cambiar(JSON.parse(r.json) as Proyecto)) return;
+      const partes = [
+        r.nuevas.length && `nuevas: ${r.nuevas.join(', ')}`,
+        r.quitadas.length && `quitadas: ${r.quitadas.join(', ')}`,
+        r.con_puntos_movidos.length && `puntos de altura movidos al dibujo en ${r.con_puntos_movidos.join(', ')}`,
+      ].filter(Boolean);
+      setMensaje({ texto: `Dibujo actualizado${partes.length ? ` (${partes.join('; ')})` : ''}` });
     } catch (e) {
       setMensaje({ texto: e instanceof Error ? e.message : String(e), error: true });
     }
@@ -242,6 +272,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     ruta,
     agregarAsset,
     importarMuneco,
+    actualizarMuneco,
     imagenes,
   };
 

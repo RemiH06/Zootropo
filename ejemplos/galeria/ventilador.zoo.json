@@ -1,0 +1,226 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "poste",
+      "ruta": "ventilador.piezas/poste.png",
+      "hash": "sha256:bd4ba680f06292f5a5dbe283a819e0a29fa9a7867ca07fb58ce3e1793c2a7627"
+    },
+    {
+      "id": "base",
+      "ruta": "ventilador.piezas/base.png",
+      "hash": "sha256:5a30295517095f8dcd043c4ff1f2d4efe5fd245022b50a943dfaea428b658ff7"
+    },
+    {
+      "id": "detalle-botones",
+      "ruta": "ventilador.piezas/detalle-botones.png",
+      "hash": "sha256:6cfb011dc61bb96c9e84e7a1303bac7afc774c49daaf17804ecde185de63229e"
+    },
+    {
+      "id": "motor",
+      "ruta": "ventilador.piezas/motor.png",
+      "hash": "sha256:c6c17b9d7626bc20f3634b77f62e5c6613398915bcdfbdeb44864eac23bea0a2"
+    },
+    {
+      "id": "rejilla",
+      "ruta": "ventilador.piezas/rejilla.png",
+      "hash": "sha256:3d641aded965ab263220bba5ea4a469a3defd1283a7a98f5e090b7f8df365960"
+    },
+    {
+      "id": "detalle-alambres",
+      "ruta": "ventilador.piezas/detalle-alambres.png",
+      "hash": "sha256:ec9f19b086996fc947c33852893705aa743a4d5591e8103a471b236357bcf7e1"
+    },
+    {
+      "id": "aspas",
+      "ruta": "ventilador.piezas/aspas.png",
+      "hash": "sha256:89bb818f6764a1dc0e4384000165e03321c592d68fa2c8117095b9ee645dc916"
+    },
+    {
+      "id": "tapa",
+      "ruta": "ventilador.piezas/tapa.png",
+      "hash": "sha256:39e70369fffbad432ef9f9f6cffad97290a9e754eb2857391b316a0e90c73aa9"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.85,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "poste",
+                    "fuente": "poste",
+                    "origen": [
+                      564.0,
+                      664.0
+                    ],
+                    "grosor": 0.72,
+                    "profundidad": -30
+                  },
+                  {
+                    "id": "base",
+                    "fuente": "base",
+                    "origen": [
+                      305.0,
+                      1202.0
+                    ],
+                    "padre": "poste",
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "detalle-botones",
+                    "fuente": "detalle-botones",
+                    "origen": [
+                      452.0,
+                      1305.0
+                    ],
+                    "padre": "base",
+                    "detalle": true
+                  },
+                  {
+                    "id": "motor",
+                    "fuente": "motor",
+                    "origen": [
+                      422.0,
+                      343.0
+                    ],
+                    "padre": "poste",
+                    "grosor": 0.9,
+                    "profundidad": -60
+                  },
+                  {
+                    "id": "rejilla",
+                    "fuente": "rejilla",
+                    "origen": [
+                      192.0,
+                      113.0
+                    ],
+                    "padre": "motor",
+                    "perfil": "bisel",
+                    "radio": 30,
+                    "profundidad": 60
+                  },
+                  {
+                    "id": "detalle-alambres",
+                    "fuente": "detalle-alambres",
+                    "origen": [
+                      196.0,
+                      116.0
+                    ],
+                    "padre": "rejilla",
+                    "detalle": true
+                  },
+                  {
+                    "id": "aspas",
+                    "fuente": "aspas",
+                    "origen": [
+                      260.0,
+                      180.0
+                    ],
+                    "padre": "rejilla",
+                    "perfil": "bisel",
+                    "radio": 16,
+                    "profundidad": 125,
+                    "pivote": [
+                      600,
+                      520
+                    ]
+                  },
+                  {
+                    "id": "tapa",
+                    "fuente": "tapa",
+                    "origen": [
+                      531.0,
+                      452.0
+                    ],
+                    "padre": "rejilla",
+                    "profundidad": 150,
+                    "grosor": 0.8
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "rotacion",
+                  "pieza": "aspas",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 900,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -35,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 35,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -35,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

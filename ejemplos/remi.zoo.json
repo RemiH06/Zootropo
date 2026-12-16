@@ -31,7 +31,7 @@
     {
       "id": "camisa",
       "ruta": "remi.piezas/camisa.png",
-      "hash": "sha256:3ac57577c6c7df578668d7944fa457acca3528b6c088100287e7a1fc0860df37"
+      "hash": "sha256:a6bd36780887930503e5a4ffcc30681a6ca5696503518dc06f2c40d6e756dcd2"
     },
     {
       "id": "bata-izquierda",
@@ -123,35 +123,35 @@
                   {
                     "id": "zapato-izquierdo",
                     "fuente": "zapato-izquierdo",
+                    "padre": "pierna-izquierda",
                     "perfil": "bisel",
-                    "radio": 14,
-                    "padre": "pierna-izquierda"
+                    "radio": 14.0
                   },
                   {
                     "id": "zapato-derecho",
                     "fuente": "zapato-derecho",
+                    "padre": "pierna-derecha",
                     "perfil": "bisel",
-                    "radio": 14,
-                    "padre": "pierna-derecha"
+                    "radio": 14.0
                   },
                   {
                     "id": "camisa",
                     "fuente": "camisa",
-                    "grosor": 0.8
+                    "grosor": 0.55
                   },
                   {
                     "id": "bata-izquierda",
                     "fuente": "bata-izquierda",
+                    "padre": "camisa",
                     "perfil": "bisel",
-                    "radio": 18,
-                    "padre": "camisa"
+                    "radio": 45
                   },
                   {
                     "id": "bata-derecha",
                     "fuente": "bata-derecha",
+                    "padre": "camisa",
                     "perfil": "bisel",
-                    "radio": 18,
-                    "padre": "camisa"
+                    "radio": 45
                   },
                   {
                     "id": "manga-izquierda",
@@ -171,10 +171,10 @@
                     "padre": "camisa",
                     "relieve": [
                       {
-                        "x": 535,
-                        "y": 400,
-                        "altura": 45,
-                        "radio": 55
+                        "x": 535.0,
+                        "y": 400.0,
+                        "altura": 45.0,
+                        "radio": 55.0
                       }
                     ]
                   },
@@ -199,19 +199,19 @@
                   {
                     "id": "cabello",
                     "fuente": "cabello",
+                    "padre": "cabeza",
                     "perfil": "bisel",
-                    "radio": 30,
-                    "padre": "cabeza"
+                    "radio": 30.0
                   }
                 ],
                 "grosor": 1.0,
-                "luz_azimut": -40.0,
-                "luz_altura": 35.0,
+                "luz_azimut": -24,
+                "luz_altura": 32,
                 "bandas": 3,
                 "brillo": true,
                 "borde": true,
                 "contorno": 3.0,
-                "sombra": "#585080",
+                "sombra": "#9a8db5",
                 "tinta": "#100e14"
               },
               "pistas": [

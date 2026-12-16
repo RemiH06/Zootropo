@@ -86,6 +86,8 @@ export interface PiezaVolumen {
   padre?: string;
   pivote?: [number, number];
   detalle?: boolean;
+  /** Toda la imagen es la pieza, aunque sea opaca (un cielo). */
+  completa?: boolean;
   perfil?: Perfil;
   radio?: number;
   relieve?: PuntoRelieve[];

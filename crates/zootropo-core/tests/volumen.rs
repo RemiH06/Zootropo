@@ -274,6 +274,62 @@ fn retocar_un_muneco_igual_que_preparar() {
     assert_eq!(r.dibujar(3).data(), nuevo.dibujar(3).data());
 }
 
+/// Una imagen opaca con `completa` es toda pieza (un cielo); sin eso, es un dibujo sobre
+/// papel del color de la esquina.
+#[test]
+fn una_capa_opaca_puede_ser_toda_pieza() {
+    let mut px = Pixmap::new(64, 64).unwrap();
+    px.fill(tiny_skia::Color::from_rgba8(60, 90, 160, 255));
+    let mut paint = Paint::default();
+    paint.set_color_rgba8(250, 240, 200, 255);
+    let mitad = tiny_skia::Rect::from_xywh(0.0, 32.0, 64.0, 32.0).unwrap();
+    px.fill_rect(mitad, &paint, Transform::identity(), None);
+    let png = px.encode_png().unwrap();
+    let cubiertos = |completa: bool| {
+        let mut pieza = PiezaVolumen::nueva("cielo", "disco");
+        pieza.completa = completa;
+        pieza.perfil = Perfil::Lamina;
+        let v = ParametrosVolumen {
+            piezas: vec![pieza],
+            contorno: 0.0,
+            ..Default::default()
+        };
+        let (p, _) = proyecto(&volumen_json(&v), "");
+        let assets = BTreeMap::from([("disco".to_string(), png.clone())]);
+        let mut r = Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap();
+        r.transparente(true);
+        let px = r.dibujar(0);
+        let (w, h) = (px.width() as usize, px.height() as usize);
+        let fila = |y: usize| px.data()[(y * w + w / 2) * 4 + 3];
+        (0..h).filter(|&y| fila(y) == 255).count()
+    };
+    let (entera, papel) = (cubiertos(true), cubiertos(false));
+    assert!(entera > 60, "{entera}");
+    // La mitad de abajo, más ancha que alta, se escala a lo ancho.
+    assert!(papel < entera * 3 / 4, "{papel} contra {entera}");
+}
+
+/// Una cara plana no se enciende entera al quedar frente al reflejo.
+#[test]
+fn el_brillo_no_llena_una_cara_plana() {
+    // Luz de frente: el reflejo apunta justo a la normal de la cara.
+    let blancos = |perfil: Perfil| {
+        let mut pieza = PiezaVolumen::nueva("disco", "disco");
+        pieza.perfil = perfil;
+        let v = ParametrosVolumen {
+            piezas: vec![pieza],
+            luz_azimut: 0.0,
+            luz_altura: 0.0,
+            ..Default::default()
+        };
+        let (p, assets) = proyecto(&volumen_json(&v), "");
+        let mut r = Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap();
+        r.dibujar(0).data().chunks(4).filter(|p| p[..3] == [255; 3]).count()
+    };
+    assert_eq!(blancos(Perfil::Lamina), 0);
+    assert!(blancos(Perfil::Globo) > 20);
+}
+
 /// Una pieza que no es PNG ni JPG se rechaza al preparar, con mensaje claro.
 #[test]
 fn un_svg_no_es_fuente_de_volumen() {
@@ -328,7 +384,7 @@ mod piezas {
             .into_iter()
             .enumerate()
             .map(|(i, imagen)| EntradaPieza {
-                imagen: Base::nueva(imagen),
+                imagen: Base::nueva(imagen, false),
                 origen: [0.0, 0.0],
                 grosor: 1.0,
                 profundidad: None,
@@ -337,7 +393,7 @@ mod piezas {
                 padre: (cosido && i != 1).then_some(1),
                 pivote: None,
                 detalles: if i == 2 {
-                    vec![(Base::nueva(ojos.clone()), [0.0, 0.0])]
+                    vec![(Base::nueva(ojos.clone(), false), [0.0, 0.0])]
                 } else {
                     Vec::new()
                 },

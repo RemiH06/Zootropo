@@ -1,0 +1,651 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "tallo-1",
+      "ruta": "maceta.piezas/tallo-1.png",
+      "hash": "sha256:276c27daa0880e6770dfd29a2ca8ba2db9f3ad95e941fd1a3399d93dd4c39c8a"
+    },
+    {
+      "id": "hoja-1",
+      "ruta": "maceta.piezas/hoja-1.png",
+      "hash": "sha256:ed682912b54a24b7575d4913a1f8fdc93b805c6ece03ea5d3004c0f322fad3fb"
+    },
+    {
+      "id": "detalle-nervios-1",
+      "ruta": "maceta.piezas/detalle-nervios-1.png",
+      "hash": "sha256:95beec6a93c5fbb858c3e88fcbc7552597fa534f53036866f8fb8123b2723c01"
+    },
+    {
+      "id": "tallo-2",
+      "ruta": "maceta.piezas/tallo-2.png",
+      "hash": "sha256:8fe20a21c42ac4d97ffcb08cc629c1cb3f36d3485ec9e0486a7e9040d58c637a"
+    },
+    {
+      "id": "hoja-2",
+      "ruta": "maceta.piezas/hoja-2.png",
+      "hash": "sha256:adb8fcb52b8098a6a6171fca7a22543284ec03b32d670df7015421c635079518"
+    },
+    {
+      "id": "detalle-nervios-2",
+      "ruta": "maceta.piezas/detalle-nervios-2.png",
+      "hash": "sha256:330eda688bdfef7f307e54a54717a2e67376761fda8e14124c880246eec98f89"
+    },
+    {
+      "id": "tallo-3",
+      "ruta": "maceta.piezas/tallo-3.png",
+      "hash": "sha256:d2af8f596c6125bdb8afd2217417190cd0e2e54b474e08954aa2bc1e78dab420"
+    },
+    {
+      "id": "hoja-3",
+      "ruta": "maceta.piezas/hoja-3.png",
+      "hash": "sha256:371d3c0947bebad09d6494b240028216f18acbbc9484f2c4b1f2a3baffed9a5e"
+    },
+    {
+      "id": "detalle-nervios-3",
+      "ruta": "maceta.piezas/detalle-nervios-3.png",
+      "hash": "sha256:a49d60539d5584f2b65f0d746d9c8695651bec7e9d100165d1ad79f94756ba52"
+    },
+    {
+      "id": "tallo-4",
+      "ruta": "maceta.piezas/tallo-4.png",
+      "hash": "sha256:de7d98297b3bc0fd1532fa741498455255b06ab6d6a90f0baea6d08f1c0a93e4"
+    },
+    {
+      "id": "hoja-4",
+      "ruta": "maceta.piezas/hoja-4.png",
+      "hash": "sha256:8d25b9294f766b5fb89091375a8654f518da7e38a5458d1b5bd79f74c89f5bbc"
+    },
+    {
+      "id": "detalle-nervios-4",
+      "ruta": "maceta.piezas/detalle-nervios-4.png",
+      "hash": "sha256:5c3e87af75314e40e5f09b29b034378dcc5a378485cdf473ef516fc3e3a8e489"
+    },
+    {
+      "id": "tallo-5",
+      "ruta": "maceta.piezas/tallo-5.png",
+      "hash": "sha256:c384c5eeca3f23f614f8398c4b0948df23f736a5413f2d25b33bd5dfaffc97f9"
+    },
+    {
+      "id": "hoja-5",
+      "ruta": "maceta.piezas/hoja-5.png",
+      "hash": "sha256:5848045ca9dd7350acec0ef29d9bd2592f06115c89950bb5154b7eb4951d6d57"
+    },
+    {
+      "id": "detalle-nervios-5",
+      "ruta": "maceta.piezas/detalle-nervios-5.png",
+      "hash": "sha256:8e0ac4b998c4f88b5d77c63a6bfa99c49d733e27764e2cafaf36b00b7545509b"
+    },
+    {
+      "id": "tallo-6",
+      "ruta": "maceta.piezas/tallo-6.png",
+      "hash": "sha256:daef9034f23ca827ab8246927ff34a36a27087b1d091322dcf8b5109bc9d1ada"
+    },
+    {
+      "id": "hoja-6",
+      "ruta": "maceta.piezas/hoja-6.png",
+      "hash": "sha256:d8957b23219ec59d60af182a12ab3b6777e535b116d6e2c327393d66564f484d"
+    },
+    {
+      "id": "detalle-nervios-6",
+      "ruta": "maceta.piezas/detalle-nervios-6.png",
+      "hash": "sha256:7c3cd17273912f4fa5222189fc0edeb68790a8e32d99474a402b61363d454c21"
+    },
+    {
+      "id": "tallo-7",
+      "ruta": "maceta.piezas/tallo-7.png",
+      "hash": "sha256:1fe814e2b440cd8b2a9861f6be4405338fe7ad0f2b9df1b1db27ddbfd8376c95"
+    },
+    {
+      "id": "hoja-7",
+      "ruta": "maceta.piezas/hoja-7.png",
+      "hash": "sha256:deab97ee00a188320b56ea3d0727ea0429fdabebf398c36fbc89ce55fa7b21c1"
+    },
+    {
+      "id": "detalle-nervios-7",
+      "ruta": "maceta.piezas/detalle-nervios-7.png",
+      "hash": "sha256:4431deacfa99012398847dbb0a120ac4cc86daed8cef30a0abe0e6edd82af0b8"
+    },
+    {
+      "id": "maceta",
+      "ruta": "maceta.piezas/maceta.png",
+      "hash": "sha256:f5f4c0ccc2270642934ba3561de42ad0806d21234d003df29eaf824f040fb3b4"
+    },
+    {
+      "id": "detalle-franja",
+      "ruta": "maceta.piezas/detalle-franja.png",
+      "hash": "sha256:5e4953cc01e741d0fe1de88ab39a23955fef36db001b7437323a69927cd07df6"
+    },
+    {
+      "id": "borde",
+      "ruta": "maceta.piezas/borde.png",
+      "hash": "sha256:ba3fb6a311c03db1ad540ef263e2c9c0551a23bd94e54cc05d1fa1d6f9cf855f"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.85,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "tallo-1",
+                    "fuente": "tallo-1",
+                    "origen": [
+                      272.0,
+                      720.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": -90,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-1",
+                    "fuente": "hoja-1",
+                    "origen": [
+                      105.0,
+                      599.0
+                    ],
+                    "padre": "tallo-1",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      286,
+                      747
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-1",
+                    "fuente": "detalle-nervios-1",
+                    "origen": [
+                      105.0,
+                      593.0
+                    ],
+                    "padre": "hoja-1",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-2",
+                    "fuente": "tallo-2",
+                    "origen": [
+                      766.0,
+                      720.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": -60,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-2",
+                    "fuente": "hoja-2",
+                    "origen": [
+                      1140.0,
+                      599.0
+                    ],
+                    "padre": "tallo-2",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      1274,
+                      747
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-2",
+                    "fuente": "detalle-nervios-2",
+                    "origen": [
+                      1193.0,
+                      593.0
+                    ],
+                    "padre": "hoja-2",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-3",
+                    "fuente": "tallo-3",
+                    "origen": [
+                      338.0,
+                      851.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": 40,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-3",
+                    "fuente": "hoja-3",
+                    "origen": [
+                      171.0,
+                      925.0
+                    ],
+                    "padre": "tallo-3",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      352,
+                      1047
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-3",
+                    "fuente": "detalle-nervios-3",
+                    "origen": [
+                      184.0,
+                      949.0
+                    ],
+                    "padre": "hoja-3",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-4",
+                    "fuente": "tallo-4",
+                    "origen": [
+                      766.0,
+                      851.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": 70,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-4",
+                    "fuente": "hoja-4",
+                    "origen": [
+                      1105.0,
+                      925.0
+                    ],
+                    "padre": "tallo-4",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      1208,
+                      1047
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-4",
+                    "fuente": "detalle-nervios-4",
+                    "origen": [
+                      1126.0,
+                      949.0
+                    ],
+                    "padre": "hoja-4",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-5",
+                    "fuente": "tallo-5",
+                    "origen": [
+                      416.0,
+                      390.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": -30,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-5",
+                    "fuente": "hoja-5",
+                    "origen": [
+                      269.0,
+                      191.0
+                    ],
+                    "padre": "tallo-5",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      430,
+                      404
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-5",
+                    "fuente": "detalle-nervios-5",
+                    "origen": [
+                      275.0,
+                      201.0
+                    ],
+                    "padre": "hoja-5",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-6",
+                    "fuente": "tallo-6",
+                    "origen": [
+                      766.0,
+                      398.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": 10,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-6",
+                    "fuente": "hoja-6",
+                    "origen": [
+                      975.0,
+                      210.0
+                    ],
+                    "padre": "tallo-6",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      1125,
+                      412
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-6",
+                    "fuente": "detalle-nervios-6",
+                    "origen": [
+                      1015.0,
+                      219.0
+                    ],
+                    "padre": "hoja-6",
+                    "detalle": true
+                  },
+                  {
+                    "id": "tallo-7",
+                    "fuente": "tallo-7",
+                    "origen": [
+                      766.0,
+                      396.0
+                    ],
+                    "grosor": 0.7,
+                    "profundidad": 110,
+                    "pivote": [
+                      780,
+                      1010
+                    ]
+                  },
+                  {
+                    "id": "hoja-7",
+                    "fuente": "hoja-7",
+                    "origen": [
+                      613.0,
+                      163.0
+                    ],
+                    "padre": "tallo-7",
+                    "perfil": "bisel",
+                    "radio": 34,
+                    "pivote": [
+                      780,
+                      410
+                    ]
+                  },
+                  {
+                    "id": "detalle-nervios-7",
+                    "fuente": "detalle-nervios-7",
+                    "origen": [
+                      646.0,
+                      180.0
+                    ],
+                    "padre": "hoja-7",
+                    "detalle": true
+                  },
+                  {
+                    "id": "maceta",
+                    "fuente": "maceta",
+                    "origen": [
+                      573.0,
+                      1035.0
+                    ],
+                    "grosor": 0.95,
+                    "profundidad": 60
+                  },
+                  {
+                    "id": "detalle-franja",
+                    "fuente": "detalle-franja",
+                    "origen": [
+                      597.0,
+                      1194.0
+                    ],
+                    "padre": "maceta",
+                    "detalle": true
+                  },
+                  {
+                    "id": "borde",
+                    "fuente": "borde",
+                    "origen": [
+                      530.0,
+                      969.0
+                    ],
+                    "padre": "maceta",
+                    "perfil": "bisel",
+                    "radio": 44
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-1",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-2",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-3",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-4",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-5",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-6",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "tallo-7",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2.5,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2.5,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -30,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 30,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -30,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

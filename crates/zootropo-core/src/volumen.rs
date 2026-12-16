@@ -31,6 +31,10 @@ const EMPUJE_CONTORNO: f64 = 0.004;
 /// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
 /// apunta hacia atrás más que esto (componente z) no se dibujan.
 const CASCO_OCULTO: f64 = 0.5;
+/// Pendiente (tangente) hasta la que un bisel cuenta como su cara plana.
+const CARA_LISA: f64 = 0.12;
+/// Pasadas de promedio con los vecinos sobre la pendiente de un bisel.
+const PASADAS_BISEL: usize = 8;
 /// Con profundidad automática, cada pieza queda al menos esto (pixeles del lienzo)
 /// delante de las de abajo donde se tapan: sin margen, sus superficies se pelean.
 const MARGEN_PROFUNDIDAD: f64 = 1.0;
@@ -60,6 +64,8 @@ pub struct Pieza {
     /// Los primeros `frente` triángulos son del frente; los demás, de la espalda.
     frente: usize,
     textura: Imagen,
+    /// Bisel o lámina: tiene una cara plana.
+    con_cara: bool,
     /// z del plano medio, en pixeles del lienzo.
     pub profundidad: f64,
     /// Ventaja en la prueba de profundidad, en la dirección de la vista: cuánto más
@@ -77,13 +83,16 @@ pub struct Pieza {
 /// (mover un punto de altura en el editor no vuelve a triangular).
 pub struct Base {
     pub imagen: Imagen,
+    /// Toda la imagen es la pieza, aunque no tenga transparencia (un cielo).
+    completa: bool,
     solida: OnceCell<(Malla, Imagen)>,
 }
 
 impl Base {
-    pub fn nueva(imagen: Imagen) -> Rc<Base> {
+    pub fn nueva(imagen: Imagen, completa: bool) -> Rc<Base> {
         Rc::new(Base {
             imagen,
+            completa,
             solida: OnceCell::new(),
         })
     }
@@ -93,8 +102,17 @@ impl Base {
         if let Some(s) = self.solida.get() {
             return Ok(s);
         }
-        let malla = Malla::de_imagen(&self.imagen)?;
-        Ok(self.solida.get_or_init(|| (malla, textura_extendida(&self.imagen))))
+        let malla = Malla::de_imagen(&self.imagen, self.completa)?;
+        Ok(self.solida.get_or_init(|| {
+            (
+                malla,
+                if self.completa {
+                    self.imagen.clone()
+                } else {
+                    textura_extendida(&self.imagen)
+                },
+            )
+        }))
     }
 }
 
@@ -180,7 +198,7 @@ impl Muneco {
     /// Una sola pieza con todo por omisión.
     pub fn de_imagen(img: &Imagen) -> Result<Muneco> {
         Muneco::nuevo(vec![EntradaPieza {
-            imagen: Base::nueva(img.clone()),
+            imagen: Base::nueva(img.clone(), false),
             origen: [0.0, 0.0],
             grosor: 1.0,
             profundidad: None,
@@ -345,6 +363,7 @@ impl Pieza {
             triangulos,
             frente,
             textura,
+            con_cara: f.con_cara,
             profundidad,
             sesgo: 0.0,
             pivote: [0.0, 0.0, profundidad],
@@ -360,6 +379,7 @@ struct Inflado {
     q: Vec<f64>,
     a: Vec<Punto>,
     escala: f64,
+    con_cara: bool,
     /// Altura extra de los puntos puestos a mano, ya en pixeles (no la escala el grosor).
     extra: Option<relieve::Relieve>,
 }
@@ -386,6 +406,7 @@ impl Inflado {
                 q: m.u.clone(),
                 a: m.gradiente.clone(),
                 escala: 1.0,
+                con_cara: false,
                 extra: None,
             },
             // Bisel de radio R: con s = min(d/R, 1), la altura R·sqrt(2s − s²) es un
@@ -393,15 +414,27 @@ impl Inflado {
             // por sqrt(2s − s²) es (1 − s) en la dirección hacia adentro.
             Some(r) => {
                 let (mut q, mut a) = (Vec::new(), Vec::new());
+                let mut plana = Vec::new();
                 for (d, dir) in m.distancias(r) {
                     let s = (d / r).min(1.0);
                     q.push((2.0 * s - s * s) / 2.0);
                     a.push([(1.0 - s) * dir[0], (1.0 - s) * dir[1]]);
+                    plana.push(s >= 1.0);
+                }
+                // La escalera de pixeles que le queda al contorno tuerce un poco la
+                // dirección al borde, y en un radio ancho eso se abre en rayos: un peine
+                // en las bandas. La cara plana se queda exactamente plana.
+                malla::suavizar(&mut a, &m.triangulos, PASADAS_BISEL);
+                for (a, plana) in a.iter_mut().zip(plana) {
+                    if plana {
+                        *a = [0.0, 0.0];
+                    }
                 }
                 Inflado {
                     q,
                     a,
                     escala: r,
+                    con_cara: true,
                     extra: None,
                 }
             }
@@ -819,7 +852,13 @@ impl Lienzo {
                         b[0] * n[0][1] + b[1] * n[1][1] + b[2] * n[2][1] + h * z[1],
                         b[0] * n[0][2] + b[1] * n[1][2] + b[2] * n[2][2] + h * z[2],
                     ];
-                    sombrear(base, nn, luz, medio, estilo)
+                    // En la cara plana de un bisel la normal es una sola: con brillo o luz
+                    // de borde se encendería entera de golpe al girar.
+                    let lisa = pieza.con_cara && {
+                        let a = [nn[0] - h * z[0], nn[1] - h * z[1], nn[2] - h * z[2]];
+                        punto3(a, a) < CARA_LISA * CARA_LISA * h * h
+                    };
+                    sombrear(base, nn, luz, medio, estilo, !lisa)
                 });
             }
         }
@@ -933,8 +972,8 @@ impl Lienzo {
 }
 
 /// Bandas entre el color por el tinte de sombra y el color, más brillo y luz de borde.
-/// `n` es la normal interpolada, sin normalizar.
-fn sombrear(base: [u8; 4], n: [f64; 3], luz: [f64; 3], medio: [f64; 3], e: &Estilo) -> [u8; 4] {
+/// `n` es la normal interpolada, sin normalizar; sin `reflejos`, solo las bandas.
+fn sombrear(base: [u8; 4], n: [f64; 3], luz: [f64; 3], medio: [f64; 3], e: &Estilo, reflejos: bool) -> [u8; 4] {
     let largo = punto3(n, n).sqrt();
     let inv = if largo > 0.0 { 1.0 / largo } else { 0.0 };
     let d = (punto3(n, luz) * inv).max(0.0);
@@ -950,13 +989,13 @@ fn sombrear(base: [u8; 4], n: [f64; 3], luz: [f64; 3], medio: [f64; 3], e: &Esti
         let f = e.sombra.0[k] as f64 / 255.0;
         c[k] = base[k] as f64 * (f + (1.0 - f) * t);
     }
-    if e.borde && d > 0.0 && 1.0 - n[2] * inv > BORDE_UMBRAL {
+    if reflejos && e.borde && d > 0.0 && 1.0 - n[2] * inv > BORDE_UMBRAL {
         let borde = [255.0, 206.0, 160.0];
         for k in 0..3 {
             c[k] += (borde[k] - c[k]) * 0.6;
         }
     }
-    if e.brillo && punto3(n, medio) * inv > BRILLO_UMBRAL {
+    if reflejos && e.brillo && punto3(n, medio) * inv > BRILLO_UMBRAL {
         c = [255.0; 3];
     }
     // Todos en [0, 255]: sumar 0.5 y truncar redondea.

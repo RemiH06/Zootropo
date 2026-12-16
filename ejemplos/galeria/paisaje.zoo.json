@@ -1,0 +1,487 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "cielo",
+      "ruta": "paisaje.piezas/cielo.png",
+      "hash": "sha256:42250c43ba7f1572dc04c2cbe151f826ad410fd2cd7ca84df3b5349e988e64db"
+    },
+    {
+      "id": "sol",
+      "ruta": "paisaje.piezas/sol.png",
+      "hash": "sha256:bfb4a59a0e7838f1f4dee510cb72d09a1f7420b927695915517057c002dc70ae"
+    },
+    {
+      "id": "sierra-lejana",
+      "ruta": "paisaje.piezas/sierra-lejana.png",
+      "hash": "sha256:0dfc41e0cfc80e98dd5429eee2633285d7301ad7d1d091ba2e71309dec54929e"
+    },
+    {
+      "id": "nube-1",
+      "ruta": "paisaje.piezas/nube-1.png",
+      "hash": "sha256:98206fa60d54a5654b61fdad560bff65c6a0de3317b66d9a83ef64e5d318ff3b"
+    },
+    {
+      "id": "nube-2",
+      "ruta": "paisaje.piezas/nube-2.png",
+      "hash": "sha256:35f7a09dc0f99abb0a4acbec7b07222799f30f9117d499dbdf8d8681a74ce921"
+    },
+    {
+      "id": "nube-3",
+      "ruta": "paisaje.piezas/nube-3.png",
+      "hash": "sha256:24d9a9dee582b1ad349fb97be6e936fb7ff8f7dd4fc97ce66eb07ed7160c5acd"
+    },
+    {
+      "id": "sierra-cercana",
+      "ruta": "paisaje.piezas/sierra-cercana.png",
+      "hash": "sha256:00356dc99cb4f8c6779788d984ebaec302f546e891f9a746f59582adf0dbd886"
+    },
+    {
+      "id": "bosque",
+      "ruta": "paisaje.piezas/bosque.png",
+      "hash": "sha256:7d209752af510d2f81045c76dc9efd11f29266bba15bc8cc2a22851b50a4cc7d"
+    },
+    {
+      "id": "colina",
+      "ruta": "paisaje.piezas/colina.png",
+      "hash": "sha256:32ec58cd8913cf0112bbb0e8686919aa1e6613244c3d4332e4084392a3a846f7"
+    },
+    {
+      "id": "chimenea",
+      "ruta": "paisaje.piezas/chimenea.png",
+      "hash": "sha256:4ac12bbd0628dbbb5ab49f7f6ca2469b044bc6f750cbde77bd3ec5c2c691a6af"
+    },
+    {
+      "id": "muros",
+      "ruta": "paisaje.piezas/muros.png",
+      "hash": "sha256:5bb599051c599207137a853cb405683eda20c2b81d95a550f55d5cc04d919404"
+    },
+    {
+      "id": "detalle-puerta-y-ventanas",
+      "ruta": "paisaje.piezas/detalle-puerta-y-ventanas.png",
+      "hash": "sha256:a376125cac2fa5c3c50bcfe32350cac38d2b493781ea058941091371884ac72c"
+    },
+    {
+      "id": "techo",
+      "ruta": "paisaje.piezas/techo.png",
+      "hash": "sha256:74e311e94176abc977439df413b09c91be45de9f7835db4dbf664eafe29842ca"
+    },
+    {
+      "id": "tronco-1",
+      "ruta": "paisaje.piezas/tronco-1.png",
+      "hash": "sha256:4a9c6810dee6b9271b1dcce1a01668d169b82f16b1ed809347c9589fe52fd375"
+    },
+    {
+      "id": "copa-1",
+      "ruta": "paisaje.piezas/copa-1.png",
+      "hash": "sha256:243f2cb37942c4011c04bb99706ea839d50a3edcf0b357ac040a8606dd21f4d8"
+    },
+    {
+      "id": "tronco-2",
+      "ruta": "paisaje.piezas/tronco-2.png",
+      "hash": "sha256:3c54d2ec8dc7ac8804d7936eeef4b9106f163e5d956e43e7732a805f62d32f8b"
+    },
+    {
+      "id": "copa-2",
+      "ruta": "paisaje.piezas/copa-2.png",
+      "hash": "sha256:3f8e69f516f8a6c2b17605955915fd1880356d5bf825584865c23dd9d11f0a74"
+    },
+    {
+      "id": "tronco-3",
+      "ruta": "paisaje.piezas/tronco-3.png",
+      "hash": "sha256:9d826fd13df53a5c14d50d61f1ff83074f518d9a5ab546e92b25b722f5503d06"
+    },
+    {
+      "id": "copa-3",
+      "ruta": "paisaje.piezas/copa-3.png",
+      "hash": "sha256:d5303fdf08ea142bb26051b02f386c470d1a9cf4bc2f701f58536e3af89a64d4"
+    },
+    {
+      "id": "pasto",
+      "ruta": "paisaje.piezas/pasto.png",
+      "hash": "sha256:da1926aadcf6bab4efbc12a47f144103d1e1acb552c49ddbf050eb835dfa45f6"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 2.15,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "cielo",
+                    "fuente": "cielo",
+                    "completa": true,
+                    "profundidad": -700,
+                    "perfil": "lamina",
+                    "radio": 4
+                  },
+                  {
+                    "id": "sol",
+                    "fuente": "sol",
+                    "origen": [
+                      1437.0,
+                      398.0
+                    ],
+                    "profundidad": -660,
+                    "perfil": "bisel",
+                    "radio": 20
+                  },
+                  {
+                    "id": "sierra-lejana",
+                    "fuente": "sierra-lejana",
+                    "origen": [
+                      1.0,
+                      562.0
+                    ],
+                    "profundidad": -560,
+                    "perfil": "bisel",
+                    "radio": 60
+                  },
+                  {
+                    "id": "nube-1",
+                    "fuente": "nube-1",
+                    "origen": [
+                      337.0,
+                      192.0
+                    ],
+                    "profundidad": -470,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "nube-2",
+                    "fuente": "nube-2",
+                    "origen": [
+                      1703.0,
+                      151.0
+                    ],
+                    "profundidad": -430,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "nube-3",
+                    "fuente": "nube-3",
+                    "origen": [
+                      1019.0,
+                      110.0
+                    ],
+                    "profundidad": -390,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "sierra-cercana",
+                    "fuente": "sierra-cercana",
+                    "origen": [
+                      1.0,
+                      692.0
+                    ],
+                    "profundidad": -400,
+                    "perfil": "bisel",
+                    "radio": 80
+                  },
+                  {
+                    "id": "bosque",
+                    "fuente": "bosque",
+                    "origen": [
+                      0.0,
+                      855.0
+                    ],
+                    "profundidad": -260,
+                    "perfil": "bisel",
+                    "radio": 24
+                  },
+                  {
+                    "id": "colina",
+                    "fuente": "colina",
+                    "origen": [
+                      1.0,
+                      977.0
+                    ],
+                    "profundidad": -120,
+                    "perfil": "bisel",
+                    "radio": 110
+                  },
+                  {
+                    "id": "chimenea",
+                    "fuente": "chimenea",
+                    "origen": [
+                      1007.0,
+                      687.0
+                    ],
+                    "profundidad": -40,
+                    "perfil": "bisel",
+                    "radio": 14
+                  },
+                  {
+                    "id": "muros",
+                    "fuente": "muros",
+                    "origen": [
+                      787.0,
+                      837.0
+                    ],
+                    "profundidad": -40,
+                    "perfil": "bisel",
+                    "radio": 22
+                  },
+                  {
+                    "id": "detalle-puerta-y-ventanas",
+                    "fuente": "detalle-puerta-y-ventanas",
+                    "origen": [
+                      809.0,
+                      909.0
+                    ],
+                    "padre": "muros",
+                    "detalle": true
+                  },
+                  {
+                    "id": "techo",
+                    "fuente": "techo",
+                    "origen": [
+                      748.0,
+                      712.0
+                    ],
+                    "profundidad": -5,
+                    "perfil": "bisel",
+                    "radio": 24
+                  },
+                  {
+                    "id": "tronco-1",
+                    "fuente": "tronco-1",
+                    "origen": [
+                      1476.0,
+                      896.0
+                    ],
+                    "profundidad": 40,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "copa-1",
+                    "fuente": "copa-1",
+                    "origen": [
+                      1287.0,
+                      597.0
+                    ],
+                    "padre": "tronco-1",
+                    "grosor": 0.8,
+                    "pivote": [
+                      1500,
+                      960.0
+                    ]
+                  },
+                  {
+                    "id": "tronco-2",
+                    "fuente": "tronco-2",
+                    "origen": [
+                      1771.0,
+                      909.0
+                    ],
+                    "profundidad": -20,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "copa-2",
+                    "fuente": "copa-2",
+                    "origen": [
+                      1630.0,
+                      685.0
+                    ],
+                    "padre": "tronco-2",
+                    "grosor": 0.8,
+                    "pivote": [
+                      1790,
+                      957.5
+                    ]
+                  },
+                  {
+                    "id": "tronco-3",
+                    "fuente": "tronco-3",
+                    "origen": [
+                      403.0,
+                      874.0
+                    ],
+                    "profundidad": 90,
+                    "grosor": 0.7
+                  },
+                  {
+                    "id": "copa-3",
+                    "fuente": "copa-3",
+                    "origen": [
+                      186.0,
+                      531.0
+                    ],
+                    "padre": "tronco-3",
+                    "grosor": 0.8,
+                    "pivote": [
+                      430,
+                      947.5
+                    ]
+                  },
+                  {
+                    "id": "pasto",
+                    "fuente": "pasto",
+                    "origen": [
+                      0.0,
+                      1130.0
+                    ],
+                    "profundidad": 200,
+                    "perfil": "bisel",
+                    "radio": 14
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -18,
+                "luz_altura": 28,
+                "bandas": 3,
+                "brillo": false,
+                "borde": true,
+                "contorno": 2,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "rotacion",
+                  "pieza": "copa-1",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "copa-2",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "copa-3",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 2,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -2,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -9,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 9,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -9,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "inclinacion",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": 3,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": -3,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

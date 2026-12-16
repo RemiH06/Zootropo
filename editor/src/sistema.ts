@@ -30,6 +30,16 @@ export const guardar = (json: string) => invoke<void>('guardar', { json });
 export const guardarComo = (json: string) => invoke<Abierto | null>('guardar_como', { json });
 export const elegirAsset = () => invoke<AssetElegido | null>('elegir_asset');
 
+export interface Actualizado {
+  json: string;
+  nuevas: string[];
+  quitadas: string[];
+  con_puntos_movidos: string[];
+}
+
+export const actualizarMuneco = (json: string, toma: string, capa: string) =>
+  invoke<Actualizado | null>('actualizar_muneco', { json, toma, capa });
+
 export const importarMuneco = () => invoke<Importado | null>('importar_muneco');
 
 export async function leerAsset(ruta: string, hash: string): Promise<Uint8Array> {

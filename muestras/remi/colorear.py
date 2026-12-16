@@ -61,7 +61,9 @@ arriba[:390] = True
 mascaras["cabello"] = pieza((lab > 0) & ~fondo & arriba & ~cara & ~lentes)
 mascaras["cabeza"] = pieza(cara | lentes)
 
-mascaras["camisa"] = pieza(poligono([(545, 612), (586, 612), (606, 800), (632, 945), (498, 945), (520, 800), (540, 700)]), 3)
+# El torso completo: lo que tapa la bata no está en el boceto, pero sin él el personaje
+# no tiene cuerpo visto de lado. De frente solo se ve entre las dos mitades.
+mascaras["camisa"] = pieza(poligono([(492, 612), (640, 606), (672, 700), (694, 800), (700, 900), (676, 948), (470, 948), (446, 900), (452, 800), (470, 700)]), 3)
 mascaras["bata izquierda"] = pieza(poligono([(468, 604), (562, 612), (548, 700), (525, 800), (503, 920), (497, 962), (445, 958), (398, 945), (412, 880), (428, 800), (448, 700)]), 3)
 mascaras["bata derecha"] = pieza(poligono([(580, 612), (658, 596), (708, 700), (758, 800), (803, 902), (810, 945), (735, 1002), (643, 1002), (630, 940), (604, 800)]), 3)
 mascaras["manga izquierda"] = pieza(region_en((385, 965), (390, 1075)))

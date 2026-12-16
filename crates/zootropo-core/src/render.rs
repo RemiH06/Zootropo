@@ -166,12 +166,19 @@ struct CapaPreparada {
     volumen: Option<Box<VolumenPreparado>>,
 }
 
+/// Imágenes ya preparadas, por asset y si cuentan completas.
+type Bases = BTreeMap<(String, bool), Rc<Base>>;
+
+fn clave(q: &PiezaVolumen) -> (String, bool) {
+    (q.fuente.clone(), q.completa)
+}
+
 /// Una capa `volumen`: el muñeco (se arma al preparar) y los búferes del
 /// rasterizador a la resolución del render.
 struct VolumenPreparado {
     muneco: Muneco,
     /// Imagen, malla y textura de cada asset, para rearmar el muñeco sin triangular.
-    bases: BTreeMap<String, Rc<Base>>,
+    bases: Bases,
     /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
     ids: Vec<String>,
     /// Búfer de [giro, inclinacion, rotacion] por pieza del cuadro actual.
@@ -185,13 +192,13 @@ struct VolumenPreparado {
 
 /// El muñeco de `p` y el id de cada una de sus piezas sólidas, con las imágenes de
 /// `bases` (todas las que usa `p`).
-fn armar(p: &ParametrosVolumen, bases: &BTreeMap<String, Rc<Base>>) -> Result<(Vec<String>, Muneco)> {
+fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> {
     let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
     let indice = |id: &str| solidas.iter().position(|q| q.id == id);
     let entradas = solidas
         .iter()
         .map(|pieza| EntradaPieza {
-            imagen: bases[&pieza.fuente].clone(),
+            imagen: bases[&clave(pieza)].clone(),
             origen: pieza.origen,
             grosor: pieza.grosor * p.grosor,
             profundidad: pieza.profundidad,
@@ -204,7 +211,7 @@ fn armar(p: &ParametrosVolumen, bases: &BTreeMap<String, Rc<Base>>) -> Result<(V
                 .piezas
                 .iter()
                 .filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str()))
-                .map(|d| (bases[&d.fuente].clone(), d.origen))
+                .map(|d| (bases[&clave(d)].clone(), d.origen))
                 .collect(),
             padre: pieza.padre.as_deref().and_then(indice),
             pivote: pieza.pivote,
@@ -219,9 +226,9 @@ impl VolumenPreparado {
         contenido: impl Fn(&String) -> Result<&'a [u8]>,
         [ancho, alto]: [u32; 2],
     ) -> Result<Self> {
-        let mut bases: BTreeMap<String, Rc<Base>> = BTreeMap::new();
+        let mut bases: Bases = BTreeMap::new();
         for pieza in &p.piezas {
-            if bases.contains_key(&pieza.fuente) {
+            if bases.contains_key(&clave(pieza)) {
                 continue;
             }
             let datos = contenido(&pieza.fuente)?;
@@ -229,7 +236,7 @@ impl VolumenPreparado {
                 return Err(error!("pieza {}: una pieza necesita un PNG o JPG", pieza.id));
             }
             let imagen = Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))?;
-            bases.insert(pieza.fuente.clone(), Base::nueva(imagen));
+            bases.insert(clave(pieza), Base::nueva(imagen, pieza.completa));
         }
         let (ids, muneco) = armar(p, &bases)?;
         Ok(VolumenPreparado {
@@ -583,7 +590,7 @@ impl Renderizador {
             }
             match (&c.volumen, &p.volumen) {
                 (Some(nuevo), Some(v))
-                    if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&q.fuente)) =>
+                    if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&clave(q))) =>
                 {
                     let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", c.id))?;
                     rearmados.push(Some((geometria, armado)));

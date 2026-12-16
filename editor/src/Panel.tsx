@@ -155,7 +155,14 @@ export function Panel({ editor }: { editor: Editor }) {
 
       {rc && piezas && (
         <section className="seccion" aria-label="Piezas">
-          <h2>Piezas de {elegida.id}</h2>
+          <h2>
+            Piezas de {elegida.id}
+            <BotonIcono
+              icono="actualizar"
+              etiqueta="Cambiar el dibujo por otra versión, con los mismos ajustes"
+              onClick={() => void editor.actualizarMuneco()}
+            />
+          </h2>
           {/* De arriba a abajo, como las capas de Krita. */}
           <ul className="lista">
             {[...piezas].reverse().map((q) => (

@@ -10,8 +10,8 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::ipc::Response;
-use tauri::{AppHandle, Emitter, State};
-use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri::{AppHandle, Emitter, Manager, State, Wry};
+use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 use zootropo::{Salidas, renderizar, ruta_relativa};
 use zootropo_core::proyecto::{Asset, PiezaVolumen, Proyecto};
 use zootropo_core::render::Ajustes;
@@ -58,6 +58,16 @@ fn con_extension(ruta: PathBuf) -> PathBuf {
     ruta.with_file_name(format!("{base}.zoo.json"))
 }
 
+/// Un diálogo de archivos modal: con la ventana de padre, el proyecto no puede cambiar
+/// por detrás mientras se elige.
+fn dialogo(app: &AppHandle) -> FileDialogBuilder<Wry> {
+    let dialogo = app.dialog().file();
+    match app.get_webview_window("principal") {
+        Some(ventana) => dialogo.set_parent(&ventana),
+        None => dialogo,
+    }
+}
+
 #[derive(Serialize)]
 struct Abierto {
     ruta: String,
@@ -68,9 +78,7 @@ struct Abierto {
 #[tauri::command]
 async fn nuevo(app: AppHandle, estado: State<'_, Estado>, json: String) -> Resultado<Option<Abierto>> {
     let proyecto = Proyecto::desde_json(&json).map_err(error)?;
-    let Some(destino) = app
-        .dialog()
-        .file()
+    let Some(destino) = dialogo(&app)
         .set_title("Dónde guardar el proyecto nuevo")
         .set_file_name("proyecto.zoo.json")
         .add_filter("Proyecto de Zootropo", &["json"])
@@ -89,9 +97,7 @@ async fn nuevo(app: AppHandle, estado: State<'_, Estado>, json: String) -> Resul
 
 #[tauri::command]
 async fn abrir(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<Abierto>> {
-    let Some(archivo) = app
-        .dialog()
-        .file()
+    let Some(archivo) = dialogo(&app)
         .set_title("Abrir proyecto")
         .add_filter("Proyecto de Zootropo", &["json"])
         .blocking_pick_file()
@@ -122,9 +128,7 @@ async fn guardar(estado: State<'_, Estado>, json: String) -> Resultado<()> {
 async fn guardar_como(app: AppHandle, estado: State<'_, Estado>, json: String) -> Resultado<Option<Abierto>> {
     let mut proyecto = Proyecto::desde_json(&json).map_err(error)?;
     let anterior = ruta_actual(&estado)?;
-    let Some(destino) = app
-        .dialog()
-        .file()
+    let Some(destino) = dialogo(&app)
         .set_title("Guardar proyecto como")
         .add_filter("Proyecto de Zootropo", &["json"])
         .blocking_save_file()
@@ -155,9 +159,7 @@ struct AssetElegido {
 #[tauri::command]
 async fn elegir_asset(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<AssetElegido>> {
     let proyecto = ruta_actual(&estado)?;
-    let Some(archivo) = app
-        .dialog()
-        .file()
+    let Some(archivo) = dialogo(&app)
         .set_title("Agregar figura")
         .add_filter("Figuras", &["svg", "png", "jpg", "jpeg"])
         .blocking_pick_file()
@@ -176,6 +178,15 @@ async fn elegir_asset(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Op
     }))
 }
 
+/// Los archivos de un personaje por capas: un `.ora` de Krita o un PNG por pieza.
+fn elegir_personaje(app: &AppHandle, titulo: &str) -> Resultado<Option<Vec<PathBuf>>> {
+    let elegidos = dialogo(app)
+        .set_title(titulo)
+        .add_filter("Un .ora de Krita, o un PNG por pieza", &["ora", "png"])
+        .blocking_pick_files();
+    elegidos.map(|e| e.into_iter().map(a_ruta).collect()).transpose()
+}
+
 #[derive(Serialize)]
 struct Importado {
     assets: Vec<Asset>,
@@ -187,20 +198,46 @@ struct Importado {
 #[tauri::command]
 async fn importar_muneco(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<Importado>> {
     let proyecto = ruta_actual(&estado)?;
-    let Some(elegidos) = app
-        .dialog()
-        .file()
-        .set_title("Importar un personaje por capas")
-        .add_filter("Un .ora de Krita, o un PNG por pieza", &["ora", "png"])
-        .blocking_pick_files()
-    else {
+    let Some(archivos) = elegir_personaje(&app, "Importar un personaje por capas")? else {
         return Ok(None);
     };
-    let archivos = elegidos.into_iter().map(a_ruta).collect::<Resultado<Vec<_>>>()?;
     let i = zootropo::importar::importar(&archivos, &proyecto).map_err(error)?;
     Ok(Some(Importado {
         assets: i.assets,
         piezas: i.piezas,
+    }))
+}
+
+#[derive(Serialize)]
+struct Actualizado {
+    json: String,
+    nuevas: Vec<String>,
+    quitadas: Vec<String>,
+    con_puntos_movidos: Vec<String>,
+}
+
+/// Cambia el dibujo de un muñeco por otra versión, con sus ajustes. Devuelve el proyecto
+/// cambiado; guardarlo sigue siendo decisión de quien edita.
+#[tauri::command]
+async fn actualizar_muneco(
+    app: AppHandle,
+    estado: State<'_, Estado>,
+    json: String,
+    toma: String,
+    capa: String,
+) -> Resultado<Option<Actualizado>> {
+    let ruta = ruta_actual(&estado)?;
+    let mut proyecto = Proyecto::desde_json(&json).map_err(error)?;
+    let Some(archivos) = elegir_personaje(&app, "Elegir la versión nueva del dibujo")? else {
+        return Ok(None);
+    };
+    let nuevo = zootropo::importar::importar(&archivos, &ruta).map_err(error)?;
+    let c = zootropo::importar::actualizar(&mut proyecto, &toma, &capa, nuevo).map_err(error)?;
+    Ok(Some(Actualizado {
+        json: proyecto.a_json(),
+        nuevas: c.nuevas,
+        quitadas: c.quitadas,
+        con_puntos_movidos: c.con_puntos_movidos,
     }))
 }
 
@@ -244,7 +281,7 @@ async fn exportar(
 ) -> Resultado<Option<Exportado>> {
     let proyecto = Proyecto::desde_json(&json).map_err(error)?;
     let carpeta_proyecto = carpeta(&ruta_actual(&estado)?);
-    let dialogo = app.dialog().file().set_title("Exportar video");
+    let dialogo = dialogo(&app).set_title("Exportar video");
     // El MP4 no lleva canal alfa.
     let dialogo = if transparente {
         dialogo
@@ -302,6 +339,7 @@ fn main() {
             guardar_como,
             elegir_asset,
             importar_muneco,
+            actualizar_muneco,
             leer_asset,
             exportar
         ])

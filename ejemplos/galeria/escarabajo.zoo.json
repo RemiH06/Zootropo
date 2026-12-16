@@ -1,0 +1,858 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "pata-1i",
+      "ruta": "escarabajo.piezas/pata-1i.png",
+      "hash": "sha256:9fbb9af40837cde99cc91f9de26b332692b4bf39d7b990d1ac719bc19ae9d67e"
+    },
+    {
+      "id": "pata-1d",
+      "ruta": "escarabajo.piezas/pata-1d.png",
+      "hash": "sha256:f3f4ba2eea6a6d794c4083b10642d2343e7d4d3801f0217370c6a034bc64c64b"
+    },
+    {
+      "id": "pata-2i",
+      "ruta": "escarabajo.piezas/pata-2i.png",
+      "hash": "sha256:d12ea31ed10c94ec444418e812bcd14cc77f4cf85399b58d6a5bef5a79f415a0"
+    },
+    {
+      "id": "pata-2d",
+      "ruta": "escarabajo.piezas/pata-2d.png",
+      "hash": "sha256:769d293ce98fcda1f305e89cc9cf140ce5e1d54d97bdc983b95c545dfedc19c0"
+    },
+    {
+      "id": "pata-3i",
+      "ruta": "escarabajo.piezas/pata-3i.png",
+      "hash": "sha256:530ff8275200ac06a7997c37113302feba1fb16ec84e4393546e90160e8c9429"
+    },
+    {
+      "id": "pata-3d",
+      "ruta": "escarabajo.piezas/pata-3d.png",
+      "hash": "sha256:2f64a29c8760ea570d2a972bdd345c6f5dcce2ab04aee146fa8b6f35ab02c109"
+    },
+    {
+      "id": "abdomen",
+      "ruta": "escarabajo.piezas/abdomen.png",
+      "hash": "sha256:3aae8db1db28058046b73733194c98cd68dd3ec2f8d7e7d090dd6b6ce1542a42"
+    },
+    {
+      "id": "ala-izquierda",
+      "ruta": "escarabajo.piezas/ala-izquierda.png",
+      "hash": "sha256:3ccab1f9d3846ed46ab8b5c4a8f03c9cb83e720694c0a74e1334fcdbf93e6800"
+    },
+    {
+      "id": "detalle-venas-izquierda",
+      "ruta": "escarabajo.piezas/detalle-venas-izquierda.png",
+      "hash": "sha256:26b05b8e006c6190da47dea4b7d8d031fde943c8639c926fea72cfdecfc96132"
+    },
+    {
+      "id": "ala-derecha",
+      "ruta": "escarabajo.piezas/ala-derecha.png",
+      "hash": "sha256:0cbf42295728854cc7e308b8c357c98dde9a6ee205c5a0ff338bcf01417b7dfc"
+    },
+    {
+      "id": "detalle-venas-derecha",
+      "ruta": "escarabajo.piezas/detalle-venas-derecha.png",
+      "hash": "sha256:047a7107d14eb56e0e8469105219d75dc9f692093a48194b1a9c91e4863d51db"
+    },
+    {
+      "id": "elitro-izquierdo",
+      "ruta": "escarabajo.piezas/elitro-izquierdo.png",
+      "hash": "sha256:e3d41f1ce97b1bc867e354d95e4e3a0f8dcd760cd769f6ab10bf3d5fd69483b4"
+    },
+    {
+      "id": "detalle-estrias-izquierdo",
+      "ruta": "escarabajo.piezas/detalle-estrias-izquierdo.png",
+      "hash": "sha256:78b87280b0e20814ac3764158b5ef15242c5c1e47382bb0e78cbcfda71d05636"
+    },
+    {
+      "id": "elitro-derecho",
+      "ruta": "escarabajo.piezas/elitro-derecho.png",
+      "hash": "sha256:835782cbfdb36bdce8d5f08750f88e33f54ed499a75eb4f0febdd6720d832790"
+    },
+    {
+      "id": "detalle-estrias-derecho",
+      "ruta": "escarabajo.piezas/detalle-estrias-derecho.png",
+      "hash": "sha256:5645cf05013a1271a67d5e5343ada064b28f4120b517bdcace7e171d8f478a2e"
+    },
+    {
+      "id": "torax",
+      "ruta": "escarabajo.piezas/torax.png",
+      "hash": "sha256:e7b502af1c84726bb49fbb2487980bbee663bb1503cf48380c14f9840832e1bd"
+    },
+    {
+      "id": "cuerno",
+      "ruta": "escarabajo.piezas/cuerno.png",
+      "hash": "sha256:7071bd387926d491fb38f49623cdc578d65ff52f78fc13841f04268e6cd4acc5"
+    },
+    {
+      "id": "cabeza",
+      "ruta": "escarabajo.piezas/cabeza.png",
+      "hash": "sha256:db88559c962169dd2a3f1bc5f3d13f7102cbc2923912c40e4e4ddd3e70df7c77"
+    },
+    {
+      "id": "detalle-ojos",
+      "ruta": "escarabajo.piezas/detalle-ojos.png",
+      "hash": "sha256:f61139b8915b8f856ef7b3c37397bf9b6cecd16c58d530e4b191350bf626a2ae"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.85,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "pata-1i",
+                    "fuente": "pata-1i",
+                    "origen": [
+                      213.0,
+                      207.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      560,
+                      560
+                    ]
+                  },
+                  {
+                    "id": "pata-1d",
+                    "fuente": "pata-1d",
+                    "origen": [
+                      720.0,
+                      207.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      740,
+                      560
+                    ]
+                  },
+                  {
+                    "id": "pata-2i",
+                    "fuente": "pata-2i",
+                    "origen": [
+                      81.0,
+                      740.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      520,
+                      760
+                    ]
+                  },
+                  {
+                    "id": "pata-2d",
+                    "fuente": "pata-2d",
+                    "origen": [
+                      760.0,
+                      740.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      780,
+                      760
+                    ]
+                  },
+                  {
+                    "id": "pata-3i",
+                    "fuente": "pata-3i",
+                    "origen": [
+                      201.0,
+                      939.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      540,
+                      960
+                    ]
+                  },
+                  {
+                    "id": "pata-3d",
+                    "fuente": "pata-3d",
+                    "origen": [
+                      739.0,
+                      939.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.75,
+                    "pivote": [
+                      760,
+                      960
+                    ]
+                  },
+                  {
+                    "id": "abdomen",
+                    "fuente": "abdomen",
+                    "origen": [
+                      404.0,
+                      557.0
+                    ],
+                    "grosor": 0.5
+                  },
+                  {
+                    "id": "ala-izquierda",
+                    "fuente": "ala-izquierda",
+                    "origen": [
+                      426.0,
+                      584.0
+                    ],
+                    "padre": "abdomen",
+                    "perfil": "lamina",
+                    "radio": 4,
+                    "pivote": [
+                      640,
+                      620
+                    ]
+                  },
+                  {
+                    "id": "detalle-venas-izquierda",
+                    "fuente": "detalle-venas-izquierda",
+                    "origen": [
+                      475.0,
+                      635.0
+                    ],
+                    "padre": "ala-izquierda",
+                    "detalle": true
+                  },
+                  {
+                    "id": "ala-derecha",
+                    "fuente": "ala-derecha",
+                    "origen": [
+                      649.0,
+                      584.0
+                    ],
+                    "padre": "abdomen",
+                    "perfil": "lamina",
+                    "radio": 4,
+                    "pivote": [
+                      660,
+                      620
+                    ]
+                  },
+                  {
+                    "id": "detalle-venas-derecha",
+                    "fuente": "detalle-venas-derecha",
+                    "origen": [
+                      665.0,
+                      635.0
+                    ],
+                    "padre": "ala-derecha",
+                    "detalle": true
+                  },
+                  {
+                    "id": "elitro-izquierdo",
+                    "fuente": "elitro-izquierdo",
+                    "origen": [
+                      385.0,
+                      557.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.85,
+                    "pivote": [
+                      640,
+                      600
+                    ]
+                  },
+                  {
+                    "id": "detalle-estrias-izquierdo",
+                    "fuente": "detalle-estrias-izquierdo",
+                    "origen": [
+                      427.0,
+                      634.0
+                    ],
+                    "padre": "elitro-izquierdo",
+                    "detalle": true
+                  },
+                  {
+                    "id": "elitro-derecho",
+                    "fuente": "elitro-derecho",
+                    "origen": [
+                      636.0,
+                      557.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.85,
+                    "pivote": [
+                      660,
+                      600
+                    ]
+                  },
+                  {
+                    "id": "detalle-estrias-derecho",
+                    "fuente": "detalle-estrias-derecho",
+                    "origen": [
+                      679.0,
+                      634.0
+                    ],
+                    "padre": "elitro-derecho",
+                    "detalle": true
+                  },
+                  {
+                    "id": "torax",
+                    "fuente": "torax",
+                    "origen": [
+                      413.0,
+                      397.0
+                    ],
+                    "padre": "abdomen",
+                    "grosor": 0.8,
+                    "pivote": [
+                      650,
+                      590
+                    ]
+                  },
+                  {
+                    "id": "cuerno",
+                    "fuente": "cuerno",
+                    "origen": [
+                      601.0,
+                      86.0
+                    ],
+                    "padre": "cabeza",
+                    "grosor": 0.9
+                  },
+                  {
+                    "id": "cabeza",
+                    "fuente": "cabeza",
+                    "origen": [
+                      532.0,
+                      267.0
+                    ],
+                    "padre": "torax",
+                    "pivote": [
+                      650,
+                      420
+                    ]
+                  },
+                  {
+                    "id": "detalle-ojos",
+                    "fuente": "detalle-ojos",
+                    "origen": [
+                      535.0,
+                      337.0
+                    ],
+                    "padre": "cabeza",
+                    "detalle": true
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -35,
+                "luz_altura": 45,
+                "bandas": 4,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-1i",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-1d",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-2i",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-2d",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-3i",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "pata-3d",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 0.625,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.25,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.875,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.125,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.375,
+                      "valor": -6,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": 6,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "inclinacion",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -28,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -28,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -25,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 25,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -25,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "elitro-izquierdo",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.5,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 42,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": 42,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.75,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "ala-izquierda",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.75,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.75,
+                      "valor": 26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.5,
+                      "valor": 26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.5,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "elitro-derecho",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.5,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": -42,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.75,
+                      "valor": -42,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.75,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "ala-derecha",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.75,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.75,
+                      "valor": -26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.5,
+                      "valor": -26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.5,
+                      "valor": 0,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

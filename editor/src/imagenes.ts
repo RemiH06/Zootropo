@@ -41,12 +41,16 @@ export function mascaraDe(px: Uint8ClampedArray): Uint8Array {
 
 export type Punto = [number, number];
 
+function dentro(q: PiezaVolumen, img: ImagenPieza, i: number): boolean {
+  return !!q.completa || img.mascara[i] === 1;
+}
+
 /** ¿El punto del lienzo cae en el dibujo de la pieza? */
 export function toca(q: PiezaVolumen, img: ImagenPieza, [x, y]: Punto): boolean {
   const [ox, oy] = q.origen ?? [0, 0];
   const px = Math.floor(x - ox);
   const py = Math.floor(y - oy);
-  return px >= 0 && py >= 0 && px < img.ancho && py < img.alto && img.mascara[py * img.ancho + px] === 1;
+  return px >= 0 && py >= 0 && px < img.ancho && py < img.alto && dentro(q, img, py * img.ancho + px);
 }
 
 /** Centro de los pixeles de una pieza, o de los que comparte con otra (`null` si ninguno). */
@@ -55,7 +59,7 @@ export function centro(q: PiezaVolumen, img: ImagenPieza, otra?: PiezaVolumen, i
   let [sx, sy, n] = [0, 0, 0];
   for (let y = 0; y < img.alto; y++) {
     for (let x = 0; x < img.ancho; x++) {
-      if (!img.mascara[y * img.ancho + x]) continue;
+      if (!dentro(q, img, y * img.ancho + x)) continue;
       if (otra && imgOtra && !toca(otra, imgOtra, [x + ox, y + oy])) continue;
       sx += x + ox + 0.5;
       sy += y + oy + 0.5;
@@ -72,7 +76,7 @@ export function masCercano(q: PiezaVolumen, img: ImagenPieza, [x, y]: Punto): Pu
   let d = Infinity;
   for (let j = 0; j < img.alto; j++) {
     for (let i = 0; i < img.ancho; i++) {
-      if (!img.mascara[j * img.ancho + i]) continue;
+      if (!dentro(q, img, j * img.ancho + i)) continue;
       const e = (i + ox + 0.5 - x) ** 2 + (j + oy + 0.5 - y) ** 2;
       if (e < d) {
         d = e;

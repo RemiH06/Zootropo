@@ -63,6 +63,11 @@ USO
       no se infla: se pega en la pieza de debajo (ojos, boca). Los PNG de un
       .ora se copian tal cual a la carpeta <proyecto>.piezas/.
 
+  zootropo actualizar <proyecto.zoo.json> <personaje.ora|carpeta> [--toma ID] [--capa ID]
+      Cambia el dibujo de un muñeco por otra versión sin perder sus ajustes: las
+      piezas se reconocen por el nombre de su capa. --capa se omite si la toma
+      tiene un solo muñeco.
+
   zootropo lote <lote.json> [--reporte reporte.json] [--empacar CARPETA]
       Renderiza varias tomas en una corrida (RF-15). El lote es JSON:
         { \"version\": 1, \"trabajos\": [
@@ -86,6 +91,7 @@ fn main() -> ExitCode {
     let resultado = match args.first().map(String::as_str) {
         Some("nuevo") => nuevo(&args[1..]),
         Some("importar") => importar_cmd(&args[1..]),
+        Some("actualizar") => actualizar_cmd(&args[1..]),
         Some("render") => render(&args[1..]),
         Some("vectorizar") => vectorizar_cmd(&args[1..]),
         Some("lote") => lote_cmd(&args[1..]),
@@ -382,7 +388,7 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     } else {
         vec![entrada.to_path_buf()]
     };
-    let Importado { assets, piezas } = importar::importar(&archivos, &salida)?;
+    let Importado { assets, piezas, .. } = importar::importar(&archivos, &salida)?;
     let giro = Pista {
         parametro: Parametro::Giro,
         pieza: None,
@@ -411,6 +417,51 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     proyecto.validar()?;
     proyecto.guardar(&salida)?;
     println!("{}", salida.display());
+    Ok(())
+}
+
+fn actualizar_cmd(args: &[String]) -> Result<()> {
+    let args = Argumentos::leer(args, &["--toma", "--capa"])?;
+    let [ruta, dibujo] = args.posicionales.as_slice() else {
+        return Err(error!("uso: zootropo actualizar <proyecto.zoo.json> <personaje.ora|carpeta>"));
+    };
+    let (ruta, dibujo) = (Path::new(ruta), Path::new(dibujo));
+    let mut proyecto = Proyecto::cargar(ruta)?;
+    let toma = elegir_toma(&proyecto, args.opcion("--toma"))?;
+    let capa = match args.opcion("--capa") {
+        Some(c) => c.to_string(),
+        None => {
+            let capas = &proyecto.toma(&toma)?.capas;
+            let munecos: Vec<&str> = capas
+                .iter()
+                .filter(|c| c.volumen.is_some())
+                .map(|c| c.id.as_str())
+                .collect();
+            match munecos.as_slice() {
+                [uno] => uno.to_string(),
+                [] => return Err(error!("la toma {toma} no tiene muñecos")),
+                _ => return Err(error!("la toma {toma} tiene varios muñecos; elige uno con --capa ({})", munecos.join(", "))),
+            }
+        }
+    };
+    let archivos = if dibujo.is_dir() {
+        importar::pngs_de(dibujo)?
+    } else {
+        vec![dibujo.to_path_buf()]
+    };
+    let nuevo = importar::importar(&archivos, ruta)?;
+    let cambios = importar::actualizar(&mut proyecto, &toma, &capa, nuevo)?;
+    proyecto.guardar(ruta)?;
+    println!("{}", ruta.display());
+    for (que, ids) in [
+        ("piezas nuevas", &cambios.nuevas),
+        ("piezas quitadas", &cambios.quitadas),
+        ("puntos de altura movidos al dibujo en", &cambios.con_puntos_movidos),
+    ] {
+        if !ids.is_empty() {
+            println!("{que}: {}", ids.join(", "));
+        }
+    }
     Ok(())
 }
 

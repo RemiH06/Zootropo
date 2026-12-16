@@ -123,8 +123,11 @@ try {
     await porOmision.first().click();
     await page.keyboard.press('Delete');
   }
-  await page.getByRole('button', { name: /^Agregar figura/ }).click();
-  await page.getByRole('button', { name: /^Agregar figura/ }).click();
+  // El diálogo real es modal: no se toca nada hasta que la figura ya está en la lista.
+  for (const figura of ['estrella', 'trebol']) {
+    await page.getByRole('button', { name: /^Agregar figura/ }).click();
+    await page.getByTitle(new RegExp(`${figura}\\.svg$`)).waitFor();
+  }
   await page.getByLabel('Forma 2').selectOption('estrella');
   await page.getByRole('button', { name: 'Agregar forma' }).click();
   await page.getByLabel('Forma 3').selectOption('trebol');

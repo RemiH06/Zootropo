@@ -5,7 +5,7 @@
 //   npm run wasm && node scripts/e2e-munecos.ts [carpeta para capturas]
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Nucleo } from '../src/nucleo.ts';
@@ -159,6 +159,27 @@ try {
   await boton('Toma animada').waitFor({ timeout: 300_000 });
   anotar((await estado()).replace(/^● /, ''));
   await page.screenshot({ path: join(capturas, 'm3-animada.png') });
+
+  // Otra versión del dibujo: la cabeza corrida y sin cola. Los ajustes se quedan.
+  const otro = join(trabajo, 'gato-2');
+  mkdirSync(otro);
+  const carpeta = join(trabajo, dirname(proyecto.assets[0].ruta));
+  for (const f of readdirSync(carpeta)) if (f !== 'cola.png') copyFileSync(join(carpeta, f), join(otro, f));
+  copyFileSync(join(carpeta, 'cuerpo.png'), join(otro, 'cabeza.png'));
+  fingido.porElegir = [otro];
+  const hashAntes = await hashLienzo(page);
+  await boton('Cambiar el dibujo por otra versión').click();
+  await page.waitForFunction(() => document.querySelector('.estado')?.textContent?.includes('Dibujo actualizado'));
+  verificar((await estado()).includes('quitadas: cola'), `avisa qué cambió: «${await estado()}»`);
+  const nueva = await pieza('cabeza');
+  verificar(nueva.pivote![0] === pivote[0] + 1 && nueva.relieve![0].altura === 50, 'la cabeza conserva pivote y punto de altura');
+  await page.waitForTimeout(2500);
+  verificar((await hashLienzo(page)) !== hashAntes, 'la vista muestra el dibujo nuevo');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(3000);
+  verificar((await hashLienzo(page)) === hashAntes, 'deshacer regresa el dibujo anterior, también en la vista');
+  verificar((await pieza('cola')) !== undefined, 'y sus piezas');
+  anotar('Actualizar el dibujo: conserva pivote, altura y keyframes; deshacer regresa la versión anterior');
 
   // El CLI renderiza lo guardado, con alfa.
   const video = join(capturas, 'gato-del-editor.mov');

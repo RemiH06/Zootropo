@@ -60,6 +60,18 @@ async function backend(cmd: string, args: Record<string, string>): Promise<unkno
       };
       return { assets: p.assets, piezas: p.escenas[0].tomas[0].capas[0].volumen.piezas };
     }
+    case 'actualizar_muneco': {
+      const copia = join(carpeta, `actualizado-${Date.now()}.zoo.json`);
+      writeFileSync(copia, args.json);
+      const texto = execFileSync(cli, ['actualizar', copia, fingido.porElegir.shift()!, '--toma', args.toma, '--capa', args.capa], { encoding: 'utf8' });
+      const lista = (que: string) => texto.match(new RegExp(`${que}: (.*)`))?.[1].trim().split(', ') ?? [];
+      return {
+        json: readFileSync(copia, 'utf8'),
+        nuevas: lista('piezas nuevas'),
+        quitadas: lista('piezas quitadas'),
+        con_puntos_movidos: lista('movidos al dibujo en'),
+      };
+    }
     case 'leer_asset': {
       const datos = readFileSync(join(carpeta, args.ruta));
       verificar(`sha256:${sha256(datos)}` === args.hash, `hash de ${args.ruta}`);
@@ -121,7 +133,7 @@ const servidor = await preview({ ...config, preview: { port: puerto, strictPort:
 const navegador = await chromium.launch({ channel: 'chrome' });
 export const page: Page = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 export const erroresConsola: string[] = [];
-page.on('pageerror', (e) => erroresConsola.push(e.message));
+page.on('pageerror', (e) => erroresConsola.push(e.stack ?? e.message));
 page.on('console', (m) => m.type() === 'error' && erroresConsola.push(m.text()));
 page.on('response', (r) => r.status() >= 400 && erroresConsola.push(`${r.status()} ${r.url()}`));
 await page.exposeFunction('__backend', backend);

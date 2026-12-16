@@ -117,7 +117,12 @@ pub fn proponer_padres(piezas: &mut [PiezaVolumen], imagenes: &[Imagen]) {
                 img.ancho as i64,
                 img.alto as i64,
             );
-            (caja.0, caja.1, caja.2, caja.3, silueta(img))
+            let mascara = if piezas[i].completa {
+                vec![true; img.pixeles.len()]
+            } else {
+                silueta(img)
+            };
+            (caja.0, caja.1, caja.2, caja.3, mascara)
         })
         .collect();
     let n = solidas.len();

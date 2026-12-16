@@ -19,28 +19,27 @@ interface PropsNumero {
  */
 export function CampoNumero({ etiqueta, valor, onCambio, onSoltar, paso, min, max, animado, extra }: PropsNumero) {
   const id = useId();
-  const [texto, setTexto] = useState(String(valor));
-  const [editando, setEditando] = useState(false);
-  useEffect(() => {
-    if (!editando) setTexto(String(+valor.toFixed(6)));
-  }, [valor, editando]);
+  // Solo lo que se está escribiendo. Copiar el valor al estado con un efecto hacía un
+  // render de más por cuadro, y con la flecha presionada React cortaba (error 185).
+  const [borrador, setBorrador] = useState<string | null>(null);
+  const texto = String(+valor.toFixed(6));
   return (
     <div className={`campo${animado ? ' animado' : ''}`}>
       <label htmlFor={id}>{etiqueta}</label>
       <input
         id={id}
         type="number"
-        value={texto}
+        value={borrador ?? texto}
         step={paso || 'any'}
         min={min}
         max={max}
-        onFocus={() => setEditando(true)}
+        onFocus={() => setBorrador(texto)}
         onBlur={() => {
-          setEditando(false);
+          setBorrador(null);
           onSoltar?.();
         }}
         onChange={(e) => {
-          setTexto(e.target.value);
+          setBorrador(e.target.value);
           const v = Number(e.target.value);
           if (e.target.value.trim() !== '' && Number.isFinite(v)) onCambio(v);
         }}

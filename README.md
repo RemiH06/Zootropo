@@ -76,6 +76,14 @@ Una capa `volumen` es un muñeco de piezas: cada una es la silueta de un PNG inf
 ./target/release/zootropo render ejemplos/mi-personaje.zoo.json --salida salidas/personaje.mp4
 ```
 
+Si el dibujo cambia, `actualizar` lo cambia en el proyecto y conserva los ajustes de cada pieza (a qué va cosida, perfil, pivote, puntos de altura y keyframes). Las piezas se reconocen por el nombre de su capa:
+
+```bash
+./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/personaje.ora
+```
+
+En `ejemplos/galeria/` hay 8 motivos dibujados por código (`muestras/galeria/dibujar.py`): personaje anime, paisaje, hongos, maceta, escarabajo, mariposa, ventilador y tostadora.
+
 `ejemplos/volumen.zoo.json` es el gato como una sola pieza; con `--transparente` sale con alfa.
 
 Para compilar, probar o renderizar en otra máquina con Rust por SSH, sobre una copia de los cambios locales: `scripts/remoto.sh 'cargo test --release --workspace'` (con `-t ruta` trae un resultado).

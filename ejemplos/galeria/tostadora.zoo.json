@@ -1,0 +1,290 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "pan-1",
+      "ruta": "tostadora.piezas/pan-1.png",
+      "hash": "sha256:6ff4c3cf861b8cb4a9b5f85c21db37b94d37008c4b747d7d93a1c142ac19c284"
+    },
+    {
+      "id": "detalle-miga-1",
+      "ruta": "tostadora.piezas/detalle-miga-1.png",
+      "hash": "sha256:b0220a5526d96611fda7d094ba5bdb7959c01df6da8cef6b4f1d8e4826c44154"
+    },
+    {
+      "id": "pan-2",
+      "ruta": "tostadora.piezas/pan-2.png",
+      "hash": "sha256:6ff4c3cf861b8cb4a9b5f85c21db37b94d37008c4b747d7d93a1c142ac19c284"
+    },
+    {
+      "id": "detalle-miga-2",
+      "ruta": "tostadora.piezas/detalle-miga-2.png",
+      "hash": "sha256:b0220a5526d96611fda7d094ba5bdb7959c01df6da8cef6b4f1d8e4826c44154"
+    },
+    {
+      "id": "pata-395",
+      "ruta": "tostadora.piezas/pata-395.png",
+      "hash": "sha256:ec6588e2ea80925f78d13e3582b3798cf03233f97d614661020165b867253a7e"
+    },
+    {
+      "id": "pata-1005",
+      "ruta": "tostadora.piezas/pata-1005.png",
+      "hash": "sha256:ec6588e2ea80925f78d13e3582b3798cf03233f97d614661020165b867253a7e"
+    },
+    {
+      "id": "cuerpo",
+      "ruta": "tostadora.piezas/cuerpo.png",
+      "hash": "sha256:b01fc9dd7d8e00bc5930781232edf7c36af0fd7b6bb27400523533aa460a5081"
+    },
+    {
+      "id": "detalle-placa",
+      "ruta": "tostadora.piezas/detalle-placa.png",
+      "hash": "sha256:1e44a3d6a039167d3e90dc90d3369c0a9de0d6e498ff7634dcaab51f63ebb3df"
+    },
+    {
+      "id": "perilla",
+      "ruta": "tostadora.piezas/perilla.png",
+      "hash": "sha256:388cda97a2e92f4c98624295de945aae31dcc37742f5913c1a80f5f296953b47"
+    },
+    {
+      "id": "detalle-marca",
+      "ruta": "tostadora.piezas/detalle-marca.png",
+      "hash": "sha256:e6af82b0066ad5ebdf006188300afe50b4e995a5b2083fae3f66b8d23e1f3a27"
+    },
+    {
+      "id": "palanca",
+      "ruta": "tostadora.piezas/palanca.png",
+      "hash": "sha256:75f43619197e4c81a0041e06748f731f4a01974b5d7c0a8e3c74d74e2f3572a5"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 5.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.85,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "pan-1",
+                    "fuente": "pan-1",
+                    "origen": [
+                      460.0,
+                      185.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 26,
+                    "profundidad": -45
+                  },
+                  {
+                    "id": "detalle-miga-1",
+                    "fuente": "detalle-miga-1",
+                    "origen": [
+                      488.0,
+                      219.0
+                    ],
+                    "padre": "pan-1",
+                    "detalle": true
+                  },
+                  {
+                    "id": "pan-2",
+                    "fuente": "pan-2",
+                    "origen": [
+                      730.0,
+                      185.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 26,
+                    "profundidad": 45
+                  },
+                  {
+                    "id": "detalle-miga-2",
+                    "fuente": "detalle-miga-2",
+                    "origen": [
+                      758.0,
+                      219.0
+                    ],
+                    "padre": "pan-2",
+                    "detalle": true
+                  },
+                  {
+                    "id": "pata-395",
+                    "fuente": "pata-395",
+                    "origen": [
+                      330.0,
+                      963.0
+                    ],
+                    "padre": "cuerpo"
+                  },
+                  {
+                    "id": "pata-1005",
+                    "fuente": "pata-1005",
+                    "origen": [
+                      940.0,
+                      963.0
+                    ],
+                    "padre": "cuerpo"
+                  },
+                  {
+                    "id": "cuerpo",
+                    "fuente": "cuerpo",
+                    "origen": [
+                      266.0,
+                      407.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 125,
+                    "profundidad": 0
+                  },
+                  {
+                    "id": "detalle-placa",
+                    "fuente": "detalle-placa",
+                    "origen": [
+                      377.0,
+                      602.0
+                    ],
+                    "padre": "cuerpo",
+                    "detalle": true
+                  },
+                  {
+                    "id": "perilla",
+                    "fuente": "perilla",
+                    "origen": [
+                      819.0,
+                      670.0
+                    ],
+                    "padre": "cuerpo",
+                    "perfil": "bisel",
+                    "radio": 20,
+                    "profundidad": 150,
+                    "pivote": [
+                      900,
+                      750
+                    ]
+                  },
+                  {
+                    "id": "detalle-marca",
+                    "fuente": "detalle-marca",
+                    "origen": [
+                      891.0,
+                      691.0
+                    ],
+                    "padre": "perilla",
+                    "detalle": true
+                  },
+                  {
+                    "id": "palanca",
+                    "fuente": "palanca",
+                    "origen": [
+                      1075.0,
+                      591.0
+                    ],
+                    "padre": "cuerpo",
+                    "perfil": "bisel",
+                    "radio": 16,
+                    "profundidad": 30
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -30,
+                "luz_altura": 40,
+                "bandas": 4,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -35,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 35,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -35,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "inclinacion",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -14,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -14,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "perilla",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -60,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.5,
+                      "valor": 120,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 5.0,
+                      "valor": -60,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

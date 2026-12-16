@@ -94,11 +94,16 @@ pub fn contorno(mascara: &[bool], ancho: usize, alto: usize) -> Result<Vec<Punto
 }
 
 impl Malla {
-    /// Malla de la silueta de `img`, en pixeles de `img`.
-    pub fn de_imagen(img: &Imagen) -> Result<Malla> {
+    /// Malla de la silueta de `img`, en pixeles de `img`; con `completa`, de toda la
+    /// imagen (una capa de fondo, sin transparencia).
+    pub fn de_imagen(img: &Imagen, completa: bool) -> Result<Malla> {
         let reducida = img.reducida(LADO_MALLA);
         let (fuente, k) = reducida.as_ref().map_or((img, 1), |(r, k)| (r, *k));
-        let mascara = silueta(fuente);
+        let mascara = if completa {
+            vec![true; fuente.pixeles.len()]
+        } else {
+            silueta(fuente)
+        };
         let borde = contorno(&mascara, fuente.ancho as usize, fuente.alto as usize)?;
         let mut malla = Malla::de_contorno(&borde)?;
         if k > 1 {
@@ -401,7 +406,7 @@ fn gradientes(p: &[Punto], tri: &[[u32; 3]], u: &[f64]) -> Vec<Punto> {
 /// salía como un peine en el corte de las bandas del flanco.
 const PASADAS_GRADIENTE: usize = 10;
 
-fn suavizar(g: &mut [Punto], tri: &[[u32; 3]], pasadas: usize) {
+pub(super) fn suavizar(g: &mut [Punto], tri: &[[u32; 3]], pasadas: usize) {
     let mut vecinos: Vec<Vec<u32>> = vec![Vec::new(); g.len()];
     for t in tri {
         for k in 0..3 {

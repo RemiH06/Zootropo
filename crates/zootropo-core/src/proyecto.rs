@@ -236,6 +236,11 @@ pub struct PiezaVolumen {
     /// No se infla: su dibujo se pega a la superficie del padre (ojos, boca, líneas).
     #[serde(default, skip_serializing_if = "es_falso")]
     pub detalle: bool,
+    /// Toda la imagen es la pieza, aunque no tenga transparencia: un cielo o un fondo.
+    /// Sin esto, en una imagen opaca la pieza es lo que no se parece al color de la
+    /// esquina (un dibujo sobre papel).
+    #[serde(default, skip_serializing_if = "es_falso")]
+    pub completa: bool,
     /// Forma del corte de la pieza. Se omite en `globo`.
     #[serde(default, skip_serializing_if = "Perfil::es_globo")]
     pub perfil: Perfil,
@@ -322,6 +327,7 @@ impl PiezaVolumen {
             padre: None,
             pivote: None,
             detalle: false,
+            completa: false,
             perfil: Perfil::Globo,
             radio: None,
             relieve: Vec::new(),
