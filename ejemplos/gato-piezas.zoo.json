@@ -75,7 +75,14 @@
                   },
                   {
                     "id": "cuerpo",
-                    "fuente": "cuerpo"
+                    "fuente": "cuerpo",
+                    "relieve": [
+                      {
+                        "x": 512,
+                        "y": 720,
+                        "altura": 60
+                      }
+                    ]
                   },
                   {
                     "id": "oreja-izquierda",
@@ -90,7 +97,14 @@
                   {
                     "id": "cabeza",
                     "fuente": "cabeza",
-                    "padre": "cuerpo"
+                    "padre": "cuerpo",
+                    "relieve": [
+                      {
+                        "x": 512,
+                        "y": 330,
+                        "altura": -25
+                      }
+                    ]
                   },
                   {
                     "id": "detalle-ojos",

@@ -168,7 +168,19 @@
                   {
                     "id": "cabeza",
                     "fuente": "cabeza",
-                    "padre": "camisa"
+                    "padre": "camisa",
+                    "relieve": [
+                      {
+                        "x": 535,
+                        "y": 405,
+                        "altura": 35
+                      },
+                      {
+                        "x": 545,
+                        "y": 560,
+                        "altura": 20
+                      }
+                    ]
                   },
                   {
                     "id": "detalle-lentes",

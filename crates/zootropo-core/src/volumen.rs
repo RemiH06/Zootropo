@@ -8,6 +8,7 @@
 //! mismos bytes en nativo y en WASM (RNF-V2-01). La cámara es ortográfica.
 
 pub mod malla;
+pub mod relieve;
 
 use crate::color::Rgba;
 use crate::contorno::Punto;
@@ -78,6 +79,8 @@ pub struct EntradaPieza {
     pub profundidad: Option<f64>,
     /// `None`: globo (Poisson). `Some(r)`: cara plana con orilla redonda de radio r.
     pub bisel: Option<f64>,
+    /// Puntos de altura puestos a mano: [x, y, altura extra] en pixeles del lienzo.
+    pub relieve: Vec<[f64; 3]>,
     /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
     /// abajo a arriba.
     pub detalles: Vec<(Imagen, [f64; 2])>,
@@ -153,6 +156,7 @@ impl Muneco {
             grosor: 1.0,
             profundidad: None,
             bisel: None,
+            relieve: Vec::new(),
             detalles: Vec::new(),
             padre: None,
             pivote: None,
@@ -182,7 +186,9 @@ impl Muneco {
                     [origen[0] - e.origen[0], origen[1] - e.origen[1]],
                 );
             }
-            let inflado = Inflado::de(&malla, e.bisel);
+            let locales: Vec<[f64; 3]> = e.relieve.iter().map(|p| [p[0] - e.origen[0], p[1] - e.origen[1], p[2]]).collect();
+            let mut inflado = Inflado::de(&malla, e.bisel);
+            inflado.extra = relieve::relieve(&malla, &locales).map_err(|err| error!("pieza {}: {err}", i + 1))?;
             let h = Alturas::de(&malla, &inflado, &e.imagen, e.origen, e.grosor);
             let t = e.profundidad.unwrap_or_else(|| {
                 (0..i)
@@ -249,10 +255,13 @@ impl Pieza {
         let mut espalda = vec![0u32; n];
         for i in 0..n {
             let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * f.q[i]).sqrt() };
-            let g = [grosor * f.a[i][0], grosor * f.a[i][1]];
+            // Con relieve Δ, la altura es la del perfil más Δ y la normal suma ∇Δ·sqrt(2q)
+            // a la parte horizontal (la misma cuenta que el perfil).
+            let (extra, ge) = f.extra.as_ref().map_or((0.0, [0.0; 2]), |r| (r.extra[i], r.gradiente[i]));
+            let g = [grosor * f.a[i][0] + ge[0] * raiz, grosor * f.a[i][1] + ge[1] * raiz];
             let [x, y] = m.puntos[i];
             vertices.push(Vertice {
-                p: [origen[0] + x, origen[1] + y, profundidad + grosor * f.escala * raiz],
+                p: [origen[0] + x, origen[1] + y, profundidad + grosor * f.escala * raiz + extra],
                 // Proporcional a (−g·a, sqrt(2q)) (ver `Inflado`). En el borde queda
                 // horizontal y sin dividir entre cero.
                 n: normalizar([-g[0], -g[1], raiz]),
@@ -302,6 +311,8 @@ struct Inflado {
     q: Vec<f64>,
     a: Vec<Punto>,
     escala: f64,
+    /// Altura extra de los puntos puestos a mano, ya en pixeles (no la escala el grosor).
+    extra: Option<relieve::Relieve>,
 }
 
 impl Inflado {
@@ -312,6 +323,7 @@ impl Inflado {
                 q: m.u.clone(),
                 a: m.gradiente.clone(),
                 escala: 1.0,
+                extra: None,
             },
             // Bisel de radio R: con s = min(d/R, 1), la altura R·sqrt(2s − s²) es un
             // cuarto de círculo que llega plano a la distancia R del borde; su pendiente
@@ -323,7 +335,12 @@ impl Inflado {
                     q.push((2.0 * s - s * s) / 2.0);
                     a.push([(1.0 - s) * dir[0], (1.0 - s) * dir[1]]);
                 }
-                Inflado { q, a, escala: r }
+                Inflado {
+                    q,
+                    a,
+                    escala: r,
+                    extra: None,
+                }
             }
         }
     }
@@ -345,6 +362,7 @@ impl Alturas {
         for t in &m.triangulos {
             let p = t.map(|i| m.puntos[i as usize]);
             let u = t.map(|i| f.q[i as usize]);
+            let ex = t.map(|i| f.extra.as_ref().map_or(0.0, |r| r.extra[i as usize]));
             let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
             if area <= 0.0 {
                 continue;
@@ -360,7 +378,8 @@ impl Alturas {
                         .map(|(a, b)| (p[b][0] - p[a][0]) * (py - p[a][1]) - (p[b][1] - p[a][1]) * (px - p[a][0]));
                     if e.iter().all(|&v| v >= 0.0) {
                         let uu = (e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / area;
-                        h[y * w + x] = grosor * f.escala * (2.0 * uu.max(0.0)).sqrt();
+                        let extra = (e[0] * ex[0] + e[1] * ex[1] + e[2] * ex[2]) / area;
+                        h[y * w + x] = grosor * f.escala * (2.0 * uu.max(0.0)).sqrt() + extra;
                     }
                 }
             }

@@ -207,6 +207,7 @@ impl VolumenPreparado {
                 grosor: pieza.grosor * p.grosor,
                 profundidad: pieza.profundidad,
                 bisel: pieza.radio.or(pieza.perfil.radio_por_omision()).filter(|_| pieza.perfil != Perfil::Globo),
+                relieve: pieza.relieve.iter().map(|r| [r.x, r.y, r.altura]).collect(),
                 detalles,
                 padre: pieza.padre.as_deref().and_then(indice),
                 pivote: pieza.pivote,

@@ -244,6 +244,19 @@ pub struct PiezaVolumen {
     /// 24 en `bisel` y 4 en `lamina`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radio: Option<f64>,
+    /// Puntos de altura puestos a mano: suman `altura` (pixeles del lienzo; negativa
+    /// hunde) a la del perfil, con un spline que vale cero en el contorno.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relieve: Vec<PuntoRelieve>,
+}
+
+/// Un punto de altura sobre una pieza, en pixeles del lienzo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PuntoRelieve {
+    pub x: f64,
+    pub y: f64,
+    pub altura: f64,
 }
 
 /// Cómo se infla una pieza (V2.3).
@@ -306,6 +319,7 @@ impl PiezaVolumen {
             detalle: false,
             perfil: Perfil::Globo,
             radio: None,
+            relieve: Vec::new(),
         }
     }
 }
@@ -366,6 +380,12 @@ impl ParametrosVolumen {
                 if !(r > 0.0 && r <= 4096.0) {
                     return Err(error!("volumen: pieza {}: radio = {r} fuera de (0, 4096]", p.id));
                 }
+            }
+            if p.relieve.iter().any(|r| !(r.x.is_finite() && r.y.is_finite() && r.altura.abs() <= 4096.0)) {
+                return Err(error!("volumen: pieza {}: un punto de relieve no es finito o pasa de ±4096", p.id));
+            }
+            if p.detalle && !p.relieve.is_empty() {
+                return Err(error!("volumen: pieza {}: un detalle no se infla y no lleva relieve", p.id));
             }
             if !finitos || !(p.grosor > 0.0 && p.grosor <= 10.0) {
                 return Err(error!("volumen: pieza {}: origen, profundidad, pivote o grosor fuera de rango", p.id));
