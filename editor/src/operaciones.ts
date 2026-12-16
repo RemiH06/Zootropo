@@ -9,6 +9,7 @@ import {
   type Keyframe,
   type Parametro,
   type ParametrosFourier,
+  type ParametrosHumo,
   type ParametrosVectorizacion,
   type Pista,
   type Proyecto,
@@ -75,8 +76,8 @@ export function esRaster(p: Proyecto, id: string | undefined): boolean {
 
 /** La vectorización es obligatoria si la capa usa un PNG o JPG y prohibida si no. */
 export function conVectorizacionAlDia(p: Proyecto, c: Capa): Capa {
-  // Un muñeco infla sus PNG, no los vectoriza.
-  if (c.tipo === 'volumen') return c;
+  // Un muñeco infla sus PNG, no los vectoriza; el humo no usa ninguno.
+  if (c.tipo === 'volumen' || c.tipo === 'humo') return c;
   const raster = [c.fuente, ...(c.destinos ?? [])].some((id) => esRaster(p, id));
   if (raster && !c.vectorizacion) return { ...c, vectorizacion: VECTORIZACION };
   if (!raster && c.vectorizacion) {
@@ -214,6 +215,39 @@ export function agregarCapa(p: Proyecto, r: RutaToma, tipo: 'fourier' | 'morph',
   return [conToma(p, r, (tm) => ({ ...tm, capas: [...tm.capas, nueva] })), { ...r, capa: t.capas.length }];
 }
 
+/** Los valores de `ParametrosHumo::default()` en el núcleo. */
+const HUMO: ParametrosHumo = {
+  ritmo: 7,
+  vida: 5,
+  radio: 0.04,
+  crecimiento: 4,
+  ancho: 0.02,
+  viento: 0.2,
+  turbulencia: 0.12,
+  suavidad: 0.35,
+  opacidad: 0.9,
+  cadencia: 12,
+  luz_azimut: -40,
+  luz_altura: 35,
+  sombra: '#6f6484',
+  semilla: 0,
+};
+
+/** Agrega una columna de humo que sale de abajo, al centro. No lleva pistas: ya se mueve. */
+export function agregarHumo(p: Proyecto, r: RutaToma): [Proyecto, RutaCapa] {
+  const t = toma(p, r);
+  // Otra semilla por columna: dos iguales se moverían a la par.
+  const semilla = t.capas.filter((c) => c.humo).length;
+  const nueva: Capa = {
+    id: idLibre('humo', t.capas.map((c) => c.id)),
+    tipo: 'humo',
+    parametros: { ...parametrosIniciales(), y: 0.35 },
+    humo: { ...HUMO, semilla },
+    pistas: [],
+  };
+  return [conToma(p, r, (tm) => ({ ...tm, capas: [...tm.capas, nueva] })), { ...r, capa: t.capas.length }];
+}
+
 export function borrarCapa(p: Proyecto, r: RutaCapa): Proyecto {
   return conToma(p, r, (t) => ({ ...t, capas: t.capas.filter((_, k) => k !== r.capa) }));
 }
@@ -245,12 +279,14 @@ function pistaDe(c: Capa, parametro: Parametro, pieza?: string): Pista | undefin
 export function valorActual(c: Capa, parametro: Parametro, t: number, pieza?: string): number | string {
   const pista = pistaDe(c, parametro, pieza);
   if (pista) return valorEn(pista, t);
-  // Una pieza sin pista está como en el dibujo.
+  // Una pieza sin pista está como en el dibujo: sin girar, y si es detalle, a la vista.
+  if (parametro === 'visible') return 1;
   if (pieza) return 0;
   return esDeVolumen(parametro) ? (c.volumen?.[parametro] ?? 0) : valorFijo(c.parametros, parametro);
 }
 
 function conValorFijo(c: Capa, parametro: Parametro, valor: number | string): Capa {
+  if (parametro === 'visible') return c; // siempre va con pista
   if (esDeVolumen(parametro)) return c.volumen ? { ...c, volumen: { ...c.volumen, [parametro]: Number(valor) } } : c;
   const v = parametro === 'color' ? String(valor) : parametro === 'terminos' ? Math.round(Number(valor)) : Number(valor);
   return { ...c, parametros: { ...c.parametros, [parametro]: v } };
@@ -277,7 +313,7 @@ function conKeyframeEn(c: Capa, parametro: Parametro, t: number, valor: number |
   } else {
     // El nuevo toma la curva del keyframe anterior, para no cambiar cómo se ve el tramo.
     const antes = keyframes.filter((k) => k.t < t).at(-1);
-    keyframes.push({ t, valor, curva: antes?.curva ?? 'lineal' });
+    keyframes.push({ t, valor, curva: antes?.curva ?? (parametro === 'visible' ? 'escalon' : 'lineal') });
     keyframes.sort((a, b) => a.t - b.t);
   }
   const nueva: Pista = pieza ? { parametro, pieza, keyframes } : { parametro, keyframes };

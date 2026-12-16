@@ -54,6 +54,12 @@ export function SeccionPieza({ editor, r, q }: { editor: Editor; r: RutaCapa; q:
         disabled={!q.detalle && (tieneHijas || !q.padre)}
         onCambio={(si) => cambiar(ponerDetalle(proyecto, r, q.id, si))}
       />
+      {q.detalle && (
+        <>
+          <h3>Animables · en {editor.tiempo.toFixed(2)} s</h3>
+          <CamposAnimables editor={editor} r={r} lista={animablesDePieza(q.id, true)} />
+        </>
+      )}
       {!q.detalle && (
         <>
           <CampoOpciones
@@ -250,6 +256,14 @@ export function SeccionMuneco({ editor, r }: { editor: Editor; r: RutaCapa }) {
         onCambio={(grosor) => poner({ grosor }, 'grosor')}
         onSoltar={soltar}
       />
+      {v.acabado === 'pintado' && (
+        <CampoColor
+          etiqueta="Color de la luz"
+          valor={v.color_luz ?? '#fff8ea'}
+          onCambio={(color_luz) => poner({ color_luz }, 'color_luz')}
+          onSoltar={soltar}
+        />
+      )}
       <CampoColor etiqueta="Sombra" valor={v.sombra} onCambio={(sombra) => poner({ sombra }, 'sombra')} onSoltar={soltar} />
       <CampoColor etiqueta="Tinta" valor={v.tinta} onCambio={(tinta) => poner({ tinta }, 'tinta')} onSoltar={soltar} />
       <CampoCasilla

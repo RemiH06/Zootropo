@@ -27,7 +27,9 @@ use std::path::Path;
 /// - 5: capas `volumen` (v2): un muñeco de piezas, cada una la silueta de un PNG o
 ///   JPG inflada, girado en 3D, con el bloque `volumen` y los parámetros `giro`,
 ///   `inclinacion`, `luz_azimut` y `luz_altura`. Las capas de antes no cambian.
-pub const VERSION: u32 = 5;
+/// - 6: capas `humo`, la pista `visible` de los detalles de un muñeco y su `color_luz`.
+///   Las capas de antes no cambian.
+pub const VERSION: u32 = 6;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -89,6 +91,10 @@ pub enum TipoCapa {
     /// 3D (v2). De `parametros` usa `escala`, `x`, `y`, `color` y
     /// `colores_originales`; lo demás va en `volumen`.
     Volumen,
+    /// Una columna de humo o vapor dibujada por fórmula. De `parametros` usa `x` e `y`
+    /// (de dónde sale), `escala` (cuánto sube, en fracción del lado menor del cuadro) y
+    /// `color` (el de la luz; su alfa, la opacidad); lo demás va en `humo`.
+    Humo,
 }
 
 /// Cómo se reparte el avance entre los contornos de una capa.
@@ -109,7 +115,7 @@ pub struct Capa {
     pub id: String,
     pub tipo: TipoCapa,
     /// Id del asset del que salen los contornos. Vacío (y se omite) en una capa
-    /// `volumen`, que lleva un asset por pieza.
+    /// `volumen`, que lleva un asset por pieza, y en una `humo`, que no usa ninguno.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub fuente: String,
     /// Solo en `morph`: assets a los que se transforma la fuente, en orden. Un asset
@@ -126,6 +132,9 @@ pub struct Capa {
     /// Obligatorio en las capas `volumen` y prohibido en las demás.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub volumen: Option<ParametrosVolumen>,
+    /// Obligatorio en las capas `humo` y prohibido en las demás.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub humo: Option<ParametrosHumo>,
     /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
     pub pistas: Vec<Pista>,
 }
@@ -172,6 +181,97 @@ pub struct ParametrosFourier {
     /// Se omite en 0.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub rotacion: f64,
+}
+
+/// Una columna de humo (ver `crate::humo`). Las medidas van en alturas de la columna (lo
+/// que sube una bocanada en su vida), así que cambiar `escala` no cambia su forma.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParametrosHumo {
+    /// Bocanadas por segundo: pocas y grandes hacen una columna; muchas y chicas, una hebra.
+    pub ritmo: f64,
+    /// Segundos que vive una bocanada.
+    pub vida: f64,
+    /// Radio al salir.
+    pub radio: f64,
+    /// Cuántas veces ese radio mide al final.
+    pub crecimiento: f64,
+    /// Ancho de la boca de donde sale.
+    pub ancho: f64,
+    /// Cuánto la corre el viento a la derecha (negativo: a la izquierda).
+    pub viento: f64,
+    /// Cuánto se enrosca.
+    pub turbulencia: f64,
+    /// Ancho de la orilla difusa de cada bocanada, en sus radios.
+    pub suavidad: f64,
+    pub opacidad: f64,
+    /// Dibujos por segundo: 12 es «a doses» en un video de 24.
+    pub cadencia: u32,
+    /// Hacia dónde está la luz, en grados, como en `volumen`.
+    pub luz_azimut: f64,
+    pub luz_altura: f64,
+    /// Color del lado sin luz.
+    pub sombra: String,
+    /// Dos columnas con distinta semilla no se mueven igual.
+    pub semilla: u32,
+}
+
+impl Default for ParametrosHumo {
+    fn default() -> Self {
+        ParametrosHumo {
+            ritmo: 7.0,
+            vida: 5.0,
+            radio: 0.04,
+            crecimiento: 4.0,
+            ancho: 0.02,
+            viento: 0.2,
+            turbulencia: 0.12,
+            suavidad: 0.35,
+            opacidad: 0.9,
+            cadencia: 12,
+            luz_azimut: -40.0,
+            luz_altura: 35.0,
+            sombra: "#6f6484".into(),
+            semilla: 0,
+        }
+    }
+}
+
+/// Más bocanadas vivas que esto tardan sin verse distinto.
+const MAX_BOCANADAS: f64 = 2000.0;
+
+impl ParametrosHumo {
+    pub fn validar(&self) -> Result<()> {
+        for (nombre, v, a, b) in [
+            ("ritmo", self.ritmo, 0.1, 240.0),
+            ("vida", self.vida, 0.1, 120.0),
+            ("radio", self.radio, 0.001, 1.0),
+            ("crecimiento", self.crecimiento, 0.1, 50.0),
+            ("ancho", self.ancho, 0.0, 10.0),
+            ("viento", self.viento, -10.0, 10.0),
+            ("turbulencia", self.turbulencia, 0.0, 10.0),
+            ("suavidad", self.suavidad, 0.0, 1.0),
+            ("opacidad", self.opacidad, 0.0, 1.0),
+        ] {
+            if !(a..=b).contains(&v) {
+                return Err(error!("humo: {nombre} = {v} fuera de {a} a {b}"));
+            }
+        }
+        if self.ritmo * self.vida > MAX_BOCANADAS {
+            return Err(error!(
+                "humo: ritmo × vida = {} bocanadas a la vez; el máximo es {MAX_BOCANADAS}",
+                self.ritmo * self.vida
+            ));
+        }
+        if !(1..=240).contains(&self.cadencia) {
+            return Err(error!("humo: cadencia = {} fuera de 1 a 240", self.cadencia));
+        }
+        if !(self.luz_azimut.is_finite() && self.luz_altura.is_finite()) {
+            return Err(error!("humo: los ángulos deben ser números finitos"));
+        }
+        Rgba::desde_hex(&self.sombra).map_err(|e| error!("humo: sombra: {e}"))?;
+        Ok(())
+    }
 }
 
 /// Cómo se ilumina un muñeco.
@@ -228,6 +328,10 @@ pub struct ParametrosVolumen {
     /// 0 (sin ellas).
     #[serde(default, skip_serializing_if = "es_cero")]
     pub pinceladas: f64,
+    /// Color de la luz en el acabado pintado: multiplica lo iluminado (un atardecer
+    /// naranja). Sin él, un blanco apenas cálido.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_luz: Option<String>,
 }
 
 /// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
@@ -376,6 +480,7 @@ impl Default for ParametrosVolumen {
             tinta: "#100e14".into(),
             acabado: Acabado::Vinilo,
             pinceladas: 0.0,
+            color_luz: None,
         }
     }
 }
@@ -407,6 +512,9 @@ impl ParametrosVolumen {
         }
         Rgba::desde_hex(&self.sombra).map_err(|e| error!("volumen: sombra: {e}"))?;
         Rgba::desde_hex(&self.tinta).map_err(|e| error!("volumen: tinta: {e}"))?;
+        if let Some(c) = &self.color_luz {
+            Rgba::desde_hex(c).map_err(|e| error!("volumen: color_luz: {e}"))?;
+        }
         if !self.piezas.iter().any(|p| !p.detalle) {
             return Err(error!("volumen: hace falta al menos una pieza que no sea detalle"));
         }
@@ -511,7 +619,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // 1 → 2 → 3 → 4: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 6: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
@@ -562,6 +670,7 @@ impl Proyecto {
                         parametros,
                         vectorizacion,
                         volumen: None,
+                        humo: None,
                         pistas,
                     }],
                 }],
@@ -617,12 +726,23 @@ impl Proyecto {
                         return Err(error!("toma {}: capa repetida {}", t.id, c.id));
                     }
                     let volumen = c.tipo == TipoCapa::Volumen;
-                    if volumen != c.fuente.is_empty() {
+                    let humo = c.tipo == TipoCapa::Humo;
+                    if (volumen || humo) != c.fuente.is_empty() {
                         return Err(error!(
                             "capa {}: {}",
                             c.id,
-                            if volumen { "una capa volumen no lleva fuente: cada pieza tiene la suya" } else { "falta la fuente" }
+                            match c.tipo {
+                                TipoCapa::Volumen => "una capa volumen no lleva fuente: cada pieza tiene la suya",
+                                TipoCapa::Humo => "una capa humo no lleva fuente",
+                                _ => "falta la fuente",
+                            }
                         ));
+                    }
+                    match (&c.humo, humo) {
+                        (Some(h), true) => h.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
+                        (None, true) => return Err(error!("capa {}: una capa humo necesita el bloque «humo»", c.id)),
+                        (Some(_), false) => return Err(error!("capa {}: «humo» solo aplica a capas humo", c.id)),
+                        (None, false) => {}
                     }
                     let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
                     for fuente in std::iter::once(&c.fuente).filter(|f| !f.is_empty()).chain(&c.destinos).chain(piezas) {
@@ -657,12 +777,24 @@ impl Proyecto {
                         (Some(_), false) => return Err(error!("capa {}: «volumen» solo aplica a capas volumen", c.id)),
                         (None, false) => {}
                     }
-                    if volumen && c.vectorizacion.is_some() {
-                        return Err(error!("capa {}: una capa volumen no se vectoriza", c.id));
+                    if (volumen || humo) && c.vectorizacion.is_some() {
+                        return Err(error!("capa {}: una capa volumen o humo no se vectoriza", c.id));
                     }
                     for p in &c.pistas {
-                        let Some(id) = &p.pieza else { continue };
+                        let visible = p.parametro == Parametro::Visible;
+                        let Some(id) = &p.pieza else {
+                            if visible {
+                                return Err(error!("capa {}: la pista visible necesita el detalle que anima en «pieza»", c.id));
+                            }
+                            continue;
+                        };
                         let pieza = c.volumen.iter().flat_map(|v| &v.piezas).find(|q| &q.id == id);
+                        if visible {
+                            if !matches!(pieza, Some(q) if q.detalle) {
+                                return Err(error!("capa {}: la pista visible anima «{id}», que no es un detalle", c.id));
+                            }
+                            continue;
+                        }
                         if !matches!(pieza, Some(q) if !q.detalle) {
                             return Err(error!("capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle", c.id, p.parametro));
                         }
@@ -679,6 +811,13 @@ impl Proyecto {
                     }) {
                         let cual = if volumen { "una capa volumen" } else { "capas volumen" };
                         return Err(error!("capa {}: la pista {:?} no aplica a {cual}", c.id, p.parametro));
+                    }
+                    if humo
+                        && let Some(p) = c.pistas.iter().find(|p| {
+                            !matches!(p.parametro, Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color)
+                        })
+                    {
+                        return Err(error!("capa {}: la pista {:?} no aplica a una capa humo", c.id, p.parametro));
                     }
                     if let Some(v) = &c.vectorizacion {
                         v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;

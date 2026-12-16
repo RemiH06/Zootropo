@@ -43,7 +43,7 @@ fn v2_abre_y_se_migra() {
     assert_eq!(v2.escenas[..], v4.escenas[..3]);
     assert_eq!(v2.assets[..], v4.assets[..4]);
     // Las capas fourier no escriben los campos nuevos: solo cambia la versión.
-    assert_eq!(v2.a_json(), FIJO_V2.replacen("\"version\": 2", "\"version\": 5", 1));
+    assert_eq!(v2.a_json(), FIJO_V2.replacen("\"version\": 2", "\"version\": 6", 1));
 }
 
 /// RNF-08: uno de la versión 3 abre y es la versión 4 sin la escena de curvas.
@@ -54,7 +54,7 @@ fn v3_abre_y_se_migra() {
     let v4 = fijo();
     assert_eq!(v3.escenas[..], v4.escenas[..4]);
     assert_eq!(v3.assets, v4.assets);
-    assert_eq!(v3.a_json(), FIJO_V3.replacen("\"version\": 3", "\"version\": 5", 1));
+    assert_eq!(v3.a_json(), FIJO_V3.replacen("\"version\": 3", "\"version\": 6", 1));
 }
 
 /// RF-10 en una toma: las curvas se validan al abrir y una bezier fuera de rango se rechaza.
@@ -90,7 +90,7 @@ fn ida_y_vuelta_identica() {
     let texto = fijo().a_json();
     assert_eq!(
         texto,
-        FIJO.replacen("\"version\": 4", "\"version\": 5", 1),
+        FIJO.replacen("\"version\": 4", "\"version\": 6", 1),
         "el archivo guardado difiere del original"
     );
     assert_eq!(Proyecto::desde_json(&texto).unwrap().a_json(), texto);
@@ -149,9 +149,9 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
 
 #[test]
 fn rechaza_version_futura_con_mensaje_claro() {
-    let texto = FIJO.replacen("\"version\": 4", "\"version\": 6", 1);
+    let texto = FIJO.replacen("\"version\": 4", "\"version\": 7", 1);
     let e = Proyecto::desde_json(&texto).unwrap_err();
-    assert!(e.0.contains("versión 6"), "{e}");
+    assert!(e.0.contains("versión 7"), "{e}");
 }
 
 #[test]

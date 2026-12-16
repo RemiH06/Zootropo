@@ -1,10 +1,11 @@
 import { type Editor, rutaCapa } from './App.tsx';
 import { BotonIcono } from './iconos.tsx';
-import { agregarCapa, agregarEscena, agregarToma, borrarCapa, moverCapa, toma as tomaDe } from './operaciones.ts';
+import { agregarCapa, agregarEscena, agregarHumo, agregarToma, borrarCapa, moverCapa, toma as tomaDe } from './operaciones.ts';
 import { moverPieza } from './piezas.ts';
 import type { Capa } from './proyecto.ts';
 
 function descripcion(c: Capa): string {
+  if (c.humo) return 'humo';
   if (c.volumen) return `${c.volumen.piezas.length} piezas`;
   return c.tipo === 'morph' ? `morph ${c.fuente} → ${c.destinos?.join(' → ')}` : (c.fuente ?? '');
 }
@@ -118,6 +119,17 @@ export function Panel({ editor }: { editor: Editor }) {
             onClick={() => void editor.importarMuneco()}
           >
             + muñeco
+          </button>
+          <button
+            type="button"
+            className="boton"
+            title="Agregar una columna de humo o vapor"
+            onClick={() => {
+              const [p, r] = agregarHumo(proyecto, sel);
+              if (cambiar(p)) setSel({ ...r, keyframe: null });
+            }}
+          >
+            + humo
           </button>
         </div>
         {toma.capas.length === 0 ? (

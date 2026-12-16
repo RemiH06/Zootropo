@@ -9,10 +9,11 @@
 use crate::color::Rgba;
 use crate::contorno::{self, Figura, Punto};
 use crate::fourier::Espectro;
+use crate::humo;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{
-    Capa, Orden, ParametrosFourier, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
+    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
@@ -164,6 +165,8 @@ struct CapaPreparada {
     color_epiciclos: Rgba,
     /// Solo en capas `volumen`.
     volumen: Option<Box<VolumenPreparado>>,
+    /// Solo en capas `humo`: sus parámetros, con la semilla del proyecto ya mezclada.
+    humo: Option<ParametrosHumo>,
 }
 
 /// Imágenes ya preparadas, por asset y si cuentan completas.
@@ -181,18 +184,24 @@ struct VolumenPreparado {
     bases: Bases,
     /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
     ids: Vec<String>,
+    /// Detalles que una pista `visible` prende y apaga, con su estado en `muneco`.
+    ocultables: Vec<(String, bool)>,
+    /// Muñecos con otra combinación de detalles visibles, ya armados (un parpadeo
+    /// alterna entre dos o tres).
+    variantes: Vec<(Vec<bool>, Muneco)>,
     /// Búfer de [giro, inclinacion, rotacion] por pieza del cuadro actual.
     poses: Vec<[f64; 3]>,
     parametros: ParametrosVolumen,
     sombra: Rgba,
     tinta: Rgba,
+    color_luz: Option<Rgba>,
     lienzo: Lienzo,
     capa: Pixmap,
 }
 
 /// El muñeco de `p` y el id de cada una de sus piezas sólidas, con las imágenes de
-/// `bases` (todas las que usa `p`).
-fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> {
+/// `bases` (todas las que usa `p`). `oculto`: qué detalles no se pegan.
+fn armar(p: &ParametrosVolumen, bases: &Bases, oculto: impl Fn(&str) -> bool) -> Result<(Vec<String>, Muneco)> {
     let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
     let indice = |id: &str| solidas.iter().position(|q| q.id == id);
     let entradas = solidas
@@ -211,6 +220,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> 
                 .piezas
                 .iter()
                 .filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str()))
+                .filter(|d| !oculto(&d.id))
                 .map(|d| (bases[&clave(d)].clone(), d.origen))
                 .collect(),
             padre: pieza.padre.as_deref().and_then(indice),
@@ -238,8 +248,10 @@ impl VolumenPreparado {
             let imagen = Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))?;
             bases.insert(clave(pieza), Base::nueva(imagen, pieza.completa));
         }
-        let (ids, muneco) = armar(p, &bases)?;
+        let (ids, muneco) = armar(p, &bases, |_| false)?;
         Ok(VolumenPreparado {
+            ocultables: Vec::new(),
+            variantes: Vec::new(),
             poses: vec![[0.0; 3]; ids.len()],
             ids,
             muneco,
@@ -247,9 +259,40 @@ impl VolumenPreparado {
             parametros: p.clone(),
             sombra: Rgba([0; 4]),
             tinta: Rgba([0; 4]),
+            color_luz: None,
             lienzo: Lienzo::new(ancho, alto),
             capa: Pixmap::new(ancho, alto).expect("resolución validada"),
         })
+    }
+
+    /// Deja en `muneco` el que muestra los detalles que tocan en el segundo `t`.
+    fn mostrar(&mut self, pistas: &[Pista], t: f64) {
+        if self.ocultables.is_empty() {
+            return;
+        }
+        let visible = |id: &str| {
+            pistas
+                .iter()
+                .find(|p| p.parametro == Parametro::Visible && p.pieza.as_deref() == Some(id))
+                .is_none_or(|p| p.valor(t) >= 0.5)
+        };
+        let quiere: Vec<bool> = self.ocultables.iter().map(|(id, _)| visible(id)).collect();
+        let tiene: Vec<bool> = self.ocultables.iter().map(|o| o.1).collect();
+        if quiere == tiene {
+            return;
+        }
+        let otro = match self.variantes.iter().position(|(v, _)| *v == quiere) {
+            Some(i) => self.variantes.swap_remove(i).1,
+            None => {
+                let oculto = |id: &str| self.ocultables.iter().zip(&quiere).any(|((o, _), v)| o == id && !v);
+                // Con todos sus detalles ya se armó, y quitar uno no cambia su geometría.
+                armar(&self.parametros, &self.bases, oculto).expect("muñeco ya armado").1
+            }
+        };
+        self.variantes.push((tiene, std::mem::replace(&mut self.muneco, otro)));
+        for (o, v) in self.ocultables.iter_mut().zip(quiere) {
+            o.1 = v;
+        }
     }
 
     fn redimensionar(&mut self, [ancho, alto]: [u32; 2]) {
@@ -282,7 +325,23 @@ impl CapaPreparada {
         if let (Some(v), Some(p)) = (self.volumen.as_deref_mut(), &capa.volumen) {
             v.sombra = Rgba::desde_hex(&p.sombra)?;
             v.tinta = Rgba::desde_hex(&p.tinta)?;
+            v.color_luz = p.color_luz.as_deref().map(Rgba::desde_hex).transpose()?;
             v.parametros = p.clone();
+            // Con los mismos detalles animados, lo que ya se armó sigue sirviendo.
+            let mut ids: Vec<&String> = capa
+                .pistas
+                .iter()
+                .filter(|p| p.parametro == Parametro::Visible)
+                .filter_map(|p| p.pieza.as_ref())
+                .collect();
+            ids.sort();
+            if !ids.iter().copied().eq(v.ocultables.iter().map(|(id, _)| id)) {
+                if v.ocultables.iter().any(|(_, visible)| !visible) {
+                    v.muneco = armar(p, &v.bases, |_| false)?.1;
+                }
+                v.ocultables = ids.into_iter().map(|id| (id.clone(), true)).collect();
+                v.variantes.clear();
+            }
         }
         Ok(())
     }
@@ -535,6 +594,7 @@ impl Renderizador {
                     volumen = Some(Box::new(v));
                     (vec![Vec::new()], [0.0, 0.0], lado)
                 }
+                TipoCapa::Humo => (vec![Vec::new()], [0.0, 0.0], 1.0),
             };
             let mut preparada = CapaPreparada {
                 geometria: Geometria::de(capa),
@@ -548,8 +608,10 @@ impl Renderizador {
                 lado,
                 color_epiciclos: Rgba([0; 4]),
                 volumen,
+                humo: None,
             };
             preparada.retocar(capa)?;
+            preparada.humo = humo_de(capa, proyecto);
             capas.push(preparada);
         }
         let [ancho, alto] = ajustes.resolucion;
@@ -592,7 +654,7 @@ impl Renderizador {
                 (Some(nuevo), Some(v))
                     if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&clave(q))) =>
                 {
-                    let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", c.id))?;
+                    let armado = armar(nuevo, &v.bases, |_| false).map_err(|e| error!("capa {}: {e}", c.id))?;
                     rearmados.push(Some((geometria, armado)));
                 }
                 _ => return Ok(false),
@@ -606,8 +668,11 @@ impl Renderizador {
                 v.poses = vec![[0.0; 3]; ids.len()];
                 v.ids = ids;
                 v.muneco = muneco;
+                v.ocultables.clear();
+                v.variantes.clear();
             }
             preparada.retocar(capa)?;
+            preparada.humo = humo_de(capa, proyecto);
         }
         if ajustes.resolucion != self.ajustes.resolucion {
             let [ancho, alto] = ajustes.resolucion;
@@ -652,6 +717,21 @@ impl Renderizador {
         for capa in &mut self.capas {
             if capa.volumen.is_some() {
                 dibujar_volumen(capa, t, [ancho, alto], unidad, &mut self.pixmap);
+                continue;
+            }
+            if let Some(h) = &capa.humo {
+                let p = &capa.parametros;
+                let vista = humo::Vista {
+                    origen: [
+                        ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
+                        alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
+                    ],
+                    altura: capa.valor(Parametro::Escala, p.escala, t).max(1e-3) * ancho.min(alto),
+                    color: capa.color(t),
+                    sombra: Rgba::desde_hex(&h.sombra).expect("color validado"),
+                };
+                let tam = self.ajustes.resolucion.map(|v| v as usize);
+                humo::dibujar(h, &vista, t, tam, self.pixmap.data_mut());
                 continue;
             }
             // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto
@@ -814,6 +894,13 @@ impl Renderizador {
     }
 }
 
+fn humo_de(capa: &Capa, proyecto: &Proyecto) -> Option<ParametrosHumo> {
+    capa.humo.clone().map(|h| ParametrosHumo {
+        semilla: h.semilla ^ proyecto.semilla as u32,
+        ..h
+    })
+}
+
 /// Dibuja una capa `volumen` en su propio pixmap y lo compone sobre el cuadro.
 fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], unidad: f64, destino: &mut Pixmap) {
     let p = &capa.parametros;
@@ -838,6 +925,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         capa.valor(Parametro::LuzAltura, pv.luz_altura, t),
     ];
     let v = capa.volumen.as_deref_mut().unwrap();
+    v.mostrar(&capa.pistas, t);
     for (pose, id) in v.poses.iter_mut().zip(&v.ids) {
         *pose = [0.0; 3];
         for p in capa.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
@@ -861,6 +949,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         tinta: v.tinta,
         acabado,
         pinceladas,
+        color_luz: v.color_luz,
     };
     v.lienzo.dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
     destino.draw_pixmap(

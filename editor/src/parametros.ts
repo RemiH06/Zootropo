@@ -34,8 +34,9 @@ const DE_VOLUMEN: Animable[] = [
   { parametro: 'luz_altura', etiqueta: 'Luz, altura', paso: 5 },
 ];
 
-/** Los tres giros de una pieza sobre su pivote. */
-export function animablesDePieza(pieza: string): Animable[] {
+/** Los tres giros de una pieza sobre su pivote; de un detalle, si se ve. */
+export function animablesDePieza(pieza: string, detalle = false): Animable[] {
+  if (detalle) return [{ parametro: 'visible', etiqueta: 'Visible', paso: 1, min: 0, max: 1, pieza }];
   return [
     { parametro: 'rotacion', etiqueta: 'Ladeo', paso: 1, pieza },
     { parametro: 'giro', etiqueta: 'Giro', paso: 1, pieza },
@@ -58,15 +59,19 @@ export function filasDe(capa: Capa, pieza?: string | null): Animable[] {
   if (capa.tipo !== 'volumen') return animablesDe(capa);
   const animadas = new Set(capa.pistas.flatMap((p) => p.pieza ?? []));
   if (pieza) animadas.delete(pieza);
-  const elegida = capa.volumen?.piezas.find((q) => q.id === pieza && !q.detalle);
+  const deId = (id?: string | null) => {
+    const q = capa.volumen?.piezas.find((x) => x.id === id);
+    return q ? animablesDePieza(q.id, q.detalle) : [];
+  };
   return [
-    ...(elegida ? animablesDePieza(elegida.id) : []),
-    ...[...animadas].flatMap((id) => animablesDePieza(id).filter((a) => capa.pistas.some((p) => esPistaDe(p, a)))),
+    ...deId(pieza),
+    ...[...animadas].flatMap((id) => deId(id).filter((a) => capa.pistas.some((p) => esPistaDe(p, a)))),
     ...animablesDe(capa),
   ];
 }
 
 export function animablesDe(capa: Capa): Animable[] {
+  if (capa.tipo === 'humo') return ANIMABLES.filter((a) => ['escala', 'x', 'y', 'color'].includes(a.parametro));
   if (capa.tipo === 'volumen') {
     // Con los colores del dibujo, el color de la capa no se usa.
     return DE_VOLUMEN.filter((a) => a.parametro !== 'color' || !capa.parametros.colores_originales);

@@ -182,6 +182,30 @@ try {
   verificar((await pieza('cola')) !== undefined, 'y sus piezas');
   anotar('Actualizar el dibujo: conserva pivote, altura y keyframes; deshacer regresa la versión anterior');
 
+  // Un detalle se apaga con su pista, y vuelve.
+  await boton(/^detalle-ojos /).click();
+  await campo(page, 'Visible', '0');
+  await page.waitForTimeout(2500);
+  const sinOjos = await hashLienzo(page);
+  verificar(sinOjos !== hashAntes, 'con «Visible» en 0 los ojos desaparecen');
+  await campo(page, 'Visible', '1');
+  await page.waitForTimeout(2500);
+  verificar((await hashLienzo(page)) === hashAntes, 'y en 1 vuelven, igual que antes');
+  anotar('Detalle: se apaga y se prende con su pista «Visible»');
+
+  // Humo: nace como capa propia, se ve y se ajusta desde el inspector.
+  await boton('+ humo').click();
+  await page.getByRole('heading', { name: 'Humo', exact: true }).waitFor();
+  await page.waitForTimeout(2500);
+  const conHumo = await hashLienzo(page);
+  verificar(conHumo !== hashAntes, 'la capa de humo se ve en el lienzo');
+  await campo(page, 'Viento', '-0.6');
+  await page.waitForTimeout(2500);
+  verificar((await hashLienzo(page)) !== conHumo, 'cambiar el viento cambia el humo');
+  verificar((await guardado()).escenas[0].tomas[0].capas[1].humo!.viento === -0.6, 'y queda en el proyecto');
+  await page.screenshot({ path: join(capturas, 'm5-humo.png') });
+  anotar('Humo: capa agregada y ajustada desde el inspector');
+
   // El CLI renderiza lo guardado, con alfa.
   const video = join(capturas, 'gato-del-editor.mov');
   const salida = execFileSync(cli, ['render', fingido.proyecto, '--salida', video, '--transparente', '--resolucion', '960x540'], { encoding: 'utf8' });

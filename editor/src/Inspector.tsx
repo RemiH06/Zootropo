@@ -16,6 +16,7 @@ import {
   renombrarEscena,
   toma as tomaDe,
 } from './operaciones.ts';
+import { SeccionHumo } from './InspectorHumo.tsx';
 import { SeccionMuneco, SeccionPieza } from './InspectorVolumen.tsx';
 import { animablesDe, esPistaDe } from './parametros.ts';
 import type { Capa, Parametro, ParametrosVectorizacion } from './proyecto.ts';
@@ -44,6 +45,8 @@ export function Inspector({ editor }: { editor: Editor }) {
       {rc &&
         (capaDe(proyecto, rc).volumen ? (
           <SeccionMuneco editor={editor} r={rc} />
+        ) : capaDe(proyecto, rc).humo ? (
+          <SeccionHumo editor={editor} r={rc} />
         ) : (
           <SeccionCapa editor={editor} r={rc} />
         ))}

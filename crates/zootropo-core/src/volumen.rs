@@ -216,6 +216,8 @@ pub struct Estilo {
     pub acabado: Acabado,
     /// Tamaño de las pinceladas del acabado pintado: 0 sin ellas, 1 el normal.
     pub pinceladas: f64,
+    /// Color de la luz del acabado pintado; `None`, un blanco apenas cálido.
+    pub color_luz: Option<Rgba>,
 }
 
 impl Default for Estilo {
@@ -231,6 +233,7 @@ impl Default for Estilo {
             tinta: Rgba([16, 14, 20, 255]),
             acabado: Acabado::Vinilo,
             pinceladas: 0.0,
+            color_luz: None,
         }
     }
 }
@@ -1215,7 +1218,7 @@ fn rasterizar(
     let area = area.abs();
     let w = ancho_m as f64;
     let x0 = v.iter().map(|p| p[0]).fold(f64::MAX, f64::min).max(0.0);
-    let x1 = v.iter().map(|p| p[0]).fold(f64::MIN, f64::max).min(w - 1.0);
+    let x1 = v.iter().map(|p| p[0]).fold(f64::MIN, f64::max).min(w);
     let y0 = v.iter().map(|p| p[1]).fold(f64::MAX, f64::min).max(desde as f64);
     let y1 = v.iter().map(|p| p[1]).fold(f64::MIN, f64::max).min(hasta as f64);
     if x0 > x1 || y0 > y1 {

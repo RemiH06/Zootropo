@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "fps": 24,
   "resolucion": [
     1920,
@@ -51,17 +51,17 @@
     {
       "id": "cabello-izquierdo",
       "ruta": "retrato.piezas/cabello-izquierdo.png",
-      "hash": "sha256:cb562c1dba726b8bbbe40f6114b935e897f1acdef31fc93f0f8245f1c5231069"
+      "hash": "sha256:e4f5eefbc70c648748dd1f2f8e57ddedde02a91c3604820842aa84f087c2bb2b"
     },
     {
       "id": "cabello-derecho",
       "ruta": "retrato.piezas/cabello-derecho.png",
-      "hash": "sha256:6c16160585dda357696e984fa49fdbe1e54fbdd4c21becba27c8eed8111e7d6c"
+      "hash": "sha256:f8f7133625f42e95d5749d73b2be653e6e280ee9fc0948c2f8dc7904efafbf0b"
     },
     {
       "id": "flequillo",
       "ruta": "retrato.piezas/flequillo.png",
-      "hash": "sha256:6853adefa4c27d9fc6aabc1854645c4221cb99d62d5031ef612f3d8fa21d2f34"
+      "hash": "sha256:a5808292bbbd405125c607ddd1e79f96c843b64f61d9c6bfe83fe41c3eaa6447"
     }
   ],
   "escenas": [
@@ -216,7 +216,7 @@
                     "fuente": "cabello-izquierdo",
                     "origen": [
                       350.0,
-                      280.0
+                      294.0
                     ],
                     "grosor": 0.5,
                     "padre": "cabeza"
@@ -225,8 +225,8 @@
                     "id": "cabello-derecho",
                     "fuente": "cabello-derecho",
                     "origen": [
-                      732.0,
-                      276.0
+                      726.0,
+                      291.0
                     ],
                     "grosor": 0.5,
                     "padre": "cabeza"
@@ -236,7 +236,7 @@
                     "fuente": "flequillo",
                     "origen": [
                       441.0,
-                      305.0
+                      287.0
                     ],
                     "grosor": 0.4,
                     "padre": "cabeza"
@@ -252,7 +252,7 @@
                 "sombra": "#7a6a9c",
                 "tinta": "#20121c",
                 "acabado": "pintado",
-                "pinceladas": 1
+                "pinceladas": 1.0
               },
               "pistas": [
                 {

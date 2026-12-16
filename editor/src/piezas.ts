@@ -103,10 +103,11 @@ export function moverPieza(p: Proyecto, r: RutaCapa, id: string, delta: -1 | 1):
 
 /**
  * Vuelve detalle una pieza (se pega a su padre y pierde su volumen y sus giros) o la
- * vuelve sólida otra vez.
+ * vuelve sólida otra vez (y pierde su pista `visible`).
  */
 export function ponerDetalle(p: Proyecto, r: RutaCapa, id: string, detalle: boolean): Proyecto {
-  if (!detalle) return cambiarPieza(p, r, id, { detalle: undefined });
+  const sinPistas = (q: Proyecto) => cambiarCapa(q, r, (c) => ({ ...c, pistas: c.pistas.filter((x) => x.pieza !== id) }));
+  if (!detalle) return sinPistas(cambiarPieza(p, r, id, { detalle: undefined }));
   const q = cambiarPieza(p, r, id, {
     detalle: true,
     perfil: undefined,
@@ -115,7 +116,7 @@ export function ponerDetalle(p: Proyecto, r: RutaCapa, id: string, detalle: bool
     pivote: undefined,
     profundidad: undefined,
   });
-  return cambiarCapa(q, r, (c) => ({ ...c, pistas: c.pistas.filter((x) => x.pieza !== id) }));
+  return sinPistas(q);
 }
 
 export function cambiarPunto(p: Proyecto, r: RutaCapa, id: string, i: number, cambios: Partial<PuntoRelieve>): Proyecto {

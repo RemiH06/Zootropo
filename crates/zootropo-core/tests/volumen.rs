@@ -284,6 +284,29 @@ fn retocar_igual_que_preparar(base: ParametrosVolumen) {
     assert_eq!(r.dibujar(3).data(), nuevo.dibujar(3).data());
 }
 
+/// Una figura más grande que el cuadro lo llena hasta la última columna, y donde el
+/// cuadro la corta no hay luz de borde.
+#[test]
+fn una_figura_cortada_llega_a_la_orilla() {
+    let v = ParametrosVolumen {
+        acabado: Acabado::Pintado,
+        contorno: 0.0,
+        ..Default::default()
+    };
+    let (mut p, assets) = proyecto(&volumen_json(&v), "");
+    let capa = &mut p.escenas[0].tomas[0].capas[0];
+    capa.parametros.escala = 6.0;
+    let con_borde = |p: &Proyecto| {
+        let mut r = Renderizador::preparar(p, "t", &assets, AJUSTES).unwrap();
+        r.transparente(true);
+        r.dibujar(0).data().to_vec()
+    };
+    let a = con_borde(&p);
+    assert!(a.chunks(4).all(|q| q[3] == 255), "quedan muestras vacías en la orilla");
+    p.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().borde = false;
+    assert_eq!(a, con_borde(&p));
+}
+
 /// Una imagen opaca con `completa` es toda pieza (un cielo); sin eso, es un dibujo sobre
 /// papel del color de la esquina.
 #[test]

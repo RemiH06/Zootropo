@@ -41,6 +41,9 @@ pub enum Parametro {
     /// Solo en capas `volumen`: altura de la luz en grados.
     #[serde(rename = "luz_altura")]
     LuzAltura,
+    /// Solo en un detalle de una capa `volumen`: se ve con 0.5 o más. Cambiar un
+    /// detalle por otro es la sustitución de la animación a mano (parpadeo, bocas).
+    Visible,
 }
 
 impl Parametro {
@@ -52,7 +55,11 @@ impl Parametro {
     pub fn es_de_volumen(self) -> bool {
         matches!(
             self,
-            Parametro::Giro | Parametro::Inclinacion | Parametro::LuzAzimut | Parametro::LuzAltura
+            Parametro::Giro
+                | Parametro::Inclinacion
+                | Parametro::LuzAzimut
+                | Parametro::LuzAltura
+                | Parametro::Visible
         )
     }
 }

@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 5), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 6), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -23,7 +23,8 @@ export type Parametro =
   | 'giro'
   | 'inclinacion'
   | 'luz_azimut'
-  | 'luz_altura';
+  | 'luz_altura'
+  | 'visible';
 
 export interface Keyframe {
   t: number;
@@ -111,17 +112,38 @@ export interface ParametrosVolumen {
   acabado?: 'vinilo' | 'pintado';
   /** Tamaño de las pinceladas del acabado pintado; sin él, ninguna. */
   pinceladas?: number;
+  /** Color de la luz del acabado pintado; sin él, un blanco apenas cálido. */
+  color_luz?: string;
+}
+
+/** Una columna de humo. Las medidas van en alturas de la columna (la `escala` de la capa). */
+export interface ParametrosHumo {
+  ritmo: number;
+  vida: number;
+  radio: number;
+  crecimiento: number;
+  ancho: number;
+  viento: number;
+  turbulencia: number;
+  suavidad: number;
+  opacidad: number;
+  cadencia: number;
+  luz_azimut: number;
+  luz_altura: number;
+  sombra: string;
+  semilla: number;
 }
 
 export interface Capa {
   id: string;
-  tipo: 'fourier' | 'morph' | 'volumen';
-  /** Falta en las capas `volumen`: cada pieza trae la suya. */
+  tipo: 'fourier' | 'morph' | 'volumen' | 'humo';
+  /** Falta en las capas `volumen` (cada pieza trae la suya) y en las `humo`. */
   fuente?: string;
   destinos?: string[];
   parametros: ParametrosFourier;
   vectorizacion?: ParametrosVectorizacion;
   volumen?: ParametrosVolumen;
+  humo?: ParametrosHumo;
   pistas: Pista[];
 }
 
@@ -153,7 +175,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 5;
+export const VERSION = 6;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
@@ -162,7 +184,7 @@ export function esDeVolumen(p: Parametro): p is ParametroVolumen {
 }
 
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */
-export function valorFijo(p: ParametrosFourier, parametro: Exclude<Parametro, ParametroVolumen>): number | string {
+export function valorFijo(p: ParametrosFourier, parametro: Exclude<Parametro, ParametroVolumen | 'visible'>): number | string {
   switch (parametro) {
     case 'terminos':
       return p.terminos;

@@ -90,7 +90,29 @@ def helecho(capa, x, y, largo, angulo, curva, color, nivel=0):
     trazo(capa, tallo, 5, color, lambda t: 1 - 0.75 * t, pasos=3)
 
 
-def retrato():
+def parpado(m, nombre, piel, linea, pestanas, tinta):
+    """Detalle que tapa los dos ojos con la piel de antes de dibujarlos (`piel`) hasta la
+    `linea` del párpado. Se prende y apaga con una pista `visible`."""
+    c = m.detalle(nombre)
+    for l in (-1, 1):
+        def p(dx, dy):
+            return (EJE + l * dx, 692 + dy)
+        mascara = Image.new("L", c.im.size, 0)
+        tapa = [p(38, 12), p(62, -26), p(96, -40), p(130, -42), p(176, -30), p(212, -34), p(206, 2), p(184, 8)]
+        ImageDraw.Draw(mascara).polygon([(x * SS, y * SS) for x, y in tapa + [p(*q) for q in reversed(linea)]], fill=255)
+        mascara = mascara.filter(ImageFilter.GaussianBlur(2.5 * SS))
+        c.im.paste(piel, (0, 0), ImageChops.multiply(mascara, piel.getchannel("A")))
+        # Luz sobre el globo del ojo, pliegue, orilla y pestañas.
+        veladura(c, elipse(*p(106, linea[2][1] - 18), 34, 9), "#f3c8a4", 0.45, 6)
+        trazo(c, [p(62, -14), p(92, -27), p(126, -30), p(160, -20), p(184, -6)], 4, "#8d4a40")
+        trazo(c, [p(*q) for q in linea], 11, tinta, lambda t: 0.3 + 0.85 * t * (1.15 - t) * 2)
+        for k in range(8):
+            t = k / 7
+            x, y = linea[2][0] + (linea[-1][0] - linea[2][0]) * t, linea[2][1] + (linea[-1][1] - linea[2][1]) * t ** 1.6
+            trazo(c, [p(x, y), p(x + 8, y + pestanas * 0.6), p(x + 17 + 5 * t, y + pestanas)], 4, tinta, lambda t: 1 - t, pasos=5)
+
+
+def retrato(parpadea=False):
     m = Motivo(1400, 1500, duracion=6.0, escala=1.02, fondo="#1b1a26")
     azar = random.Random(7)
     piel, rubor, sombra_piel = "#e9b894", "#cf6f5e", "#a8624f"
@@ -185,6 +207,7 @@ def retrato():
     veladura(c, elipse(696, 915, 24, 5), "#f5b09a", 0.75, 4)
     trazo(c, [(636, 896), (668, 903), (700, 901), (730, 902), (768, 893)], 6, tinta)
 
+    sin_ojos = c.im.copy()
     # Ojos
     for l, nombre in ((-1, "izq"), (1, "der")):
         def p(dx, dy):
@@ -229,6 +252,10 @@ def retrato():
             y += azar.uniform(-7, 7) * (1 - t * 0.75)
             trazo(c, [p(x, y + 6), p(x + 11, y - 1), p(x + 25, y - 4 + 5 * t)], azar.uniform(2.6, 4.6), mezcla("#3b1a20", "#7a3b38", azar.random() * 0.6), pasos=4)
 
+    if parpadea:
+        parpado(m, "parpado medio", sin_ojos, [(46, 11), (78, 1), (112, -3), (148, 0), (184, 3)], -6, tinta)
+        parpado(m, "parpado cerrado", sin_ojos, [(46, 11), (78, 21), (112, 26), (148, 20), (184, 5)], 9, tinta)
+
     # --- Aretes: luna y gota ---
     for lado, nombre in ((-1, "arete izquierdo"), (1, "arete derecho")):
         c = m.pieza(nombre, perfil="bisel", radio=5, padre="cabeza")
@@ -238,7 +265,7 @@ def retrato():
         c.forma(suave([(x, 950), (x + 12, 985), (x, 1002), (x - 12, 985)]), "#4f9a8d")
 
     # --- Cabello de los lados y de enfrente, desde la raya ---
-    raya = (752, 338)
+    raya = (750, 308)
     for lado, nombre, n in ((-1, "cabello izquierdo", 13), (1, "cabello derecho", 10)):
         c = m.pieza(nombre, grosor=0.5, padre="cabeza")
         for i in range(n):
@@ -248,7 +275,7 @@ def retrato():
             onda = azar.uniform(14, 34)
             fin = azar.uniform(1120, 1290) - 190 * t * (lado == 1) - 60 * t
             mechon(c, [(raya[0] - lado * 12 * t, raya[1] + 10 * (1 - t) + 14 * t),
-                       (700 + lado * (ancho_craneo * 0.62), 318 + 74 * t),
+                       (700 + lado * (ancho_craneo * 0.62), 344 + 62 * t),
                        (x, 500 + 60 * t),
                        (x + lado * onda * 0.6, 700),
                        (x - lado * onda, 880 + 20 * t),
@@ -256,14 +283,16 @@ def retrato():
                        (x - lado * azar.uniform(10, 60), fin)],
                    azar.uniform(62, 92) - 20 * t, tonos, azar, 12)
     c = m.pieza("flequillo", grosor=0.4, padre="cabeza")
+    # La raíz, bajo la raya: sin ella asoma un triángulo oscuro sobre la frente.
+    c.forma(suave([(750, 316), (650, 356), (628, 392), (690, 368), (752, 358), (806, 370), (858, 394), (842, 356)]), mezcla(tonos[0], tonos[1], 0.35))
     for i in range(9):
         t = i / 8
-        mechon(c, [(raya[0] + 6 - 16 * t, raya[1] - 4 + 8 * t), (640 - 60 * (1 - t), 345 + 34 * t), (535 - 18 * (1 - t) + 30 * t, 450 + 40 * t),
+        mechon(c, [(raya[0] + 6 - 16 * t, raya[1] - 4 + 8 * t), (640 - 60 * (1 - t), 340 + 42 * t), (535 - 18 * (1 - t) + 30 * t, 450 + 40 * t),
                    (476 + 34 * t, 600 + 12 * t), (455 + 20 * t + azar.uniform(-12, 12), 760 - 60 * t)],
                azar.uniform(50, 68) - 14 * t, tonos, azar, 12)
     for i in range(5):
         t = i / 4
-        mechon(c, [(raya[0] - 4 + 8 * t, raya[1] + 2), (818 + 20 * (1 - t), 372 + 22 * t), (876 - 12 * t, 480 + 20 * t),
+        mechon(c, [(raya[0] - 4 + 8 * t, raya[1] + 2), (826 + 14 * (1 - t), 352 + 36 * t), (876 - 12 * t, 480 + 20 * t),
                    (908 - 18 * t, 610), (930 - 14 * t + azar.uniform(-8, 8), 730 - 40 * t)],
                azar.uniform(44, 60) - 12 * t, tonos, azar, 12)
 

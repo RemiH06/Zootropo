@@ -6,6 +6,7 @@ pub mod color;
 pub mod contorno;
 pub mod fourier;
 mod hilos;
+pub mod humo;
 pub mod morph;
 pub mod ora;
 pub mod pistas;

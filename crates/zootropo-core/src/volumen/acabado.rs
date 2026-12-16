@@ -234,7 +234,10 @@ pub fn iluminar(
         }
     });
     let propia = forma.clone();
-    difuminar(&mut forma, w, h, (lado_px * RADIO_FORMA).round().max(1.0) as usize, 3);
+    // Sin bandas el color es plano: ni la forma grande ni las sombras se usan.
+    let con_luz = e.bandas >= 2;
+    let radio_forma = if con_luz { lado_px * RADIO_FORMA } else { 0.0 };
+    difuminar(&mut forma, w, h, radio_forma.round().max(if con_luz { 1.0 } else { 0.0 }) as usize, 3);
 
     // Sombra proyectada por pixel, caminando hacia la luz; luego se redondea.
     let largo = lado_px * LARGO_SOMBRA;
@@ -243,7 +246,7 @@ pub fn iluminar(
     let subida = luz[2].max(0.0) / plano * SUBIDA_SOMBRA;
     let margen = 1.5 * s as f64;
     let mut sombra = vec![[0.0f32; 1]; w * h];
-    let filas = sombra.chunks_mut(w).enumerate().collect();
+    let filas = sombra.chunks_mut(w).enumerate().filter(|_| con_luz).collect();
     hilos::repartir(filas, |(y, fila): (usize, &mut [[f32; 1]])| {
         for (x, tapado) in fila.iter_mut().enumerate() {
             let i = y * w + x;
@@ -266,11 +269,16 @@ pub fn iluminar(
             }
         }
     });
-    difuminar(&mut sombra, w, h, (lado_px * 0.0025).round().max(1.0) as usize, 2);
+    if con_luz {
+        difuminar(&mut sombra, w, h, (lado_px * 0.0025).round().max(1.0) as usize, 2);
+    }
 
     let bandas = e.bandas.min(8);
     let tinte = [0, 1, 2].map(|k| e.sombra.0[k] as f32 / 255.0);
     let luz_f = luz.map(|v| v as f32);
+    let calido = e
+        .color_luz
+        .map_or([1.03f32, 1.0, 0.955], |c| [0, 1, 2].map(|k| c.0[k] as f32 / 255.0 * 1.06));
     let medio = {
         let v = [luz[0], luz[1], luz[2] + 1.0];
         let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
@@ -285,8 +293,20 @@ pub fn iluminar(
     let escala_oclusion = (lado * 0.05) as f32;
     // Con pinceladas, el corte de la luz lo rompen ellas: sin ruido queda limpio.
     let con_ruido = if e.pinceladas > 0.0 { 0.0 } else { 1.0 };
+    // Donde el cuadro corta la figura no hay orilla: sigue fuera de él.
+    let cortada = [
+        zona.caja[0] == 0,
+        zona.caja[1] == 0,
+        zona.caja[2] * s == zona.ancho_m,
+        zona.caja[3] * s * zona.ancho_m == profundidad.len(),
+    ];
     // Si del lado opuesto a la luz, a un ancho de borde, la figura se acaba o cae.
     let a_contraluz = |mx: usize, my: usize, z: f32| -> bool {
+        let sigue = |veces: i64| {
+            let (qx, qy) = (mx as i64 + contra[0] * veces, my as i64 + contra[1] * veces);
+            let fuera = [qx < 0, qy < 0, qx >= wm as i64, qy >= (h * s) as i64];
+            fuera.iter().zip(&cortada).any(|(f, c)| *f && *c)
+        };
         let mira = |veces: i64| -> Option<(u16, f32)> {
             let (qx, qy) = (mx as i64 + contra[0] * veces, my as i64 + contra[1] * veces);
             if qx < 0 || qy < 0 || qx >= wm as i64 || qy >= (h * s) as i64 {
@@ -296,11 +316,11 @@ pub fn iluminar(
             Some((m.id[qy * wm + qx], profundidad[zona.global(qx, qy)]))
         };
         // Si ahí cae la línea, se mira del otro lado de ella.
-        match mira(1) {
-            Some((TINTA, _)) => mira(2),
-            q => q,
-        }
-        .is_none_or(|(j, zq)| j == 0 || j != TINTA && zq < z - salto)
+        let (q, veces) = match mira(1) {
+            Some((TINTA, _)) => (mira(2), 2),
+            q => (q, 1),
+        };
+        !sigue(veces) && q.is_none_or(|(j, zq)| j == 0 || j != TINTA && zq < z - salto)
     };
     // `x`, `y`: el lugar en pixeles de la caja, con fracción.
     let pintar = |x: f32, y: f32, base: [f32; 3], n: [f32; 4], z: f32| -> [f32; 3] {
@@ -340,7 +360,6 @@ pub fn iluminar(
         } else {
             0.0
         };
-        let calido = [1.03f32, 1.0, 0.955];
         let mut c = [0.0f32; 3];
         for k in 0..3 {
             let luz = tinte[k] + (1.0 - tinte[k]) * t;

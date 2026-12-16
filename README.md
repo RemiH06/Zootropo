@@ -86,6 +86,12 @@ Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se c
 
 En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/galeria/dibujar.py`): personaje anime, paisaje, hongos, maceta, escarabajo, mariposa, ventilador y tostadora.
 
+`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): personaje, ciudad al atardecer y humo. Usa tres cosas más del formato:
+
+- Capas `humo`: una columna de bocanadas que sube, se enrosca y se ilumina por tonos. Con `ritmo` bajo y `radio` grande sale el humo de una chimenea; al revés, el vapor de una taza. `cadencia` son los dibujos por segundo (12: a doses).
+- Pistas `visible` sobre un detalle: lo muestran o lo esconden. Dos dibujos de párpado bastan para un parpadeo.
+- `color_luz` en el acabado pintado: de qué color es la luz.
+
 `ejemplos/volumen.zoo.json` es el gato como una sola pieza; con `--transparente` sale con alfa.
 
 Para compilar, probar o renderizar en otra máquina con Rust por SSH, sobre una copia de los cambios locales: `scripts/remoto.sh 'cargo test --release --workspace'` (con `-t ruta` trae un resultado).

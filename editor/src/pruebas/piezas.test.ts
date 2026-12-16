@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { centro, mascaraDe, masCercano, toca } from '../imagenes.ts';
 import { Nucleo } from '../nucleo.ts';
-import { borrarKeyframe, cambiarToma, capa, fijarValor, keyframeEn, moverKeyframe, ponerKeyframe, proyectoVacio, valorActual } from '../operaciones.ts';
+import { agregarHumo, borrarKeyframe, cambiarToma, capa, fijarValor, keyframeEn, moverKeyframe, ponerKeyframe, proyectoVacio, valorActual } from '../operaciones.ts';
 import { filasDe } from '../parametros.ts';
 import { agregarMuneco, agregarPunto, borrarPunto, cambiarPieza, conVistaLibre, moverPieza, padresPosibles, ponerDetalle } from '../piezas.ts';
 import type { Proyecto } from '../proyecto.ts';
@@ -142,5 +142,28 @@ describe('imágenes de la mesa', () => {
   it('una imagen opaca usa el color de la esquina como fondo', () => {
     const opaca = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]);
     expect([...mascaraDe(opaca)]).toEqual([0, 1]);
+  });
+});
+
+describe('humo y detalles que se apagan', () => {
+  it('una columna nueva es válida, sus valores son los del núcleo y no repite semilla', () => {
+    const [p, a] = agregarHumo(proyectoVacio(), r);
+    const [q, b] = agregarHumo(p, r);
+    valido(q);
+    expect([capa(q, a).humo!.semilla, capa(q, b).humo!.semilla]).toEqual([0, 1]);
+    expect(filasDe(capa(q, a)).map((f) => f.parametro)).toEqual(['escala', 'x', 'y', 'color']);
+    valido(fijarValor(ponerKeyframe(q, a, 'x', 0), a, 'x', 0.3, 1));
+  });
+
+  it('un detalle se anima con «visible», en escalón, y la pierde al volverse pieza', () => {
+    let p = gato();
+    expect(valorActual(capa(p, r), 'visible', 0, 'ojos')).toBe(1);
+    expect(filasDe(capa(p, r), 'ojos')[0]).toMatchObject({ parametro: 'visible', pieza: 'ojos' });
+    p = fijarValor(ponerKeyframe(p, r, 'visible', 0, 'ojos'), r, 'visible', 0, 1, 'ojos');
+    valido(p);
+    expect(capa(p, r).pistas.find((x) => x.pieza === 'ojos')!.keyframes.map((k) => k.curva)).toEqual(['escalon', 'escalon']);
+    const q = ponerDetalle(p, r, 'ojos', false);
+    valido(q);
+    expect(capa(q, r).pistas.some((x) => x.pieza === 'ojos')).toBe(false);
   });
 });
