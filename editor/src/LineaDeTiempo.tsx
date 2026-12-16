@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { type Editor, rutaCapa } from './App.tsx';
 import { FormaKeyframe } from './iconos.tsx';
 import { capa as capaDe, moverKeyframe, ponerKeyframe, toma as tomaDe } from './operaciones.ts';
-import { animablesDe } from './parametros.ts';
-import type { Curva, Parametro } from './proyecto.ts';
+import { type Animable, esPistaDe, filasDe, nombreDe } from './parametros.ts';
+import type { Curva } from './proyecto.ts';
 import { useReloj } from './reloj.ts';
 
 function tipoDeCurva(c: Curva): string {
@@ -59,23 +59,23 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
     el.addEventListener('pointerup', fin);
   };
 
-  const arrastrarKeyframe = (parametro: Parametro, indice: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
+  const arrastrarKeyframe = ({ parametro, pieza }: Animable, indice: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!rc) return;
     e.stopPropagation();
     const carril = e.currentTarget.parentElement!;
     e.currentTarget.setPointerCapture(e.pointerId);
     let actual = { proyecto, indice };
-    const t0 = capaDe(proyecto, rc).pistas.find((p) => p.parametro === parametro)!.keyframes[indice].t;
-    setSel({ ...sel, keyframe: { parametro, indice } });
+    const t0 = capaDe(proyecto, rc).pistas.find((p) => esPistaDe(p, { parametro, pieza }))!.keyframes[indice].t;
+    setSel({ ...sel, keyframe: { parametro, pieza, indice } });
     setTiempo(t0);
     const boton = e.currentTarget;
     const mover = (ev: PointerEvent) => {
       const t = deX(xEn(ev, carril));
-      const [p, i] = moverKeyframe(actual.proyecto, rc, parametro, actual.indice, t);
+      const [p, i] = moverKeyframe(actual.proyecto, rc, parametro, actual.indice, t, pieza);
       if (p === actual.proyecto) return;
       if (cambiar(p, 'arrastre-keyframe')) {
         actual = { proyecto: p, indice: i };
-        setSel({ ...sel, keyframe: { parametro, indice: i } });
+        setSel({ ...sel, keyframe: { parametro, pieza, indice: i } });
         setTiempo(t);
       }
     };
@@ -88,13 +88,13 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
     boton.addEventListener('pointerup', fin);
   };
 
-  const teclasKeyframe = (parametro: Parametro, indice: number, t: number) => (e: React.KeyboardEvent) => {
+  const teclasKeyframe = ({ parametro, pieza }: Animable, indice: number, t: number) => (e: React.KeyboardEvent) => {
     if (!rc || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault();
     const nuevoT = alCuadro(t + (e.key === 'ArrowRight' ? 1 : -1) / fps);
-    const [p, i] = moverKeyframe(proyecto, rc, parametro, indice, nuevoT);
-    if (p !== proyecto && cambiar(p, `teclado-keyframe:${parametro}`)) {
-      setSel({ ...sel, keyframe: { parametro, indice: i } });
+    const [p, i] = moverKeyframe(proyecto, rc, parametro, indice, nuevoT, pieza);
+    if (p !== proyecto && cambiar(p, `teclado-keyframe:${pieza ?? ''}:${parametro}`)) {
+      setSel({ ...sel, keyframe: { parametro, pieza, indice: i } });
       setTiempo(nuevoT);
     }
   };
@@ -109,7 +109,8 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
   }
   const cadaEtiqueta = Math.max(1, Math.ceil(36 / (util / toma.duracion)));
 
-  const filas = capa ? animablesDe(capa) : [];
+  const filas = capa ? filasDe(capa, sel.pieza) : [];
+  const claveDe = (a: Pick<Animable, 'parametro' | 'pieza'>) => `${a.pieza ?? ''}:${a.parametro}`;
 
   return (
     <section className="linea" aria-label="Línea de tiempo">
@@ -143,61 +144,63 @@ export function LineaDeTiempo({ editor }: { editor: Editor }) {
           ))}
         <Cabezal aX={aX} />
       </div>
-      <div className="nombres">
-        {capa ? (
-          filas.map((a) => (
-            <div key={a.parametro} className={capa.pistas.some((p) => p.parametro === a.parametro) ? 'con-pista' : ''}>
-              {a.etiqueta}
-            </div>
-          ))
-        ) : (
-          <div>Elige una capa</div>
-        )}
-      </div>
-      <div className="carriles" ref={carriles} onPointerDown={arrastrarCabezal}>
-        {capa &&
-          rc &&
-          filas.map((a) => {
-            const pista = capa.pistas.find((p) => p.parametro === a.parametro);
-            const ks = pista?.keyframes ?? [];
-            return (
-              <div
-                key={a.parametro}
-                className="carril"
-                onDoubleClick={(e) => {
-                  const t = deX(xEn(e, e.currentTarget));
-                  const p = ponerKeyframe(proyecto, rc, a.parametro, t);
-                  if (cambiar(p)) {
-                    const nuevos = capaDe(p, rc).pistas.find((x) => x.parametro === a.parametro)!.keyframes;
-                    setSel({ ...sel, keyframe: { parametro: a.parametro, indice: nuevos.findIndex((k) => k.t === t) } });
-                    setTiempo(t);
-                  }
-                }}
-              >
-                {ks.length > 1 && <div className="tramo" style={{ left: aX(ks[0].t), width: aX(ks.at(-1)!.t) - aX(ks[0].t) }} />}
-                {ks.map((k, i) => {
-                  const elegido = sel.keyframe?.parametro === a.parametro && sel.keyframe.indice === i;
-                  return (
-                    <button
-                      key={`${i}-${k.t}`}
-                      type="button"
-                      className="keyframe"
-                      style={{ left: aX(k.t) }}
-                      aria-pressed={elegido}
-                      aria-label={`Keyframe de ${a.etiqueta.toLowerCase()} en ${k.t.toFixed(2)} s, curva ${tipoDeCurva(k.curva)}`}
-                      title={`${k.t.toFixed(2)} s · ${typeof k.valor === 'number' ? +k.valor.toFixed(4) : k.valor} · ${typeof k.curva === 'object' ? 'bezier' : k.curva}`}
-                      onPointerDown={arrastrarKeyframe(a.parametro, i)}
-                      onKeyDown={teclasKeyframe(a.parametro, i, k.t)}
-                      onDoubleClick={(e) => e.stopPropagation()}
-                    >
-                      <FormaKeyframe curva={tipoDeCurva(k.curva)} />
-                    </button>
-                  );
-                })}
+      <div className="filas">
+        <div className="nombres">
+          {capa ? (
+            filas.map((a) => (
+              <div key={claveDe(a)} className={capa.pistas.some((p) => esPistaDe(p, a)) ? 'con-pista' : ''} title={nombreDe(a)}>
+                {a.pieza ? `${a.pieza} · ${a.etiqueta.toLowerCase()}` : a.etiqueta}
               </div>
-            );
-          })}
-        <Cabezal aX={aX} />
+            ))
+          ) : (
+            <div>Elige una capa</div>
+          )}
+        </div>
+        <div className="carriles" ref={carriles} onPointerDown={arrastrarCabezal}>
+          {capa &&
+            rc &&
+            filas.map((a) => {
+              const pista = capa.pistas.find((p) => esPistaDe(p, a));
+              const ks = pista?.keyframes ?? [];
+              return (
+                <div
+                  key={claveDe(a)}
+                  className="carril"
+                  onDoubleClick={(e) => {
+                    const t = deX(xEn(e, e.currentTarget));
+                    const p = ponerKeyframe(proyecto, rc, a.parametro, t, a.pieza);
+                    if (cambiar(p)) {
+                      const nuevos = capaDe(p, rc).pistas.find((x) => esPistaDe(x, a))!.keyframes;
+                      setSel({ ...sel, keyframe: { parametro: a.parametro, pieza: a.pieza, indice: nuevos.findIndex((k) => k.t === t) } });
+                      setTiempo(t);
+                    }
+                  }}
+                >
+                  {ks.length > 1 && <div className="tramo" style={{ left: aX(ks[0].t), width: aX(ks.at(-1)!.t) - aX(ks[0].t) }} />}
+                  {ks.map((k, i) => {
+                    const elegido = !!sel.keyframe && claveDe(sel.keyframe) === claveDe(a) && sel.keyframe.indice === i;
+                    return (
+                      <button
+                        key={`${i}-${k.t}`}
+                        type="button"
+                        className="keyframe"
+                        style={{ left: aX(k.t) }}
+                        aria-pressed={elegido}
+                        aria-label={`Keyframe de ${nombreDe(a)} en ${k.t.toFixed(2)} s, curva ${tipoDeCurva(k.curva)}`}
+                        title={`${k.t.toFixed(2)} s · ${typeof k.valor === 'number' ? +k.valor.toFixed(4) : k.valor} · ${typeof k.curva === 'object' ? 'bezier' : k.curva}`}
+                        onPointerDown={arrastrarKeyframe(a, i)}
+                        onKeyDown={teclasKeyframe(a, i, k.t)}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        <FormaKeyframe curva={tipoDeCurva(k.curva)} />
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          <Cabezal aX={aX} />
+        </div>
       </div>
     </section>
   );

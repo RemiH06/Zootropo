@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ATAJOS, enCampo } from './atajos.ts';
 import { type Historial, aplicar, cerrarGrupo, deshacer, iniciar, rehacer } from './historial.ts';
 import { BotonIcono } from './iconos.tsx';
+import { type ImagenPieza, leerImagen } from './imagenes.ts';
 import { Inspector } from './Inspector.tsx';
 import { Lienzo } from './Lienzo.tsx';
 import { LineaDeTiempo } from './LineaDeTiempo.tsx';
+import { Mesa } from './Mesa.tsx';
 import type { Nucleo } from './nucleo.ts';
 import {
   type RutaCapa,
@@ -13,7 +15,10 @@ import {
   borrarKeyframe,
   proyectoVacio,
   toma as tomaDe,
+  valorActual,
 } from './operaciones.ts';
+import { esPistaDe } from './parametros.ts';
+import { agregarMuneco, conVistaLibre, fuentesDePiezas } from './piezas.ts';
 import { Panel } from './Panel.tsx';
 import { reloj } from './reloj.ts';
 import type { Parametro, Proyecto } from './proyecto.ts';
@@ -22,7 +27,9 @@ import type { VistaPrevia } from './vista-previa.ts';
 
 export interface Seleccion extends RutaToma {
   capa: number | null;
-  keyframe: { parametro: Parametro; indice: number } | null;
+  keyframe: { parametro: Parametro; pieza?: string; indice: number } | null;
+  /** En un muñeco, la pieza elegida. */
+  pieza?: string | null;
 }
 
 export interface Mensaje {
@@ -44,6 +51,9 @@ export interface Editor {
   avisar: (m: Mensaje) => void;
   ruta: string | null;
   agregarAsset: () => Promise<{ id: string; proyecto: Proyecto } | null>;
+  importarMuneco: () => Promise<void>;
+  /** Imágenes de las piezas de los muñecos, por id de asset. */
+  imagenes: ReadonlyMap<string, ImagenPieza>;
 }
 
 export function rutaCapa(sel: Seleccion): RutaCapa | null {
@@ -58,11 +68,12 @@ function sanear(p: Proyecto, s: Seleccion): Seleccion {
   const capa = s.capa === null || capas === 0 ? null : Math.min(s.capa, capas - 1);
   let keyframe = capa === null ? null : s.keyframe;
   if (keyframe && capa !== null) {
-    const pista = p.escenas[escena].tomas[toma].capas[capa].pistas.find((x) => x.parametro === keyframe!.parametro);
+    const pista = p.escenas[escena].tomas[toma].capas[capa].pistas.find((x) => esPistaDe(x, { parametro: keyframe!.parametro, pieza: keyframe!.pieza }));
     if (!pista || keyframe.indice >= pista.keyframes.length) keyframe = null;
   }
-  if (escena === s.escena && toma === s.toma && capa === s.capa && keyframe === s.keyframe) return s;
-  return { escena, toma, capa, keyframe };
+  const piezas = capa === null ? undefined : p.escenas[escena].tomas[toma].capas[capa].volumen?.piezas;
+  const pieza = piezas?.some((q) => q.id === s.pieza) ? s.pieza : null;
+  return { escena, toma, capa, keyframe, pieza };
 }
 
 export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
@@ -80,6 +91,9 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   // Sube cada vez que cambian los assets que tienen los workers: la vista previa vuelve a cargar.
   const [assetsListos, setAssetsListos] = useState(0);
   const enviados = useRef(new Map<string, string>());
+  const [imagenes, setImagenes] = useState<ReadonlyMap<string, ImagenPieza>>(new Map());
+  const [vistaLibre, setVistaLibre] = useState<{ giro: number; inclinacion: number } | null>(null);
+  const [sinFondo, setSinFondo] = useState(false);
 
   const proyecto = historial.presente;
   const sel = sanear(proyecto, selCruda);
@@ -109,9 +123,15 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
   const sincronizarAssets = useCallback(
     async (p: Proyecto) => {
       let nuevos = 0;
+      const dePiezas = fuentesDePiezas(p);
       for (const a of p.assets) {
         if (enviados.current.get(a.id) === a.hash) continue;
-        vista.asset(a.id, await sistema.leerAsset(a.ruta, a.hash));
+        const datos = await sistema.leerAsset(a.ruta, a.hash);
+        if (dePiezas.has(a.id)) {
+          const imagen = await leerImagen(datos);
+          setImagenes((m) => new Map(m).set(a.id, imagen));
+        }
+        vista.asset(a.id, datos);
         enviados.current.set(a.id, a.hash);
         nuevos++;
       }
@@ -128,6 +148,8 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     setSel({ escena: 0, toma: 0, capa: p.escenas[0]?.tomas[0]?.capas.length ? 0 : null, keyframe: null });
     setTiempo(0);
     enviados.current.clear();
+    for (const i of imagenes.values()) URL.revokeObjectURL(i.url);
+    setImagenes(new Map());
     setMensaje({ texto: abierto.ruta });
     sincronizarAssets(p).catch((e) => setMensaje({ texto: String(e), error: true }));
   };
@@ -173,7 +195,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     if (!ruta) throw new Error('Guarda el proyecto antes de exportar');
     setExportando(0);
     try {
-      const hecho = await sistema.exportar(JSON.stringify(proyecto), toma.id, (c, n) => setExportando(c / n));
+      const hecho = await sistema.exportar(JSON.stringify(proyecto), toma.id, sinFondo, (c, n) => setExportando(c / n));
       if (hecho) setMensaje({ texto: `Exportado a ${hecho.ruta} (sha256 ${hecho.hash.slice(0, 12)}…)` });
     } finally {
       setExportando(null);
@@ -193,6 +215,21 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     return { id, proyecto: p };
   }, [ruta, proyecto, cambiar, sincronizarAssets]);
 
+  const importarMuneco = async () => {
+    try {
+      if (!ruta) throw new Error('Guarda el proyecto primero: las piezas se guardan junto a él');
+      const importado = await sistema.importarMuneco();
+      if (!importado) return;
+      const [p, r] = agregarMuneco(proyecto, sel, importado);
+      if (!cambiar(p)) return;
+      setSel({ ...r, keyframe: null });
+      await sincronizarAssets(p);
+      setMensaje({ texto: `Importado con ${importado.piezas.length} piezas. Revisa a qué va cosida cada una.` });
+    } catch (e) {
+      setMensaje({ texto: e instanceof Error ? e.message : String(e), error: true });
+    }
+  };
+
   const editor: Editor = {
     proyecto,
     sel,
@@ -204,6 +241,8 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     avisar: setMensaje,
     ruta,
     agregarAsset,
+    importarMuneco,
+    imagenes,
   };
 
   // Atajos. Dentro de un campo de texto se respetan los del campo.
@@ -233,7 +272,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     } else if (!campo && (e.key === 'Delete' || e.key === 'Backspace') && sel.keyframe) {
       const r = rutaCapa(sel);
       if (r) {
-        cambiar(borrarKeyframe(proyecto, r, sel.keyframe.parametro, sel.keyframe.indice));
+        cambiar(borrarKeyframe(proyecto, r, sel.keyframe.parametro, sel.keyframe.indice, sel.keyframe.pieza));
         setSel({ ...sel, keyframe: null });
       }
     }
@@ -253,7 +292,29 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
     return () => window.removeEventListener('beforeunload', f);
   }, [sucio]);
 
-  const json = useMemo(() => JSON.stringify(proyecto), [proyecto]);
+  const rc = rutaCapa(sel);
+  const capaElegida = rc && toma.capas[rc.capa];
+  const muneco = capaElegida?.volumen ? capaElegida : null;
+  // El ángulo de revisión solo vale para el muñeco y el instante en que se puso.
+  const claveVista = `${toma.id}|${muneco?.id}|${tiempo}`;
+  const [claveAnterior, setClaveAnterior] = useState(claveVista);
+  if (claveAnterior !== claveVista) {
+    setClaveAnterior(claveVista);
+    setVistaLibre(null);
+  }
+  const girarVista = (giro: number, inclinacion: number) =>
+    setVistaLibre((v) => {
+      const de = v ?? {
+        giro: Number(valorActual(muneco!, 'giro', tiempo)),
+        inclinacion: Number(valorActual(muneco!, 'inclinacion', tiempo)),
+      };
+      return { giro: de.giro + giro, inclinacion: Math.max(-89, Math.min(89, de.inclinacion + inclinacion)) };
+    });
+  const json = useMemo(
+    () => JSON.stringify(vistaLibre && muneco ? conVistaLibre(proyecto, sel, muneco.id, vistaLibre) : proyecto),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [proyecto, vistaLibre, claveVista],
+  );
   const ayuda = useRef<HTMLDialogElement>(null);
 
   return (
@@ -293,6 +354,15 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
           atajo="Ctrl+E"
           disabled={!sistema.enTauri || exportando !== null}
         />
+        <label className="sin-fondo" title="Video con transparencia para componer: MOV (ProRes 4444) o WebM (VP9)">
+          <input
+            type="checkbox"
+            checked={sinFondo}
+            onChange={(e) => setSinFondo(e.target.checked)}
+            disabled={exportando !== null}
+          />
+          Sin fondo
+        </label>
         {exportando !== null && (
           <div
             className="progreso"
@@ -344,6 +414,9 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
         assetsListos={pendientes ? null : assetsListos}
         avisar={setMensaje}
         quieta={toma.capas.every((c) => c.pistas.length === 0)}
+        pesada={toma.capas.some((c) => c.volumen)}
+        mesa={muneco && <Mesa key={`${toma.id}:${muneco.id}`} editor={editor} />}
+        orbita={muneco && { vista: vistaLibre, girar: girarVista, volver: () => setVistaLibre(null) }}
       />
       <Inspector editor={editor} />
       <LineaDeTiempo editor={editor} />

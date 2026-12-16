@@ -1,12 +1,21 @@
 import { type Editor, rutaCapa } from './App.tsx';
 import { BotonIcono } from './iconos.tsx';
 import { agregarCapa, agregarEscena, agregarToma, borrarCapa, moverCapa, toma as tomaDe } from './operaciones.ts';
+import { moverPieza } from './piezas.ts';
+import type { Capa } from './proyecto.ts';
+
+function descripcion(c: Capa): string {
+  if (c.volumen) return `${c.volumen.piezas.length} piezas`;
+  return c.tipo === 'morph' ? `morph ${c.fuente} → ${c.destinos?.join(' → ')}` : (c.fuente ?? '');
+}
 
 /** Figuras del proyecto, escenas con sus tomas y capas de la toma elegida. */
 export function Panel({ editor }: { editor: Editor }) {
   const { proyecto, sel, setSel, cambiar } = editor;
   const toma = tomaDe(proyecto, sel);
   const rc = rutaCapa(sel);
+  const elegida = rc && toma.capas[rc.capa];
+  const piezas = elegida?.volumen?.piezas;
 
   const nuevaCapa = async (tipo: 'fourier' | 'morph') => {
     let p = proyecto;
@@ -94,13 +103,23 @@ export function Panel({ editor }: { editor: Editor }) {
       <section className="seccion">
         <h2>
           Capas de {toma.id}
-          <span>
-            <BotonIcono icono="mas" etiqueta="Agregar capa de epiciclos" onClick={() => void nuevaCapa('fourier')} />
-            <button type="button" className="boton" title="Agregar capa de morphing" onClick={() => void nuevaCapa('morph')}>
-              morph
-            </button>
-          </span>
         </h2>
+        <div className="presets agregar">
+          <button type="button" className="boton" title="Agregar capa de epiciclos" onClick={() => void nuevaCapa('fourier')}>
+            + epiciclos
+          </button>
+          <button type="button" className="boton" title="Agregar capa de morphing" onClick={() => void nuevaCapa('morph')}>
+            + morph
+          </button>
+          <button
+            type="button"
+            className="boton"
+            title="Importar un personaje por capas: un .ora de Krita, o varios PNG (el primero por nombre va abajo)"
+            onClick={() => void editor.importarMuneco()}
+          >
+            + muñeco
+          </button>
+        </div>
         {toma.capas.length === 0 ? (
           <p className="vacio">La toma no tiene capas.</p>
         ) : (
@@ -113,7 +132,7 @@ export function Panel({ editor }: { editor: Editor }) {
                   aria-current={sel.capa === k}
                   onClick={() => setSel({ ...sel, capa: k, keyframe: null })}
                 >
-                  {c.id} <span className="sub">{c.tipo === 'morph' ? `morph ${c.fuente} → ${c.destinos?.join(' → ')}` : c.fuente}</span>
+                  {c.id} <span className="sub">{descripcion(c)}</span>
                 </button>
                 {sel.capa === k && rc && (
                   <>
@@ -133,6 +152,40 @@ export function Panel({ editor }: { editor: Editor }) {
           </ul>
         )}
       </section>
+
+      {rc && piezas && (
+        <section className="seccion" aria-label="Piezas">
+          <h2>Piezas de {elegida.id}</h2>
+          {/* De arriba a abajo, como las capas de Krita. */}
+          <ul className="lista">
+            {[...piezas].reverse().map((q) => (
+              <li key={q.id}>
+                <button
+                  type="button"
+                  className="item"
+                  aria-current={sel.pieza === q.id}
+                  onClick={() => setSel({ ...sel, pieza: sel.pieza === q.id ? null : q.id, keyframe: null })}
+                >
+                  {q.id} <span className="sub">{q.padre ? `${q.detalle ? 'pegada' : 'cosida'} a ${q.padre}` : 'suelta'}</span>
+                </button>
+                {sel.pieza === q.id &&
+                  ([1, -1] as const).map((d) => {
+                    const movida = moverPieza(proyecto, rc, q.id, d);
+                    return (
+                      <BotonIcono
+                        key={d}
+                        icono={d === 1 ? 'subir' : 'bajar'}
+                        etiqueta={d === 1 ? 'Más al frente en el dibujo' : 'Más atrás en el dibujo'}
+                        onClick={() => cambiar(movida)}
+                        disabled={movida === proyecto}
+                      />
+                    );
+                  })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </nav>
   );
 }

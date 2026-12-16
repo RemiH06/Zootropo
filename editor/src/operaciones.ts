@@ -14,6 +14,7 @@ import {
   type Proyecto,
   type Toma,
   VERSION,
+  esDeVolumen,
   valorEn,
   valorFijo,
 } from './proyecto.ts';
@@ -68,12 +69,14 @@ const VECTORIZACION: ParametrosVectorizacion = {
   omitir_fondo: true,
 };
 
-export function esRaster(p: Proyecto, id: string): boolean {
+export function esRaster(p: Proyecto, id: string | undefined): boolean {
   return /\.(png|jpe?g)$/i.test(p.assets.find((a) => a.id === id)?.ruta ?? '');
 }
 
 /** La vectorización es obligatoria si la capa usa un PNG o JPG y prohibida si no. */
 export function conVectorizacionAlDia(p: Proyecto, c: Capa): Capa {
+  // Un muñeco infla sus PNG, no los vectoriza.
+  if (c.tipo === 'volumen') return c;
   const raster = [c.fuente, ...(c.destinos ?? [])].some((id) => esRaster(p, id));
   if (raster && !c.vectorizacion) return { ...c, vectorizacion: VECTORIZACION };
   if (!raster && c.vectorizacion) {
@@ -166,8 +169,22 @@ export function agregarEscena(p: Proyecto): [Proyecto, RutaToma] {
   return [{ ...p, escenas: [...p.escenas, escena] }, { escena: p.escenas.length, toma: 0 }];
 }
 
+/**
+ * Al cambiar la duración, un keyframe que estaba justo al final se va con el final: si
+ * no, al acortar la toma la animación se queda a medias. Los demás no se mueven.
+ */
 export function cambiarToma(p: Proyecto, r: RutaToma, cambios: Partial<Pick<Toma, 'id' | 'duracion'>>): Proyecto {
-  return conToma(p, r, (t) => ({ ...t, ...cambios }));
+  return conToma(p, r, (t) => {
+    const fin = cambios.duracion ?? t.duracion;
+    const alFinal = (pista: Pista): Pista => {
+      const ks = pista.keyframes;
+      const ultimo = ks.at(-1)!;
+      const cabe = ks.length < 2 || ks.at(-2)!.t < fin - MISMO_TIEMPO;
+      if (fin === t.duracion || fin <= 0 || Math.abs(ultimo.t - t.duracion) >= MISMO_TIEMPO || !cabe) return pista;
+      return { ...pista, keyframes: [...ks.slice(0, -1), { ...ultimo, t: fin }] };
+    };
+    return { ...t, ...cambios, capas: t.capas.map((c) => ({ ...c, pistas: c.pistas.map(alFinal) })) };
+  });
 }
 
 export function renombrarEscena(p: Proyecto, escena: number, nombre: string): Proyecto {
@@ -176,7 +193,7 @@ export function renombrarEscena(p: Proyecto, escena: number, nombre: string): Pr
 
 // --- Capas ---
 
-export function agregarCapa(p: Proyecto, r: RutaToma, tipo: Capa['tipo'], fuente: string, destinos: string[] = []): [Proyecto, RutaCapa] {
+export function agregarCapa(p: Proyecto, r: RutaToma, tipo: 'fourier' | 'morph', fuente: string, destinos: string[] = []): [Proyecto, RutaCapa] {
   const t = toma(p, r);
   const morph = tipo === 'morph';
   // Como `zootropo nuevo`: una foto o ilustración va con sus colores y rellena, y sola
@@ -217,37 +234,42 @@ export function cambiarCapa(p: Proyecto, r: RutaCapa, f: (c: Capa) => Capa): Pro
 }
 
 // --- Parámetros y keyframes ---
+//
+// `pieza` elige la pista de una pieza del muñeco; sin ella, la de la capa.
 
-function pistaDe(c: Capa, parametro: Parametro): Pista | undefined {
-  return c.pistas.find((p) => p.parametro === parametro);
+function pistaDe(c: Capa, parametro: Parametro, pieza?: string): Pista | undefined {
+  return c.pistas.find((p) => p.parametro === parametro && p.pieza === pieza);
 }
 
 /** Valor del parámetro en el segundo `t`: el de su pista o el fijo. */
-export function valorActual(c: Capa, parametro: Parametro, t: number): number | string {
-  const pista = pistaDe(c, parametro);
-  return pista ? valorEn(pista, t) : valorFijo(c.parametros, parametro);
+export function valorActual(c: Capa, parametro: Parametro, t: number, pieza?: string): number | string {
+  const pista = pistaDe(c, parametro, pieza);
+  if (pista) return valorEn(pista, t);
+  // Una pieza sin pista está como en el dibujo.
+  if (pieza) return 0;
+  return esDeVolumen(parametro) ? (c.volumen?.[parametro] ?? 0) : valorFijo(c.parametros, parametro);
 }
 
-function conValorFijo(p: ParametrosFourier, parametro: Parametro, valor: number | string): ParametrosFourier {
-  if (parametro === 'color') return { ...p, color: String(valor) };
-  const v = Number(valor);
-  if (parametro === 'terminos') return { ...p, terminos: Math.round(v) };
-  return { ...p, [parametro]: v };
+function conValorFijo(c: Capa, parametro: Parametro, valor: number | string): Capa {
+  if (esDeVolumen(parametro)) return c.volumen ? { ...c, volumen: { ...c.volumen, [parametro]: Number(valor) } } : c;
+  const v = parametro === 'color' ? String(valor) : parametro === 'terminos' ? Math.round(Number(valor)) : Number(valor);
+  return { ...c, parametros: { ...c.parametros, [parametro]: v } };
 }
 
 /**
  * Pone el valor de un parámetro en el segundo `t`, como en cualquier editor de
  * animación: si tiene pista, crea o corrige el keyframe en `t`; si no, cambia el fijo.
+ * Los giros de una pieza no tienen valor fijo: el primero crea su pista.
  */
-export function fijarValor(p: Proyecto, r: RutaCapa, parametro: Parametro, valor: number | string, t: number): Proyecto {
+export function fijarValor(p: Proyecto, r: RutaCapa, parametro: Parametro, valor: number | string, t: number, pieza?: string): Proyecto {
   return conCapa(p, r, (c) => {
-    if (!pistaDe(c, parametro)) return { ...c, parametros: conValorFijo(c.parametros, parametro, valor) };
-    return conKeyframeEn(c, parametro, t, valor);
+    if (!pieza && !pistaDe(c, parametro)) return conValorFijo(c, parametro, valor);
+    return conKeyframeEn(c, parametro, t, valor, pieza);
   });
 }
 
-function conKeyframeEn(c: Capa, parametro: Parametro, t: number, valor: number | string): Capa {
-  const pista = pistaDe(c, parametro);
+function conKeyframeEn(c: Capa, parametro: Parametro, t: number, valor: number | string, pieza?: string): Capa {
+  const pista = pistaDe(c, parametro, pieza);
   const keyframes = pista ? [...pista.keyframes] : [];
   const i = keyframes.findIndex((k) => Math.abs(k.t - t) < MISMO_TIEMPO);
   if (i >= 0) {
@@ -258,24 +280,24 @@ function conKeyframeEn(c: Capa, parametro: Parametro, t: number, valor: number |
     keyframes.push({ t, valor, curva: antes?.curva ?? 'lineal' });
     keyframes.sort((a, b) => a.t - b.t);
   }
-  const nueva: Pista = { parametro, keyframes };
+  const nueva: Pista = pieza ? { parametro, pieza, keyframes } : { parametro, keyframes };
   return { ...c, pistas: pista ? c.pistas.map((x) => (x === pista ? nueva : x)) : [...c.pistas, nueva] };
 }
 
 /** Agrega un keyframe en `t` con el valor que el parámetro ya tiene ahí (crea la pista si falta). */
-export function ponerKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, t: number): Proyecto {
-  return conCapa(p, r, (c) => conKeyframeEn(c, parametro, t, valorActual(c, parametro, t)));
+export function ponerKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, t: number, pieza?: string): Proyecto {
+  return conCapa(p, r, (c) => conKeyframeEn(c, parametro, t, valorActual(c, parametro, t, pieza), pieza));
 }
 
 /** Índice del keyframe en `t`, o -1. */
-export function keyframeEn(c: Capa, parametro: Parametro, t: number): number {
-  return pistaDe(c, parametro)?.keyframes.findIndex((k) => Math.abs(k.t - t) < MISMO_TIEMPO) ?? -1;
+export function keyframeEn(c: Capa, parametro: Parametro, t: number, pieza?: string): number {
+  return pistaDe(c, parametro, pieza)?.keyframes.findIndex((k) => Math.abs(k.t - t) < MISMO_TIEMPO) ?? -1;
 }
 
 /** Quita un keyframe; si era el último, quita la pista y el parámetro vuelve a su valor fijo. */
-export function borrarKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, indice: number): Proyecto {
+export function borrarKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, indice: number, pieza?: string): Proyecto {
   return conCapa(p, r, (c) => {
-    const pista = pistaDe(c, parametro);
+    const pista = pistaDe(c, parametro, pieza);
     if (!pista) return c;
     const keyframes = pista.keyframes.filter((_, i) => i !== indice);
     return {
@@ -291,18 +313,21 @@ export function borrarKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, i
  * Mueve un keyframe al segundo `t` (acotado a la toma). Devuelve el proyecto y el nuevo
  * índice; si ya hay otro keyframe en ese tiempo, no lo mueve.
  */
-export function moverKeyframe(p: Proyecto, r: RutaCapa, parametro: Parametro, indice: number, t: number): [Proyecto, number] {
-  const c = capa(p, r);
-  const pista = pistaDe(c, parametro);
+export function moverKeyframe(
+  p: Proyecto,
+  r: RutaCapa,
+  parametro: Parametro,
+  indice: number,
+  t: number,
+  pieza?: string,
+): [Proyecto, number] {
+  const pista = pistaDe(capa(p, r), parametro, pieza);
   if (!pista) return [p, indice];
   const tt = Math.min(Math.max(t, 0), toma(p, r).duracion);
   if (pista.keyframes.some((k, i) => i !== indice && Math.abs(k.t - tt) < MISMO_TIEMPO)) return [p, indice];
   const movido: Keyframe = { ...pista.keyframes[indice], t: tt };
   const keyframes = pista.keyframes.map((k, i) => (i === indice ? movido : k)).sort((a, b) => a.t - b.t);
-  const nuevo = conCapa(p, r, (cc) => ({
-    ...cc,
-    pistas: cc.pistas.map((x) => (x.parametro === parametro ? { ...x, keyframes } : x)),
-  }));
+  const nuevo = conCapa(p, r, (c) => ({ ...c, pistas: c.pistas.map((x) => (x === pista ? { ...x, keyframes } : x)) }));
   return [nuevo, keyframes.indexOf(movido)];
 }
 
@@ -312,11 +337,15 @@ export function cambiarKeyframe(
   parametro: Parametro,
   indice: number,
   cambios: { valor?: number | string; curva?: Curva },
+  pieza?: string,
 ): Proyecto {
-  return conCapa(p, r, (c) => ({
-    ...c,
-    pistas: c.pistas.map((x) =>
-      x.parametro !== parametro ? x : { ...x, keyframes: x.keyframes.map((k, i) => (i === indice ? { ...k, ...cambios } : k)) },
-    ),
-  }));
+  return conCapa(p, r, (c) => {
+    const pista = pistaDe(c, parametro, pieza);
+    return {
+      ...c,
+      pistas: c.pistas.map((x) =>
+        x !== pista ? x : { ...x, keyframes: x.keyframes.map((k, i) => (i === indice ? { ...k, ...cambios } : k)) },
+      ),
+    };
+  });
 }

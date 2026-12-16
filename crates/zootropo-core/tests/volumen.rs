@@ -226,6 +226,54 @@ fn relieve_en_el_proyecto() {
     assert!(con(2.0, 25.0).unwrap_err().0.contains("fuera de la pieza"));
 }
 
+/// Cambiar piezas con las mismas imágenes se retoca (sin triangular) y da los mismos
+/// bytes que preparar de cero; si el cambio no sirve, el renderizador queda como estaba.
+#[test]
+fn retocar_un_muneco_igual_que_preparar() {
+    let dos = |f: &dyn Fn(&mut Vec<PiezaVolumen>)| {
+        let mut piezas = vec![
+            PiezaVolumen::nueva("abajo", "disco"),
+            PiezaVolumen::nueva("arriba", "disco"),
+        ];
+        piezas[1].origen = [30.0, -20.0];
+        f(&mut piezas);
+        let v = ParametrosVolumen {
+            piezas,
+            ..Default::default()
+        };
+        proyecto(&volumen_json(&v), GIRO)
+    };
+    let (p, assets) = dos(&|_| {});
+    let mut r = Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap();
+    r.dibujar(0);
+    let (q, _) = dos(&|piezas| {
+        piezas[1].padre = Some("abajo".into());
+        piezas[1].perfil = Perfil::Bisel;
+        piezas[0].pivote = Some([64.0, 90.0]);
+        piezas[0].relieve = vec![PuntoRelieve {
+            x: 64.0,
+            y: 64.0,
+            altura: 20.0,
+            radio: Some(30.0),
+        }];
+    });
+    assert!(r.retocar(&q, "t", AJUSTES).unwrap());
+    let mut nuevo = Renderizador::preparar(&q, "t", &assets, AJUSTES).unwrap();
+    for i in [0, 3, 7] {
+        assert_eq!(r.dibujar(i).data(), nuevo.dibujar(i).data(), "cuadro {i}");
+    }
+    let (fuera, _) = dos(&|piezas| {
+        piezas[0].relieve = vec![PuntoRelieve {
+            x: 1.0,
+            y: 1.0,
+            altura: 20.0,
+            radio: None,
+        }];
+    });
+    assert!(r.retocar(&fuera, "t", AJUSTES).is_err());
+    assert_eq!(r.dibujar(3).data(), nuevo.dibujar(3).data());
+}
+
 /// Una pieza que no es PNG ni JPG se rechaza al preparar, con mensaje claro.
 #[test]
 fn un_svg_no_es_fuente_de_volumen() {
@@ -239,7 +287,7 @@ mod piezas {
     use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
     use zootropo_core::color::Rgba;
     use zootropo_core::raster::Imagen;
-    use zootropo_core::volumen::{EntradaPieza, Estilo, Lienzo, Muneco, Vista};
+    use zootropo_core::volumen::{Base, EntradaPieza, Estilo, Lienzo, Muneco, Vista};
 
     const LADO: u32 = 512;
 
@@ -280,7 +328,7 @@ mod piezas {
             .into_iter()
             .enumerate()
             .map(|(i, imagen)| EntradaPieza {
-                imagen,
+                imagen: Base::nueva(imagen),
                 origen: [0.0, 0.0],
                 grosor: 1.0,
                 profundidad: None,
@@ -289,7 +337,7 @@ mod piezas {
                 padre: (cosido && i != 1).then_some(1),
                 pivote: None,
                 detalles: if i == 2 {
-                    vec![(ojos.clone(), [0.0, 0.0])]
+                    vec![(Base::nueva(ojos.clone()), [0.0, 0.0])]
                 } else {
                     Vec::new()
                 },

@@ -1,5 +1,6 @@
 import { type Editor, type Seleccion, rutaCapa } from './App.tsx';
 import { CampoCasilla, CampoColor, CampoNumero, CampoOpciones, CampoTexto } from './Campos.tsx';
+import { CamposAnimables } from './CamposAnimables.tsx';
 import { EditorCurva } from './EditorCurva.tsx';
 import { BotonIcono } from './iconos.tsx';
 import {
@@ -11,16 +12,21 @@ import {
   cambiarProyecto,
   cambiarToma,
   capa as capaDe,
-  fijarValor,
-  keyframeEn,
   moverKeyframe,
-  ponerKeyframe,
   renombrarEscena,
   toma as tomaDe,
-  valorActual,
 } from './operaciones.ts';
-import { type Animable, animablesDe } from './parametros.ts';
-import type { Capa, ParametrosVectorizacion } from './proyecto.ts';
+import { SeccionMuneco, SeccionPieza } from './InspectorVolumen.tsx';
+import { animablesDe, esPistaDe } from './parametros.ts';
+import type { Capa, Parametro, ParametrosVectorizacion } from './proyecto.ts';
+
+/** Parámetros cuyo nombre en el formato no se lee bien en un título. */
+const NOMBRES: Partial<Record<Parametro, string>> = {
+  rotacion: 'rotación',
+  inclinacion: 'inclinación',
+  luz_azimut: 'azimut de la luz',
+  luz_altura: 'altura de la luz',
+};
 
 /** Tiempo en el cuadro más cercano. */
 function alCuadro(t: number, fps: number) {
@@ -30,16 +36,24 @@ function alCuadro(t: number, fps: number) {
 export function Inspector({ editor }: { editor: Editor }) {
   const { proyecto, sel } = editor;
   const rc = rutaCapa(sel);
+  const pieza = rc && capaDe(proyecto, rc).volumen?.piezas.find((q) => q.id === sel.pieza);
   return (
     <aside className="inspector" aria-label="Inspector">
       {rc && sel.keyframe && <SeccionKeyframe editor={editor} r={rc} sel={sel} />}
-      {rc && <SeccionCapa editor={editor} r={rc} />}
+      {rc && pieza && <SeccionPieza editor={editor} r={rc} q={pieza} />}
+      {rc &&
+        (capaDe(proyecto, rc).volumen ? (
+          <SeccionMuneco editor={editor} r={rc} />
+        ) : (
+          <SeccionCapa editor={editor} r={rc} />
+        ))}
       <SeccionToma editor={editor} />
       <SeccionProyecto editor={editor} />
       {!proyecto.assets.length && (
         <section className="seccion">
           <p className="vacio">
-            Para empezar: guarda el proyecto, agrega una figura y una capa. Cada parámetro tiene un botón de
+            Para empezar: guarda el proyecto, y agrega una figura y una capa o importa un personaje por capas con el
+            botón «+ muñeco». Cada parámetro tiene un botón de
             keyframe que lo anima desde el cuadro actual.
           </p>
         </section>
@@ -50,22 +64,23 @@ export function Inspector({ editor }: { editor: Editor }) {
 
 function SeccionKeyframe({ editor, r, sel }: { editor: Editor; r: RutaCapa; sel: Seleccion }) {
   const { proyecto, cambiar, soltar, setSel } = editor;
-  const { parametro, indice } = sel.keyframe!;
+  const { parametro, indice, pieza } = sel.keyframe!;
   const capa = capaDe(proyecto, r);
-  const pista = capa.pistas.find((p) => p.parametro === parametro)!;
+  const pista = capa.pistas.find((p) => esPistaDe(p, { parametro, pieza }))!;
   const k = pista.keyframes[indice];
   const ultimo = indice === pista.keyframes.length - 1;
-  const grupo = `kf:${capa.id}:${parametro}`;
+  const grupo = `kf:${capa.id}:${pieza ?? ''}:${parametro}`;
   return (
     <section className="seccion" aria-label="Keyframe">
       <h2>
-        Keyframe de {parametro}
+        Keyframe de {NOMBRES[parametro] ?? parametro}
+        {pieza && ` de ${pieza}`}
         <BotonIcono
           icono="borrar"
           etiqueta="Borrar keyframe"
           atajo="Supr"
           onClick={() => {
-            if (cambiar(borrarKeyframe(proyecto, r, parametro, indice))) setSel({ ...sel, keyframe: null });
+            if (cambiar(borrarKeyframe(proyecto, r, parametro, indice, pieza))) setSel({ ...sel, keyframe: null });
           }}
         />
       </h2>
@@ -75,9 +90,9 @@ function SeccionKeyframe({ editor, r, sel }: { editor: Editor; r: RutaCapa; sel:
         paso={1 / proyecto.fps}
         min={0}
         onCambio={(t) => {
-          const [p, i] = moverKeyframe(proyecto, r, parametro, indice, alCuadro(t, proyecto.fps));
+          const [p, i] = moverKeyframe(proyecto, r, parametro, indice, alCuadro(t, proyecto.fps), pieza);
           if (p !== proyecto && cambiar(p, `${grupo}:t`)) {
-            setSel({ ...sel, keyframe: { parametro, indice: i } });
+            setSel({ ...sel, keyframe: { parametro, pieza, indice: i } });
             editor.setTiempo(alCuadro(t, proyecto.fps));
           }
         }}
@@ -88,14 +103,14 @@ function SeccionKeyframe({ editor, r, sel }: { editor: Editor; r: RutaCapa; sel:
           etiqueta="Valor"
           valor={k.valor}
           conAlfa
-          onCambio={(v) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { valor: v }), `${grupo}:v`)}
+          onCambio={(v) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { valor: v }, pieza), `${grupo}:v`)}
           onSoltar={soltar}
         />
       ) : (
         <CampoNumero
           etiqueta="Valor"
           valor={k.valor}
-          onCambio={(v) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { valor: v }), `${grupo}:v`)}
+          onCambio={(v) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { valor: v }, pieza), `${grupo}:v`)}
           onSoltar={soltar}
         />
       )}
@@ -104,7 +119,7 @@ function SeccionKeyframe({ editor, r, sel }: { editor: Editor; r: RutaCapa; sel:
       ) : (
         <EditorCurva
           curva={k.curva}
-          onCambio={(c) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { curva: c }), `${grupo}:c`)}
+          onCambio={(c) => cambiar(cambiarKeyframe(proyecto, r, parametro, indice, { curva: c }, pieza), `${grupo}:c`)}
           onSoltar={soltar}
         />
       )}
@@ -113,33 +128,11 @@ function SeccionKeyframe({ editor, r, sel }: { editor: Editor; r: RutaCapa; sel:
 }
 
 function SeccionCapa({ editor, r }: { editor: Editor; r: RutaCapa }) {
-  const { proyecto, cambiar, soltar, tiempo, setSel, sel } = editor;
+  const { proyecto, cambiar, soltar, tiempo } = editor;
   const capa = capaDe(proyecto, r);
   const p = capa.parametros;
   const cambiarC = (f: (c: Capa) => Capa) => cambiar(cambiarCapa(proyecto, r, (c) => conVectorizacionAlDia(proyecto, f(c))));
   const opcionesAssets = proyecto.assets.map((a) => ({ valor: a.id, etiqueta: a.id }));
-
-  const botonClave = (a: Animable) => {
-    const i = keyframeEn(capa, a.parametro, tiempo);
-    const tienePista = capa.pistas.some((x) => x.parametro === a.parametro);
-    return i >= 0 ? (
-      <BotonIcono
-        icono="quitarClave"
-        etiqueta={`Quitar el keyframe de ${a.etiqueta.toLowerCase()} en este cuadro`}
-        presionado
-        onClick={() => cambiar(borrarKeyframe(proyecto, r, a.parametro, i))}
-      />
-    ) : (
-      <BotonIcono
-        icono="clave"
-        etiqueta={`${tienePista ? 'Agregar' : 'Animar'} ${a.etiqueta.toLowerCase()}: keyframe en este cuadro`}
-        onClick={() => {
-          const q = ponerKeyframe(proyecto, r, a.parametro, tiempo);
-          if (cambiar(q)) setSel({ ...sel, keyframe: { parametro: a.parametro, indice: keyframeEn(capaDe(q, r), a.parametro, tiempo) } });
-        }}
-      />
-    );
-  };
 
   return (
     <section className="seccion" aria-label="Capa">
@@ -147,7 +140,7 @@ function SeccionCapa({ editor, r }: { editor: Editor; r: RutaCapa }) {
       <CampoTexto etiqueta="Id" valor={capa.id} onCambio={(id) => cambiarC((c) => ({ ...c, id }))} />
       <CampoOpciones
         etiqueta={capa.tipo === 'morph' ? 'Primera forma' : 'Figura'}
-        valor={capa.fuente}
+        valor={capa.fuente ?? ''}
         opciones={opcionesAssets}
         onCambio={(fuente) => cambiarC((c) => ({ ...c, fuente }))}
       />
@@ -166,7 +159,7 @@ function SeccionCapa({ editor, r }: { editor: Editor; r: RutaCapa }) {
           <button
             type="button"
             className="boton"
-            onClick={() => cambiarC((c) => ({ ...c, destinos: [...(c.destinos ?? []), c.destinos?.at(-1) ?? c.fuente] }))}
+            onClick={() => cambiarC((c) => ({ ...c, destinos: [...(c.destinos ?? []), c.destinos?.at(-1) ?? c.fuente!] }))}
           >
             Agregar forma
           </button>
@@ -187,38 +180,10 @@ function SeccionCapa({ editor, r }: { editor: Editor; r: RutaCapa }) {
         </div>
       )}
 
-      <h2 style={{ marginTop: 12 }}>Animables · en {tiempo.toFixed(2)} s</h2>
-      {animablesDe(capa).map((a) => {
-        const animado = capa.pistas.some((x) => x.parametro === a.parametro);
-        const actual = valorActual(capa, a.parametro, tiempo);
-        const grupo = `campo:${capa.id}:${a.parametro}`;
-        return a.parametro === 'color' ? (
-          <CampoColor
-            key={a.parametro}
-            etiqueta={a.etiqueta}
-            valor={String(actual)}
-            animado={animado}
-            onCambio={(v) => cambiar(fijarValor(proyecto, r, a.parametro, v, tiempo), grupo)}
-            onSoltar={soltar}
-            extra={botonClave(a)}
-          />
-        ) : (
-          <CampoNumero
-            key={a.parametro}
-            etiqueta={a.etiqueta}
-            valor={Number(actual)}
-            paso={a.paso}
-            min={a.min}
-            max={a.max}
-            animado={animado}
-            onCambio={(v) => cambiar(fijarValor(proyecto, r, a.parametro, v, tiempo), grupo)}
-            onSoltar={soltar}
-            extra={botonClave(a)}
-          />
-        );
-      })}
+      <h3>Animables · en {tiempo.toFixed(2)} s</h3>
+      <CamposAnimables editor={editor} r={r} lista={animablesDe(capa)} />
 
-      <h2 style={{ marginTop: 12 }}>Trazo</h2>
+      <h3>Trazo</h3>
       <CampoNumero
         etiqueta="Muestras"
         valor={p.muestras}
@@ -265,7 +230,7 @@ function SeccionVectorizacion({ editor, r, v }: { editor: Editor; r: RutaCapa; v
     cambiar(cambiarCapa(proyecto, r, (c) => ({ ...c, vectorizacion: { ...v, ...cambios } })), grupo);
   return (
     <>
-      <h2 style={{ marginTop: 12 }}>Vectorización</h2>
+      <h3>Vectorización</h3>
       <CampoOpciones
         etiqueta="Modo"
         valor={v.modo}

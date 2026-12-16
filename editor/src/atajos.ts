@@ -29,6 +29,14 @@ export const ATAJOS: { grupo: string; lista: [tecla: string, que: string][] }[] 
       ['1, 2, 3', 'Calidad completa, mitad o cuarto'],
     ],
   },
+  {
+    grupo: 'Mesa de piezas, con un asa enfocada',
+    lista: [
+      ['Flechas', 'Mover el pivote o el punto un pixel del dibujo'],
+      ['Shift+flechas', 'Moverlo diez'],
+      ['Supr', 'Borrar el punto, o volver al pivote automático'],
+    ],
+  },
 ];
 
 /** Si la tecla viene de un campo donde escribir, sus atajos de una sola tecla no aplican. */

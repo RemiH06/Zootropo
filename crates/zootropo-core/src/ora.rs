@@ -6,6 +6,8 @@
 //! sus bytes tal cual: el hash de una pieza no cambia por leerla de aquí.
 
 use crate::proyecto::PiezaVolumen;
+use crate::raster::Imagen;
+use crate::volumen::malla::silueta;
 use crate::{Result, error};
 
 /// Una capa del archivo, ya con su PNG.
@@ -92,6 +94,79 @@ pub fn piezas(capas: &[CapaOra], ids: &[String]) -> Result<Vec<PiezaVolumen>> {
         return Err(error!("no hay capas visibles que no sean detalle"));
     }
     Ok(salida)
+}
+
+/// Nombres con los que se reconoce la pieza de la que cuelgan las demás.
+const TRONCO: [&str; 5] = ["cuerpo", "torso", "tronco", "camisa", "body"];
+
+/// Propone a qué pieza va cosida cada una: la unión más fuerte es la de más pixeles
+/// compartidos, y con esas uniones se arma un árbol (de expansión máxima) que cuelga
+/// del tronco: la pieza que se llame como tal o, si no hay, la que toca a más piezas.
+/// Una pieza que no toca a ninguna se queda suelta. Los detalles ya traen su padre.
+/// `imagenes[i]` es la de `piezas[i]`.
+pub fn proponer_padres(piezas: &mut [PiezaVolumen], imagenes: &[Imagen]) {
+    // Por pieza: caja en el lienzo y máscara.
+    let solidas: Vec<usize> = (0..piezas.len()).filter(|&i| !piezas[i].detalle).collect();
+    let mascaras: Vec<(i64, i64, i64, i64, Vec<bool>)> = solidas
+        .iter()
+        .map(|&i| {
+            let (o, img) = (piezas[i].origen, &imagenes[i]);
+            let caja = (
+                o[0].floor() as i64,
+                o[1].floor() as i64,
+                img.ancho as i64,
+                img.alto as i64,
+            );
+            (caja.0, caja.1, caja.2, caja.3, silueta(img))
+        })
+        .collect();
+    let n = solidas.len();
+    let mut comun = vec![vec![0u64; n]; n];
+    for a in 0..n {
+        for b in 0..a {
+            let (ax, ay, aw, ah, ma) = &mascaras[a];
+            let (bx, by, bw, bh, mb) = &mascaras[b];
+            let mut cuenta = 0;
+            for y in *ay.max(by)..(ay + ah).min(by + bh) {
+                for x in *ax.max(bx)..(ax + aw).min(bx + bw) {
+                    let dentro = ma[((y - ay) * aw + x - ax) as usize] && mb[((y - by) * bw + x - bx) as usize];
+                    cuenta += u64::from(dentro);
+                }
+            }
+            comun[a][b] = cuenta;
+            comun[b][a] = cuenta;
+        }
+    }
+    let area = |a: usize| mascaras[a].4.iter().filter(|&&m| m).count();
+    let vecinas = |a: usize| comun[a].iter().filter(|&&c| c > 0).count();
+    let es_tronco = |a: usize| {
+        let id = &piezas[solidas[a]].id;
+        TRONCO.iter().any(|t| id.split('-').any(|parte| parte == *t))
+    };
+    // Prim desde el tronco de cada grupo de piezas que se tocan; empates, la de más abajo.
+    let mut unida = vec![false; n];
+    let mut padres = vec![None; n];
+    while let Some(raiz) = (0..n)
+        .filter(|&a| !unida[a])
+        .max_by_key(|&a| (es_tronco(a), vecinas(a), area(a), std::cmp::Reverse(a)))
+    {
+        let mut arbol = vec![raiz];
+        unida[raiz] = true;
+        while let Some((padre, hija)) = arbol
+            .iter()
+            .flat_map(|&p| (0..n).map(move |h| (p, h)))
+            .filter(|&(p, h)| !unida[h] && comun[p][h] > 0)
+            .max_by_key(|&(p, h)| (comun[p][h], std::cmp::Reverse(h), std::cmp::Reverse(p)))
+        {
+            padres[hija] = Some(padre);
+            unida[hija] = true;
+            arbol.push(hija);
+        }
+    }
+    let ids: Vec<String> = solidas.iter().map(|&i| piezas[i].id.clone()).collect();
+    for (a, padre) in padres.into_iter().enumerate() {
+        piezas[solidas[a]].padre = padre.map(|p| ids[p].clone());
+    }
 }
 
 /// Un id por capa sacado de su nombre (minúsculas, guiones en vez de espacios y
@@ -374,6 +449,51 @@ mod pruebas {
         );
         assert_eq!(p[0].origen, [1.0, 2.0]);
         assert!(piezas(&[capa("detalle solo")], &ids[..1]).is_err());
+    }
+
+    /// Cabeza y cola al cuerpo, oreja a la cabeza; una pieza que no toca nada, suelta.
+    #[test]
+    fn propone_padres_por_lo_que_comparten() {
+        let rect = |x0: u32, y0: u32, x1: u32, y1: u32| Imagen {
+            ancho: 100,
+            alto: 100,
+            pixeles: (0..10_000u32)
+                .map(|i| {
+                    let (x, y) = (i % 100, i / 100);
+                    if (x0..x1).contains(&x) && (y0..y1).contains(&y) {
+                        [9, 9, 9, 255]
+                    } else {
+                        [0; 4]
+                    }
+                })
+                .collect(),
+        };
+        let imagenes = [
+            rect(60, 80, 95, 90), // cola
+            rect(30, 50, 70, 95), // cuerpo
+            rect(25, 5, 40, 20),  // oreja
+            rect(20, 15, 80, 55), // cabeza
+            rect(0, 0, 8, 8),     // mosca
+            rect(40, 30, 60, 35), // detalle
+        ];
+        let mut piezas: Vec<PiezaVolumen> = ["cola", "cuerpo-azul", "oreja", "cabeza", "mosca", "detalle-ojos"]
+            .map(|id| PiezaVolumen::nueva(id, id))
+            .to_vec();
+        piezas[5].detalle = true;
+        piezas[5].padre = Some("cabeza".into());
+        proponer_padres(&mut piezas, &imagenes);
+        let padres: Vec<_> = piezas.iter().map(|p| p.padre.as_deref()).collect();
+        assert_eq!(
+            padres,
+            [
+                Some("cuerpo-azul"),
+                None,
+                Some("cabeza"),
+                Some("cuerpo-azul"),
+                None,
+                Some("cabeza")
+            ]
+        );
     }
 
     #[test]

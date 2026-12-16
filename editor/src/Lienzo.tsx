@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Mensaje } from './App.tsx';
 import { enCampo } from './atajos.ts';
 import { BotonIcono } from './iconos.tsx';
@@ -19,7 +19,24 @@ interface Props {
   avisar: (m: Mensaje) => void;
   /** Ninguna capa de la toma tiene keyframes: todos los cuadros salen iguales. */
   quieta: boolean;
+  /** Hay un muñeco en la toma: cada cuadro cuesta más y la vista empieza a media calidad. */
+  pesada: boolean;
+  /** Junto a la vista previa: la mesa de piezas del muñeco elegido. */
+  mesa: ReactNode;
+  /** Con un muñeco elegido, la vista se arrastra para verlo desde otro ángulo. */
+  orbita: Orbita | null;
 }
+
+export interface Orbita {
+  /** Ángulo con que se revisa el muñeco, o `null` si se ve como en la animación. */
+  vista: { giro: number; inclinacion: number } | null;
+  /** Suma estos grados al ángulo de revisión. */
+  girar: (giro: number, inclinacion: number) => void;
+  volver: () => void;
+}
+
+/** Grados por pixel arrastrado. */
+const GRADOS_POR_PX = 0.5;
 
 const CALIDADES = [
   { valor: 1, etiqueta: 'Completa' },
@@ -51,9 +68,12 @@ type Cuadro = Uint8ClampedArray<ArrayBuffer>;
  * cambio a la toma descarta la animación.
  */
 export function Lienzo(props: Props) {
-  const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar, quieta } = props;
+  const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar, quieta, pesada, mesa, orbita } = props;
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const [calidad, setCalidad] = useState(1);
+  const [calidadElegida, setCalidad] = useState<number | null>(null);
+  const [orbitando, setOrbitando] = useState(false);
+  // Al girar el muñeco importa que siga a la mano; al soltar vuelve la calidad elegida.
+  const calidad = orbitando ? 0.25 : (calidadElegida ?? (pesada ? 0.5 : 1));
   const [cuadros, setCuadros] = useState(0);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [fpsMedido, setFpsMedido] = useState<number | null>(null);
@@ -72,10 +92,11 @@ export function Lienzo(props: Props) {
 
   const pintar = (pixeles: Cuadro) => {
     const ctx = lienzo.current?.getContext('2d');
-    if (!ctx || pixeles.length !== ancho * alto * 4) return;
+    // El lienzo pudo cambiar de tamaño mientras llegaba el cuadro.
+    const c = lienzo.current;
+    if (!ctx || !c || c.width !== ancho || c.height !== alto || pixeles.length !== ancho * alto * 4) return;
     ctx.putImageData(new ImageData(pixeles, ancho, alto), 0, 0);
     // Contador de cuadros pintados: con él la prueba de punta a punta mide la latencia.
-    const c = lienzo.current!;
     c.dataset.pintados = String(Number(c.dataset.pintados ?? 0) + 1);
   };
 
@@ -88,12 +109,18 @@ export function Lienzo(props: Props) {
   useLayoutEffect(() => {
     if (assetsListos === null) return;
     let vigente = true;
-    vista.cargar(json, tomaId, ancho, alto, fps, cuadroActual.current).then(
+    const pedido = cuadroActual.current;
+    vista.cargar(json, tomaId, ancho, alto, fps, pedido).then(
       ({ cuadros: n, pixeles }) => {
-        if (!vigente) return;
+        // Uno atrasado también se pinta: al arrastrar, la vista sigue a la mano.
         if (pixeles) pintar(pixeles);
+        if (!vigente) return;
         setCuadros(n);
         setCargada((c) => c + 1);
+        // El cabezal se movió mientras la carga esperaba su turno: falta ese cuadro.
+        if (cuadroActual.current !== pedido && cuadroActual.current < n) {
+          vista.solicitar(cuadroActual.current).then((px) => vigente && px && pintar(px));
+        }
       },
       (e: Error) => {
         if (vigente && e.message !== 'reemplazada') avisar({ texto: e.message, error: true });
@@ -114,6 +141,12 @@ export function Lienzo(props: Props) {
 
   const animar = () => {
     if (animando || !cuadros || animada) return;
+    if (orbita?.vista) {
+      // Se anima la toma, no el ángulo de revisión.
+      animarAlCargar.current = true;
+      orbita.volver();
+      return;
+    }
     const porCuadro = (c: number) => lado(resolucion[0], c) * lado(resolucion[1], c) * 4;
     if (porCuadro(calidad) * cuadros > MEMORIA_ANIMACION) {
       const cabe = CALIDADES.find((c) => c.valor < calidad && porCuadro(c.valor) * cuadros <= MEMORIA_ANIMACION);
@@ -288,18 +321,63 @@ export function Lienzo(props: Props) {
     return () => window.removeEventListener('keydown', f);
   }, []);
 
+  const orbitaActual = useRef(orbita);
+  orbitaActual.current = orbita;
+  const arrastrarVista = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!orbita || reproduciendo || animando || e.button !== 0) return;
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    let [x, y] = [e.clientX, e.clientY];
+    const mover = (ev: PointerEvent) => {
+      setOrbitando(true);
+      orbitaActual.current?.girar((ev.clientX - x) * GRADOS_POR_PX, (y - ev.clientY) * GRADOS_POR_PX);
+      [x, y] = [ev.clientX, ev.clientY];
+    };
+    const fin = () => {
+      el.removeEventListener('pointermove', mover);
+      el.removeEventListener('pointerup', fin);
+      el.removeEventListener('pointercancel', fin);
+      setOrbitando(false);
+    };
+    el.addEventListener('pointermove', mover);
+    el.addEventListener('pointerup', fin);
+    el.addEventListener('pointercancel', fin);
+  };
+
   const objetivo = Math.min(fps, 30);
   return (
     <section className="escenario" aria-label="Vista previa">
-      <div className="rendija">
-        <canvas
-          ref={lienzo}
-          width={ancho}
-          height={alto}
-          style={{ aspectRatio: `${resolucion[0]} / ${resolucion[1]}` }}
-          aria-label={`Cuadro ${cuadro + 1} de ${cuadros} de la toma ${tomaId}`}
-          role="img"
-        />
+      <div className="vistas">
+        {mesa}
+        <div className="rendija">
+          <div className="marco">
+            <canvas
+              ref={lienzo}
+              width={ancho}
+              height={alto}
+              className={orbita ? 'orbitable' : undefined}
+              style={{ '--razon': resolucion[0] / resolucion[1] } as CSSProperties}
+              onPointerDown={arrastrarVista}
+              aria-label={`Cuadro ${cuadro + 1} de ${cuadros} de la toma ${tomaId}`}
+              role="img"
+            />
+          </div>
+          {orbita && (
+            <p className="pie sub">
+              {orbita.vista ? (
+                <>
+                  Revisando a {Math.round(orbita.vista.giro)}° de giro y {Math.round(orbita.vista.inclinacion)}° de
+                  inclinación
+                  <button type="button" className="boton" onClick={orbita.volver}>
+                    Volver a la animación
+                  </button>
+                </>
+              ) : (
+                'Arrastra para verlo desde otro ángulo: no cambia la animación'
+              )}
+            </p>
+          )}
+        </div>
       </div>
       <div className="transporte">
         <button

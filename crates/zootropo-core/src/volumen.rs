@@ -16,6 +16,8 @@ use crate::proyecto::PuntoRelieve;
 use crate::raster::Imagen;
 use crate::{Result, error};
 use malla::Malla;
+use std::cell::OnceCell;
+use std::rc::Rc;
 
 /// Muestras por lado de cada pixel: 3 × 3 da 10 niveles de cobertura en la orilla.
 pub const MUESTREO: usize = 3;
@@ -70,9 +72,35 @@ pub struct Pieza {
     pub padre: Option<usize>,
 }
 
+/// Una imagen del muñeco con lo caro ya hecho: su malla y su textura no dependen de
+/// los parámetros de la pieza, así que se calculan una vez y se reusan al retocar
+/// (mover un punto de altura en el editor no vuelve a triangular).
+pub struct Base {
+    pub imagen: Imagen,
+    solida: OnceCell<(Malla, Imagen)>,
+}
+
+impl Base {
+    pub fn nueva(imagen: Imagen) -> Rc<Base> {
+        Rc::new(Base {
+            imagen,
+            solida: OnceCell::new(),
+        })
+    }
+
+    /// Malla y textura extendida. Un detalle no las necesita: se calculan al pedirlas.
+    fn solida(&self) -> Result<&(Malla, Imagen)> {
+        if let Some(s) = self.solida.get() {
+            return Ok(s);
+        }
+        let malla = Malla::de_imagen(&self.imagen)?;
+        Ok(self.solida.get_or_init(|| (malla, textura_extendida(&self.imagen))))
+    }
+}
+
 /// Lo que hace falta para armar una pieza del muñeco.
 pub struct EntradaPieza {
-    pub imagen: Imagen,
+    pub imagen: Rc<Base>,
     /// Esquina superior izquierda de la imagen en el lienzo del personaje.
     pub origen: [f64; 2],
     pub grosor: f64,
@@ -84,7 +112,7 @@ pub struct EntradaPieza {
     pub relieve: Vec<PuntoRelieve>,
     /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
     /// abajo a arriba.
-    pub detalles: Vec<(Imagen, [f64; 2])>,
+    pub detalles: Vec<(Rc<Base>, [f64; 2])>,
     /// Índice (en estas entradas) de la pieza a la que va cosida: comparte su plano
     /// medio y gira con ella.
     pub padre: Option<usize>,
@@ -152,7 +180,7 @@ impl Muneco {
     /// Una sola pieza con todo por omisión.
     pub fn de_imagen(img: &Imagen) -> Result<Muneco> {
         Muneco::nuevo(vec![EntradaPieza {
-            imagen: img.clone(),
+            imagen: Base::nueva(img.clone()),
             origen: [0.0, 0.0],
             grosor: 1.0,
             profundidad: None,
@@ -178,12 +206,12 @@ impl Muneco {
         let mut alturas: Vec<Alturas> = Vec::with_capacity(n);
         let mut prueba: Vec<f64> = Vec::with_capacity(n);
         for (i, e) in entradas.iter().enumerate() {
-            let malla = Malla::de_imagen(&e.imagen).map_err(|err| error!("pieza {}: {err}", i + 1))?;
-            let mut textura = textura_extendida(&e.imagen);
+            let (malla, textura) = e.imagen.solida().map_err(|err| error!("pieza {}: {err}", i + 1))?;
+            let mut textura = textura.clone();
             for (detalle, origen) in &e.detalles {
                 pegar(
                     &mut textura,
-                    detalle,
+                    &detalle.imagen,
                     [origen[0] - e.origen[0], origen[1] - e.origen[1]],
                 );
             }
@@ -196,9 +224,9 @@ impl Muneco {
                     ..p.clone()
                 })
                 .collect();
-            let mut inflado = Inflado::de(&malla, e.bisel);
-            inflado.extra = relieve::relieve(&malla, &locales).map_err(|err| error!("pieza {}: {err}", i + 1))?;
-            let h = Alturas::de(&malla, &inflado, &e.imagen, e.origen, e.grosor);
+            let mut inflado = Inflado::de(malla, e.bisel);
+            inflado.extra = relieve::relieve(malla, &locales).map_err(|err| error!("pieza {}: {err}", i + 1))?;
+            let h = Alturas::de(malla, &inflado, &e.imagen.imagen, e.origen, e.grosor);
             let t = e.profundidad.unwrap_or_else(|| {
                 (0..i)
                     .filter_map(|j| h.encima_de(&alturas[j]).map(|dh| prueba[j] + dh + MARGEN_PROFUNDIDAD))
@@ -224,7 +252,7 @@ impl Muneco {
         let mut piezas: Vec<Pieza> = Vec::with_capacity(n);
         for (i, ((malla, inflado, textura), e)) in preparadas.into_iter().zip(&entradas).enumerate() {
             let d = geometrica(i)?;
-            let mut pieza = Pieza::nueva(&malla, &inflado, textura, e.origen, e.grosor, d);
+            let mut pieza = Pieza::nueva(malla, &inflado, textura, e.origen, e.grosor, d);
             pieza.sesgo = prueba[i] - d;
             pieza.padre = e.padre;
             let centro = match (e.pivote, e.padre) {
@@ -392,8 +420,19 @@ struct Alturas {
 
 impl Alturas {
     fn de(m: &Malla, f: &Inflado, img: &Imagen, origen: [f64; 2], grosor: f64) -> Alturas {
-        let (w, alto) = (img.ancho as usize, img.alto as usize);
-        let mut h = vec![-1.0; w * alto];
+        // Solo la caja de la malla: una pieza chica en un lienzo grande es casi vacío.
+        let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for p in &m.puntos {
+            for k in 0..2 {
+                a[k] = a[k].min(p[k]);
+                b[k] = b[k].max(p[k]);
+            }
+        }
+        let (cx, cy) = (a[0].floor().max(0.0) as usize, a[1].floor().max(0.0) as usize);
+        let w = (b[0].ceil().max(0.0) as usize).min(img.ancho as usize);
+        let alto = (b[1].ceil().max(0.0) as usize).min(img.alto as usize);
+        let ancho = w - cx;
+        let mut h = vec![-1.0; ancho * (alto - cy)];
         for t in &m.triangulos {
             let p = t.map(|i| m.puntos[i as usize]);
             let u = t.map(|i| f.q[i as usize]);
@@ -414,17 +453,17 @@ impl Alturas {
                     if e.iter().all(|&v| v >= 0.0) {
                         let uu = (e[0] * u[0] + e[1] * u[1] + e[2] * u[2]) / area;
                         let extra = (e[0] * ex[0] + e[1] * ex[1] + e[2] * ex[2]) / area;
-                        h[y * w + x] = grosor * f.escala * (2.0 * uu.max(0.0)).sqrt() + extra;
+                        h[(y - cy) * ancho + x - cx] = grosor * f.escala * (2.0 * uu.max(0.0)).sqrt() + extra;
                     }
                 }
             }
         }
         Alturas {
             caja: [
-                origen[0].floor() as i64,
-                origen[1].floor() as i64,
-                w as i64,
-                alto as i64,
+                origen[0].floor() as i64 + cx as i64,
+                origen[1].floor() as i64 + cy as i64,
+                ancho as i64,
+                (alto - cy) as i64,
             ],
             h,
         }

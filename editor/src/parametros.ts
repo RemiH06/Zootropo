@@ -1,4 +1,4 @@
-import type { Capa, Parametro } from './proyecto.ts';
+import type { Capa, Parametro, Pista } from './proyecto.ts';
 
 export interface Animable {
   parametro: Parametro;
@@ -8,6 +8,8 @@ export interface Animable {
   max?: number;
   /** Solo en capas morph. */
   soloMorph?: boolean;
+  /** En un muñeco, la pieza que gira; sin ella, la capa entera. */
+  pieza?: string;
 }
 
 /** Parámetros animables en el orden en que salen en el inspector y la línea de tiempo (RF-09). */
@@ -24,7 +26,51 @@ export const ANIMABLES: Animable[] = [
   { parametro: 'color', etiqueta: 'Color', paso: 0 },
 ];
 
+const DE_VOLUMEN: Animable[] = [
+  { parametro: 'giro', etiqueta: 'Giro', paso: 1 },
+  { parametro: 'inclinacion', etiqueta: 'Inclinación', paso: 1 },
+  ...ANIMABLES.filter((a) => ['escala', 'x', 'y', 'color'].includes(a.parametro)),
+  { parametro: 'luz_azimut', etiqueta: 'Luz, azimut', paso: 5 },
+  { parametro: 'luz_altura', etiqueta: 'Luz, altura', paso: 5 },
+];
+
+/** Los tres giros de una pieza sobre su pivote. */
+export function animablesDePieza(pieza: string): Animable[] {
+  return [
+    { parametro: 'rotacion', etiqueta: 'Ladeo', paso: 1, pieza },
+    { parametro: 'giro', etiqueta: 'Giro', paso: 1, pieza },
+    { parametro: 'inclinacion', etiqueta: 'Inclinación', paso: 1, pieza },
+  ];
+}
+
+/** ¿La pista anima esto? (El mismo parámetro puede tener una pista por pieza.) */
+export function esPistaDe(p: Pista, a: { parametro: Parametro; pieza?: string }): boolean {
+  return p.parametro === a.parametro && p.pieza === a.pieza;
+}
+
+/** Nombre completo, para textos fuera de la sección de la pieza. */
+export function nombreDe(a: Animable): string {
+  return a.pieza ? `${a.etiqueta.toLowerCase()} de ${a.pieza}` : a.etiqueta.toLowerCase();
+}
+
+/** Filas de la línea de tiempo: primero la pieza elegida y las que ya se animan. */
+export function filasDe(capa: Capa, pieza?: string | null): Animable[] {
+  if (capa.tipo !== 'volumen') return animablesDe(capa);
+  const animadas = new Set(capa.pistas.flatMap((p) => p.pieza ?? []));
+  if (pieza) animadas.delete(pieza);
+  const elegida = capa.volumen?.piezas.find((q) => q.id === pieza && !q.detalle);
+  return [
+    ...(elegida ? animablesDePieza(elegida.id) : []),
+    ...[...animadas].flatMap((id) => animablesDePieza(id).filter((a) => capa.pistas.some((p) => esPistaDe(p, a)))),
+    ...animablesDe(capa),
+  ];
+}
+
 export function animablesDe(capa: Capa): Animable[] {
+  if (capa.tipo === 'volumen') {
+    // Con los colores del dibujo, el color de la capa no se usa.
+    return DE_VOLUMEN.filter((a) => a.parametro !== 'color' || !capa.parametros.colores_originales);
+  }
   return ANIMABLES.filter((a) => !a.soloMorph || capa.tipo === 'morph').map((a) => {
     if (a.parametro === 'terminos') return { ...a, max: capa.parametros.muestras };
     if (a.parametro === 'forma') return { ...a, max: capa.destinos?.length ?? 0 };

@@ -16,9 +16,10 @@ use crate::proyecto::{
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
-use crate::volumen::{EntradaPieza, Estilo, Lienzo, Muneco, Vista};
+use crate::volumen::{Base, EntradaPieza, Estilo, Lienzo, Muneco, Vista};
 use crate::{Result, error};
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use tiny_skia::{FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform};
 
 /// Alto de referencia: los grosores del proyecto están en pixeles a esta altura.
@@ -169,6 +170,8 @@ struct CapaPreparada {
 /// rasterizador a la resolución del render.
 struct VolumenPreparado {
     muneco: Muneco,
+    /// Imagen, malla y textura de cada asset, para rearmar el muñeco sin triangular.
+    bases: BTreeMap<String, Rc<Base>>,
     /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
     ids: Vec<String>,
     /// Búfer de [giro, inclinacion, rotacion] por pieza del cuadro actual.
@@ -180,43 +183,60 @@ struct VolumenPreparado {
     capa: Pixmap,
 }
 
+/// El muñeco de `p` y el id de cada una de sus piezas sólidas, con las imágenes de
+/// `bases` (todas las que usa `p`).
+fn armar(p: &ParametrosVolumen, bases: &BTreeMap<String, Rc<Base>>) -> Result<(Vec<String>, Muneco)> {
+    let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
+    let indice = |id: &str| solidas.iter().position(|q| q.id == id);
+    let entradas = solidas
+        .iter()
+        .map(|pieza| EntradaPieza {
+            imagen: bases[&pieza.fuente].clone(),
+            origen: pieza.origen,
+            grosor: pieza.grosor * p.grosor,
+            profundidad: pieza.profundidad,
+            bisel: pieza
+                .radio
+                .or(pieza.perfil.radio_por_omision())
+                .filter(|_| pieza.perfil != Perfil::Globo),
+            relieve: pieza.relieve.clone(),
+            detalles: p
+                .piezas
+                .iter()
+                .filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str()))
+                .map(|d| (bases[&d.fuente].clone(), d.origen))
+                .collect(),
+            padre: pieza.padre.as_deref().and_then(indice),
+            pivote: pieza.pivote,
+        })
+        .collect();
+    Ok((solidas.iter().map(|q| q.id.clone()).collect(), Muneco::nuevo(entradas)?))
+}
+
 impl VolumenPreparado {
     fn nuevo<'a>(
         p: &ParametrosVolumen,
         contenido: impl Fn(&String) -> Result<&'a [u8]>,
         [ancho, alto]: [u32; 2],
     ) -> Result<Self> {
-        let imagen = |pieza: &PiezaVolumen| -> Result<Imagen> {
+        let mut bases: BTreeMap<String, Rc<Base>> = BTreeMap::new();
+        for pieza in &p.piezas {
+            if bases.contains_key(&pieza.fuente) {
+                continue;
+            }
             let datos = contenido(&pieza.fuente)?;
             if Formato::de(datos) == Formato::Svg {
                 return Err(error!("pieza {}: una pieza necesita un PNG o JPG", pieza.id));
             }
-            Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))
-        };
-        let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
-        let indice = |id: &str| solidas.iter().position(|q| q.id == id);
-        let mut entradas = Vec::new();
-        for pieza in &solidas {
-            let mut detalles = Vec::new();
-            for d in p.piezas.iter().filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str())) {
-                detalles.push((imagen(d)?, d.origen));
-            }
-            entradas.push(EntradaPieza {
-                imagen: imagen(pieza)?,
-                origen: pieza.origen,
-                grosor: pieza.grosor * p.grosor,
-                profundidad: pieza.profundidad,
-                bisel: pieza.radio.or(pieza.perfil.radio_por_omision()).filter(|_| pieza.perfil != Perfil::Globo),
-                relieve: pieza.relieve.clone(),
-                detalles,
-                padre: pieza.padre.as_deref().and_then(indice),
-                pivote: pieza.pivote,
-            });
+            let imagen = Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))?;
+            bases.insert(pieza.fuente.clone(), Base::nueva(imagen));
         }
+        let (ids, muneco) = armar(p, &bases)?;
         Ok(VolumenPreparado {
-            ids: solidas.iter().map(|q| q.id.clone()).collect(),
-            poses: vec![[0.0; 3]; solidas.len()],
-            muneco: Muneco::nuevo(entradas)?,
+            poses: vec![[0.0; 3]; ids.len()],
+            ids,
+            muneco,
+            bases,
             parametros: p.clone(),
             sombra: Rgba([0; 4]),
             tinta: Rgba([0; 4]),
@@ -542,23 +562,44 @@ impl Renderizador {
     ///
     /// Devuelve `false` y no toca nada si cambió algo que pide preparar de nuevo (las
     /// capas, su tipo, sus assets, las muestras o la vectorización); entonces hay que
-    /// llamar a `preparar`. Con `true`, los cuadros son los mismos que daría `preparar`.
+    /// llamar a `preparar`. En una capa `volumen` con las mismas imágenes, rearma el
+    /// muñeco con las mallas que ya tiene. Con `true`, los cuadros son los mismos que daría `preparar`.
     pub fn retocar(&mut self, proyecto: &Proyecto, toma_id: &str, ajustes: Ajustes) -> Result<bool> {
         validar_ajustes(ajustes)?;
         // Validado, ningún color falla a la mitad y el renderizador no queda a medias.
         proyecto.validar()?;
         let toma = proyecto.toma(toma_id)?;
-        let misma = toma.capas.len() == self.capas.len()
-            && toma
-                .capas
-                .iter()
-                .zip(&self.capas)
-                .all(|(c, p)| Geometria::de(c) == p.geometria);
-        if !misma {
+        if toma.capas.len() != self.capas.len() {
             return Ok(false);
         }
+        // Los muñecos que cambiaron se rearman antes de tocar nada: si uno falla (un
+        // punto de altura fuera de su pieza), el renderizador sigue como estaba.
+        let mut rearmados = Vec::with_capacity(toma.capas.len());
+        for (c, p) in toma.capas.iter().zip(&self.capas) {
+            let geometria = Geometria::de(c);
+            if geometria == p.geometria {
+                rearmados.push(None);
+                continue;
+            }
+            match (&c.volumen, &p.volumen) {
+                (Some(nuevo), Some(v))
+                    if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&q.fuente)) =>
+                {
+                    let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", c.id))?;
+                    rearmados.push(Some((geometria, armado)));
+                }
+                _ => return Ok(false),
+            }
+        }
         let fondo = Rgba::desde_hex(&proyecto.fondo)?;
-        for (capa, preparada) in toma.capas.iter().zip(&mut self.capas) {
+        for ((capa, preparada), rearmado) in toma.capas.iter().zip(&mut self.capas).zip(rearmados) {
+            if let (Some((geometria, (ids, muneco))), Some(v)) = (rearmado, preparada.volumen.as_deref_mut()) {
+                preparada.lado = muneco.lado;
+                preparada.geometria = geometria;
+                v.poses = vec![[0.0; 3]; ids.len()];
+                v.ids = ids;
+                v.muneco = muneco;
+            }
             preparada.retocar(capa)?;
         }
         if ajustes.resolucion != self.ajustes.resolucion {

@@ -3,6 +3,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { Importado } from './piezas.ts';
 
 export interface Abierto {
   ruta: string;
@@ -29,6 +30,8 @@ export const guardar = (json: string) => invoke<void>('guardar', { json });
 export const guardarComo = (json: string) => invoke<Abierto | null>('guardar_como', { json });
 export const elegirAsset = () => invoke<AssetElegido | null>('elegir_asset');
 
+export const importarMuneco = () => invoke<Importado | null>('importar_muneco');
+
 export async function leerAsset(ruta: string, hash: string): Promise<Uint8Array> {
   return new Uint8Array(await invoke<ArrayBuffer>('leer_asset', { ruta, hash }));
 }
@@ -36,13 +39,14 @@ export async function leerAsset(ruta: string, hash: string): Promise<Uint8Array>
 export async function exportar(
   json: string,
   toma: string,
+  transparente: boolean,
   progreso: (cuadro: number, total: number) => void,
 ): Promise<Exportado | null> {
   const dejar = await listen<{ cuadro: number; total: number }>('exportar-progreso', (e) =>
     progreso(e.payload.cuadro, e.payload.total),
   );
   try {
-    return await invoke<Exportado | null>('exportar', { json, toma });
+    return await invoke<Exportado | null>('exportar', { json, toma, transparente });
   } finally {
     dejar();
   }

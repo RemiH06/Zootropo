@@ -57,6 +57,13 @@ select {
 
 /* Ventana angosta: todo en una columna con scroll, nada se esconde. */
 @media (max-width: 899px) {
+  .vistas {
+    flex-direction: column;
+  }
+  .mesa svg,
+  .marco {
+    flex: 0 0 60vw;
+  }
   body {
     overflow: auto;
   }
@@ -181,6 +188,39 @@ select {
   color: var(--papel-2);
 }
 
+.seccion h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin: 10px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--papel-2);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.punto + .punto {
+  border-top: 1px solid var(--veta);
+  padding-top: 4px;
+}
+
+.sin-fondo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--papel-2);
+}
+
+.sin-fondo input {
+  accent-color: var(--laton);
+}
+
 .lista {
   list-style: none;
   margin: 0;
@@ -289,18 +329,139 @@ select {
   background: var(--tambor-0);
 }
 
-.rendija {
+/* Con un muñeco elegido, dos rendijas: el dibujo plano y el volumen. */
+.vistas {
   flex: 1;
   min-height: 0;
+  display: flex;
+}
+
+.mesa {
+  flex: 0 0 38%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 14px 0;
+  background: var(--tambor-1);
+  border-right: 1px solid var(--veta);
+}
+
+.mesa svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.mesa .alcance {
+  fill: none;
+  stroke: var(--papel);
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.mesa .alcance.orilla {
+  stroke: var(--tambor-0);
+  stroke-width: 3.5px;
+  stroke-dasharray: none;
+  opacity: 0.6;
+}
+
+/* Las asas van sobre cualquier color del dibujo: claras con orilla oscura. */
+.asa-altura,
+.asa-pivote {
+  cursor: grab;
+  outline: none;
+}
+
+.asa-altura circle {
+  fill: var(--laton);
+  stroke: var(--tambor-0);
+  stroke-width: 2;
+}
+
+.asa-altura.hunde circle {
+  fill: var(--papel);
+}
+
+.asa-altura text {
+  font: 600 11px system-ui, sans-serif;
+  fill: var(--tambor-0);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.asa-pivote circle {
+  fill: rgb(21 17 14 / 0.45);
+  stroke: var(--papel);
+  stroke-width: 2.5;
+}
+
+.asa-pivote path {
+  stroke: var(--papel);
+  stroke-width: 2;
+}
+
+.asa-pivote.auto circle {
+  stroke-dasharray: 4 3;
+}
+
+.asa-altura:focus-visible circle,
+.asa-pivote:focus-visible circle {
+  stroke: var(--laton-claro);
+  stroke-width: 4;
+}
+
+.pie {
+  margin: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.pie .boton {
+  border-color: var(--borde-control);
+}
+
+.rendija {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 14px 0;
+}
+
+/* Contenedor medido: el lienzo lo llena sea cual sea la calidad con que se dibuja. */
+.marco {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 14px;
   display: grid;
   place-items: center;
-  padding: 14px;
+  container-type: size;
+}
+
+.marco:has(+ .pie) {
+  margin-bottom: 0;
 }
 
 .rendija canvas {
-  max-width: 100%;
-  max-height: 100%;
+  width: min(100cqw, 100cqh * var(--razon));
+  aspect-ratio: var(--razon);
   outline: 1px solid var(--veta);
+}
+
+.rendija canvas.orbitable {
+  cursor: grab;
+  touch-action: none;
 }
 
 .transporte {
@@ -337,7 +498,7 @@ select {
 .linea {
   grid-area: linea;
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: 172px minmax(0, 1fr);
   grid-template-rows: 26px minmax(0, 1fr);
   background: var(--tambor-1);
   border-top: 1px solid var(--veta);
@@ -361,6 +522,15 @@ select {
   overflow: hidden;
 }
 
+/* Los carriles que no caben se recorren; la regla se queda. */
+.filas {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .nombres {
   border-right: 1px solid var(--veta);
   overflow: hidden;
@@ -377,6 +547,7 @@ select {
   padding: 0 8px;
   color: var(--papel-2);
   gap: 4px;
+  white-space: nowrap;
 }
 
 .nombres div.con-pista {
@@ -518,6 +689,10 @@ select {
 .presets .boton {
   border-color: var(--borde-control);
   font-size: 12px;
+}
+
+.presets.agregar {
+  margin: 0 0 8px;
 }
 
 .progreso {

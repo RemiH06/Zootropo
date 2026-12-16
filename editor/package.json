@@ -11,7 +11,7 @@
     "test": "vitest run",
     "tauri": "tauri",
     "banco": "node scripts/banco.ts",
-    "e2e": "node scripts/e2e.ts"
+    "e2e": "node scripts/e2e.ts && node scripts/e2e-munecos.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "~2.11.1",

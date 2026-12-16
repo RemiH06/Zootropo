@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 4), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 5), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -19,7 +19,11 @@ export type Parametro =
   | 'x'
   | 'y'
   | 'rotacion'
-  | 'color';
+  | 'color'
+  | 'giro'
+  | 'inclinacion'
+  | 'luz_azimut'
+  | 'luz_altura';
 
 export interface Keyframe {
   t: number;
@@ -30,6 +34,8 @@ export interface Keyframe {
 
 export interface Pista {
   parametro: Parametro;
+  /** Solo en capas `volumen`: la pieza que gira sobre su pivote. Sin ella, la capa entera. */
+  pieza?: string;
   keyframes: Keyframe[];
 }
 
@@ -60,13 +66,56 @@ export interface ParametrosVectorizacion {
   omitir_fondo: boolean;
 }
 
+export type Perfil = 'globo' | 'bisel' | 'lamina';
+
+/** Punto de altura en pixeles del lienzo del personaje. Sin `radio` se reparte por la pieza. */
+export interface PuntoRelieve {
+  x: number;
+  y: number;
+  altura: number;
+  radio?: number;
+}
+
+/** Una pieza del muñeco. Lo que falta vale lo de omisión del núcleo. */
+export interface PiezaVolumen {
+  id: string;
+  fuente: string;
+  origen?: [number, number];
+  grosor?: number;
+  profundidad?: number;
+  padre?: string;
+  pivote?: [number, number];
+  detalle?: boolean;
+  perfil?: Perfil;
+  radio?: number;
+  relieve?: PuntoRelieve[];
+}
+
+export interface ParametrosVolumen {
+  giro: number;
+  inclinacion: number;
+  /** De abajo a arriba, como el dibujo. */
+  piezas: PiezaVolumen[];
+  grosor: number;
+  luz_azimut: number;
+  luz_altura: number;
+  bandas: number;
+  brillo: boolean;
+  borde: boolean;
+  contorno: number;
+  sombra: string;
+  tinta: string;
+}
+
 export interface Capa {
   id: string;
-  tipo: 'fourier' | 'morph';
-  fuente: string;
+  tipo: 'fourier' | 'morph' | 'volumen';
+  /** Falta en las capas `volumen`: cada pieza trae la suya. */
+  fuente?: string;
   destinos?: string[];
   parametros: ParametrosFourier;
   vectorizacion?: ParametrosVectorizacion;
+  volumen?: ParametrosVolumen;
   pistas: Pista[];
 }
 
@@ -98,10 +147,16 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 4;
+export const VERSION = 5;
+
+/** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
+export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
+export function esDeVolumen(p: Parametro): p is ParametroVolumen {
+  return p === 'giro' || p === 'inclinacion' || p === 'luz_azimut' || p === 'luz_altura';
+}
 
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */
-export function valorFijo(p: ParametrosFourier, parametro: Parametro): number | string {
+export function valorFijo(p: ParametrosFourier, parametro: Exclude<Parametro, ParametroVolumen>): number | string {
   switch (parametro) {
     case 'terminos':
       return p.terminos;

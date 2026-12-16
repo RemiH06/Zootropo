@@ -28,6 +28,9 @@ export class VistaPrevia {
     rechazar: (e: Error) => void;
   } | null = null;
 
+  /** La carga más nueva, que espera a que termine la que va en curso. */
+  private enEspera: { lanzar: () => void; rechazar: (e: Error) => void } | null = null;
+
   constructor(modulo: WebAssembly.Module, cuantos: number) {
     this.trabajadores = Array.from({ length: cuantos }, () => {
       const w = new Worker(new URL('./trabajador.ts', import.meta.url), { type: 'module' });
@@ -56,20 +59,28 @@ export class VistaPrevia {
    * `dibujar` (sin otro viaje de ida y vuelta: así un cambio se ve antes). Resuelve con
    * los cuadros de la toma, o rechaza con el error del núcleo. Los cuadros pedidos antes
    * de esta llamada se descartan.
+   *
+   * Va una a la vez: si llegan varias con otra en curso, solo se manda la última y las
+   * de en medio se rechazan con «reemplazada». Así, al arrastrar, los workers no
+   * acumulan cargas viejas.
    */
   cargar(json: string, toma: string, ancho: number, alto: number, fps: number, dibujar: number | null = null): Promise<Carga> {
-    const version = ++this.version;
     this.cancelar();
-    this.cargando?.rechazar(new Error('reemplazada'));
-    // Uno libre, si lo hay, para no esperar a que termine otro cuadro.
-    const quien = this.libres.at(-1) ?? this.trabajadores[0];
-    const promesa = new Promise<Carga>((resolver, rechazar) => {
-      this.cargando = { version, quien, resolver, rechazar };
+    this.enEspera?.rechazar(new Error('reemplazada'));
+    this.enEspera = null;
+    return new Promise<Carga>((resolver, rechazar) => {
+      const lanzar = () => {
+        const version = ++this.version;
+        // Uno libre, si lo hay, para no esperar a que termine otro cuadro.
+        const quien = this.libres.at(-1) ?? this.trabajadores[0];
+        this.cargando = { version, quien, resolver, rechazar };
+        for (const w of this.trabajadores) {
+          this.enviar(w, { tipo: 'cargar', version, json, toma, ancho, alto, fps, dibujar: w === quien ? dibujar : null });
+        }
+      };
+      if (this.cargando) this.enEspera = { lanzar, rechazar };
+      else lanzar();
     });
-    for (const w of this.trabajadores) {
-      this.enviar(w, { tipo: 'cargar', version, json, toma, ancho, alto, fps, dibujar: w === quien ? dibujar : null });
-    }
-    return promesa;
   }
 
   /** Pide el cuadro `i`; resuelve con sus pixeles, o con null si se canceló o cambió el proyecto. */
@@ -114,6 +125,9 @@ export class VistaPrevia {
     this.cargando = null;
     if (m.tipo === 'cargado') c.resolver({ cuadros: m.cuadros, pixeles: m.pixeles && new Uint8ClampedArray(m.pixeles) });
     else c.rechazar(new Error(m.mensaje));
+    const sigue = this.enEspera;
+    this.enEspera = null;
+    sigue?.lanzar();
   }
 
   cerrar() {

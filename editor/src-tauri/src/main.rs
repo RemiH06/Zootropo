@@ -13,7 +13,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 use zootropo::{Salidas, renderizar, ruta_relativa};
-use zootropo_core::proyecto::Proyecto;
+use zootropo_core::proyecto::{Asset, PiezaVolumen, Proyecto};
 use zootropo_core::render::Ajustes;
 
 /// Archivo del proyecto abierto: los assets se resuelven desde su carpeta.
@@ -176,6 +176,34 @@ async fn elegir_asset(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Op
     }))
 }
 
+#[derive(Serialize)]
+struct Importado {
+    assets: Vec<Asset>,
+    piezas: Vec<PiezaVolumen>,
+}
+
+/// Elige un personaje por capas (un `.ora` de Krita o varios PNG) y da sus piezas. Los
+/// PNG de un `.ora` quedan en una carpeta junto al proyecto, como con `zootropo importar`.
+#[tauri::command]
+async fn importar_muneco(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<Importado>> {
+    let proyecto = ruta_actual(&estado)?;
+    let Some(elegidos) = app
+        .dialog()
+        .file()
+        .set_title("Importar un personaje por capas")
+        .add_filter("Un .ora de Krita, o un PNG por pieza", &["ora", "png"])
+        .blocking_pick_files()
+    else {
+        return Ok(None);
+    };
+    let archivos = elegidos.into_iter().map(a_ruta).collect::<Resultado<Vec<_>>>()?;
+    let i = zootropo::importar::importar(&archivos, &proyecto).map_err(error)?;
+    Ok(Some(Importado {
+        assets: i.assets,
+        piezas: i.piezas,
+    }))
+}
+
 /// Bytes de un asset del proyecto, solo si su hash coincide.
 #[tauri::command]
 async fn leer_asset(estado: State<'_, Estado>, ruta: String, hash: String) -> Resultado<Response> {
@@ -204,26 +232,32 @@ struct Exportado {
     hash: String,
 }
 
-/// Renderiza la toma a MP4 o WebM con el mismo código que `zootropo render`, y avisa
-/// el avance con el evento `exportar-progreso`.
+/// Renderiza la toma a video con el mismo código que `zootropo render`, y avisa el
+/// avance con el evento `exportar-progreso`.
 #[tauri::command]
 async fn exportar(
     app: AppHandle,
     estado: State<'_, Estado>,
     json: String,
     toma: String,
+    transparente: bool,
 ) -> Resultado<Option<Exportado>> {
     let proyecto = Proyecto::desde_json(&json).map_err(error)?;
     let carpeta_proyecto = carpeta(&ruta_actual(&estado)?);
-    let Some(destino) = app
-        .dialog()
-        .file()
-        .set_title("Exportar video")
-        .set_file_name(format!("{toma}.mp4"))
-        .add_filter("Video MP4", &["mp4"])
-        .add_filter("Video WebM", &["webm"])
-        .blocking_save_file()
-    else {
+    let dialogo = app.dialog().file().set_title("Exportar video");
+    // El MP4 no lleva canal alfa.
+    let dialogo = if transparente {
+        dialogo
+            .set_file_name(format!("{toma}.mov"))
+            .add_filter("MOV con transparencia (ProRes 4444)", &["mov"])
+            .add_filter("WebM con transparencia (VP9)", &["webm"])
+    } else {
+        dialogo
+            .set_file_name(format!("{toma}.mp4"))
+            .add_filter("Video MP4", &["mp4"])
+            .add_filter("Video WebM", &["webm"])
+    };
+    let Some(destino) = dialogo.blocking_save_file() else {
         return Ok(None);
     };
     let salida = a_ruta(destino)?;
@@ -236,7 +270,7 @@ async fn exportar(
         let salidas = Salidas {
             video: Some(&salida),
             cuadros: None,
-            transparente: false,
+            transparente,
         };
         renderizar(
             &proyecto,
@@ -267,6 +301,7 @@ fn main() {
             guardar,
             guardar_como,
             elegir_asset,
+            importar_muneco,
             leer_asset,
             exportar
         ])

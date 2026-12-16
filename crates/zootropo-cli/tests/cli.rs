@@ -600,6 +600,11 @@ fn importar_ora_y_carpeta() {
     assert_eq!(piezas.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), esperadas);
     assert_eq!(piezas.iter().filter(|p| p.1).count(), 1);
     assert_eq!(capa["volumen"]["piezas"][5]["padre"], "cabeza");
+    // Padres propuestos por lo que comparten: todo cuelga del cuerpo, las orejas de la cabeza.
+    let padres: Vec<Option<&str>> = (0..5)
+        .map(|i| capa["volumen"]["piezas"][i]["padre"].as_str())
+        .collect();
+    assert_eq!(padres, [Some("cuerpo"), None, Some("cabeza"), Some("cabeza"), Some("cuerpo")]);
     assert!(c.join("gato.piezas/cabeza.png").exists());
     // No pisa lo que ya existe.
     let otra = zootropo(&["importar", c.join("gato.ora").to_str().unwrap()]);

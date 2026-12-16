@@ -125,12 +125,32 @@ export function CampoOpciones<T extends string>({ etiqueta, valor, opciones, onC
   );
 }
 
-export function CampoCasilla({ etiqueta, valor, onCambio }: { etiqueta: string; valor: boolean; onCambio: (v: boolean) => void }) {
+interface PropsCasilla {
+  etiqueta: string;
+  valor: boolean;
+  onCambio: (v: boolean) => void;
+  /** Lo que significa estar marcada, junto a la casilla. */
+  texto?: string;
+  ayuda?: string;
+  disabled?: boolean;
+}
+
+export function CampoCasilla({ etiqueta, valor, onCambio, texto, ayuda, disabled }: PropsCasilla) {
   const id = useId();
   return (
-    <div className="campo">
+    <div className="campo" title={ayuda}>
       <label htmlFor={id}>{etiqueta}</label>
-      <input id={id} type="checkbox" checked={valor} onChange={(e) => onCambio(e.target.checked)} />
+      <span className="casilla">
+        <input
+          id={id}
+          type="checkbox"
+          checked={valor}
+          disabled={disabled}
+          aria-description={ayuda}
+          onChange={(e) => onCambio(e.target.checked)}
+        />
+        {texto && <span className="sub">{texto}</span>}
+      </span>
       <span />
     </div>
   );

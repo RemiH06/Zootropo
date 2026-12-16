@@ -101,7 +101,7 @@ npm run tauri dev      # abre el editor (compila el núcleo a WASM antes)
 npm run tauri build    # instalador en editor/src-tauri/target/release/bundle/
 ```
 
-Pruebas del editor: `npm test` (lógica, historial y curvas contra el núcleo en WASM) y `npm run e2e` (punta a punta en Chrome: abre un proyecto, compara la vista previa con el núcleo, mide latencia y fps, y arma un clip de morphing desde la interfaz). `npm run banco -- <proyecto> <toma> [ANCHOxALTO]` mide los fps del núcleo en WASM y da el hash de los cuadros, que coincide con el de `zootropo render`.
+Pruebas del editor: `npm test` (lógica, historial y curvas contra el núcleo en WASM) y `npm run e2e` (punta a punta en Chrome: arma un clip y un muñeco desde cero, abre un proyecto, compara la vista previa con el núcleo, mide latencia y fps, y arma un clip de morphing desde la interfaz). `npm run banco -- <proyecto> <toma> [ANCHOxALTO]` mide los fps del núcleo en WASM y da el hash de los cuadros, que coincide con el de `zootropo render`.
 
 ## Argumentos
 
@@ -170,6 +170,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 - Morphing entre cualquier número de formas, SVG o imágenes: cada forma se centra y escala, las figuras y sus contornos se emparejan por posición y tamaño, y lo que no tiene pareja se encoge y se desvanece (o aparece). Antes de mezclar, el contorno de llegada se invierte y se rota hasta quedar lo más cerca posible del de salida, con precisión menor a un pixel: un círculo rotado 90° e invertido no se mueve, y el corazón, la estrella y el trébol se transforman sin girar ni cruzarse.
 - Color de cada figura interpolado en Oklab, para que el tono cambie con brillo parejo.
 - Keyframes con curva lineal, escalón, ease-in, ease-out, ease-in-out o Bézier editable (como `cubic-bezier` de CSS) sobre el número de epiciclos, el avance del trazo, el grosor, la escala, la posición, la rotación, el relleno, el color (mezclado en Oklab) y la forma (en morph).
+- Panel de piezas en el editor: importa un personaje por capas (con los padres ya propuestos), se eligen las piezas y se arrastran su pivote y sus puntos de altura sobre el dibujo plano, y la vista 3D se gira con el ratón para revisarla sin tocar la animación. Exporta con o sin fondo.
 - Editor de escritorio (Tauri y React) con línea de tiempo, inspector, editor de curvas con asas, deshacer y rehacer, y vista previa que usa el mismo núcleo compilado a WASM: el cuadro del lienzo es idéntico al del render final a la misma resolución. En Aerilate, un cambio se ve en menos de 50 ms a 1080p y la vista previa reproduce el corazón con 1024 epiciclos a 24 fps (36 fps de capacidad), repartiendo los cuadros entre varios workers.
 - El editor no toca el disco por su cuenta: los diálogos los abre el proceso de Rust, y una figura solo se lee si su SHA-256 coincide con el del proyecto. Exporta con el mismo código que `zootropo render`, así que da el mismo hash.
 - Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
@@ -183,7 +184,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 ## Funciones futuras
 
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
-- Del dibujo al volumen: un personaje dibujado en capas (Krita o PNG) que se vuelve un muñeco de piezas con volumen y gira ±30°. Ya existe la pieza suelta; faltan varias piezas, el cosido entre ellas y el panel del editor. El prototipo que lo decidió está en `taller/p1`, en Odin.
+- Personajes con volumen: puntos de vista más allá de ±30° con una hoja de modelo, y piezas que se doblan. El prototipo que decidió el método está en `taller/p1`, en Odin.
 
 ## Autoría
 
