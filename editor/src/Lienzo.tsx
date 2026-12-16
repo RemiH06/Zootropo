@@ -1,7 +1,8 @@
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mensaje } from './App.tsx';
 import { enCampo } from './atajos.ts';
 import { BotonIcono } from './iconos.tsx';
+import type { Proyecto } from './proyecto.ts';
 import { reloj, useReloj } from './reloj.ts';
 import type { VistaPrevia } from './vista-previa.ts';
 
@@ -60,6 +61,12 @@ function lado(v: number, calidad: number) {
 
 type Cuadro = Uint8ClampedArray<ArrayBuffer>;
 
+function sinPinceladas(json: string): string {
+  const p = JSON.parse(json) as Proyecto;
+  for (const e of p.escenas) for (const t of e.tomas) for (const c of t.capas) delete c.volumen?.pinceladas;
+  return JSON.stringify(p);
+}
+
 /**
  * Vista previa: el mismo dibujo que el render final, a la resolución elegida (RNF-03).
  * En pausa dibuja el cuadro del cabezal. Para reproducir hay que animar primero:
@@ -68,12 +75,14 @@ type Cuadro = Uint8ClampedArray<ArrayBuffer>;
  * cambio a la toma descarta la animación.
  */
 export function Lienzo(props: Props) {
-  const { vista, json, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar, quieta, pesada, mesa, orbita } = props;
+  const { vista, json: jsonToma, tomaId, resolucion, fps, duracion, tiempo, setTiempo, assetsListos, avisar, quieta, pesada, mesa, orbita } = props;
   const lienzo = useRef<HTMLCanvasElement>(null);
   const [calidadElegida, setCalidad] = useState<number | null>(null);
   const [orbitando, setOrbitando] = useState(false);
   // Al girar el muñeco importa que siga a la mano; al soltar vuelve la calidad elegida.
   const calidad = orbitando ? 0.25 : (calidadElegida ?? (pesada ? 0.5 : 1));
+  // Por lo mismo, las pinceladas esperan a que se suelte.
+  const json = useMemo(() => (orbitando ? sinPinceladas(jsonToma) : jsonToma), [orbitando, jsonToma]);
   const [cuadros, setCuadros] = useState(0);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [fpsMedido, setFpsMedido] = useState<number | null>(null);
@@ -281,7 +290,10 @@ export function Lienzo(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reproduciendo, animada, fps]);
 
-  const irA = (i: number) => setTiempo(Math.min(Math.max(i, 0), Math.max(cuadros - 1, 0)) / fps);
+  // De la duración y no de `cuadros`, que se queda atrás mientras la toma recarga: ahí
+  // Fin mandaba el cabezal fuera de la toma recién acortada.
+  const ultimo = Math.max(Math.round(duracion * fps) - 1, 0);
+  const irA = (i: number) => setTiempo(Math.min(Math.max(i, 0), Math.max(ultimo, 0)) / fps);
 
   /** Reproduce si ya está animada; si no, anima y reproduce al terminar. */
   const alternar = () => {
@@ -310,7 +322,7 @@ export function Lienzo(props: Props) {
     else if (e.key === 'ArrowRight' && !reproduciendo) irA(Math.round(reloj.leer() * fps) + salto);
     else if (e.key === 'ArrowLeft' && !reproduciendo) irA(Math.round(reloj.leer() * fps) - salto);
     else if (e.key === 'Home') irA(0);
-    else if (e.key === 'End') irA(cuadros - 1);
+    else if (e.key === 'End') irA(ultimo);
     else if (['1', '2', '3'].includes(e.key) && !animando) setCalidad(CALIDADES[Number(e.key) - 1].valor);
     else return;
     e.preventDefault();

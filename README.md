@@ -82,7 +82,7 @@ Si el dibujo cambia, `actualizar` lo cambia en el proyecto y conserva los ajuste
 ./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/personaje.ora
 ```
 
-Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Sin el campo, cada pieza se ilumina sola. `ejemplos/galeria/retrato.zoo.json` es el ejemplo más detallado (`muestras/galeria/retrato.py`).
+Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Con `"pinceladas": 1` además se pinta con trazos que siguen la forma y se mueven con ella (de 0.25, finas, a 4, gruesas; sin el campo, ninguna). Sin `acabado`, cada pieza se ilumina sola. `ejemplos/galeria/retrato.zoo.json` es el ejemplo más detallado (`muestras/galeria/retrato.py`).
 
 En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/galeria/dibujar.py`): personaje anime, paisaje, hongos, maceta, escarabajo, mariposa, ventilador y tostadora.
 

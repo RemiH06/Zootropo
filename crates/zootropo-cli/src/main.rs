@@ -413,6 +413,7 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     capa.volumen = Some(ParametrosVolumen {
         piezas,
         acabado: Acabado::Pintado,
+        pinceladas: 1.0,
         contorno: 2.2,
         sombra: "#7a6a9c".into(),
         tinta: "#20121c".into(),

@@ -251,7 +251,8 @@
                 "contorno": 2.2,
                 "sombra": "#7a6a9c",
                 "tinta": "#20121c",
-                "acabado": "pintado"
+                "acabado": "pintado",
+                "pinceladas": 1
               },
               "pistas": [
                 {

@@ -109,6 +109,8 @@ export interface ParametrosVolumen {
   tinta: string;
   /** Sin él, `vinilo`: cada pieza se ilumina por su lado. */
   acabado?: 'vinilo' | 'pintado';
+  /** Tamaño de las pinceladas del acabado pintado; sin él, ninguna. */
+  pinceladas?: number;
 }
 
 export interface Capa {

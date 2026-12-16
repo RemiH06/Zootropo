@@ -203,6 +203,24 @@ export function SeccionMuneco({ editor, r }: { editor: Editor; r: RutaCapa }) {
         ]}
         onCambio={(a) => poner({ acabado: a === 'pintado' ? 'pintado' : undefined })}
       />
+      {v.acabado === 'pintado' && (
+        <CampoOpciones
+          etiqueta="Pinceladas"
+          valor={String(v.pinceladas ?? 0)}
+          opciones={[
+            { valor: '0', etiqueta: 'Sin pinceladas' },
+            { valor: '0.5', etiqueta: 'Finas' },
+            { valor: '1', etiqueta: 'Medianas' },
+            { valor: '2', etiqueta: 'Gruesas' },
+            { valor: '3', etiqueta: 'Muy gruesas' },
+            // Un valor escrito a mano en el proyecto se respeta.
+            ...([0, 0.5, 1, 2, 3].includes(v.pinceladas ?? 0)
+              ? []
+              : [{ valor: String(v.pinceladas), etiqueta: String(v.pinceladas) }]),
+          ]}
+          onCambio={(n) => poner({ pinceladas: Number(n) || undefined })}
+        />
+      )}
       <CampoOpciones
         etiqueta="Bandas de luz"
         valor={String(v.bandas)}

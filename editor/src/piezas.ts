@@ -24,6 +24,7 @@ function volumenInicial(piezas: PiezaVolumen[]): ParametrosVolumen {
     sombra: '#7a6a9c',
     tinta: '#20121c',
     acabado: 'pintado',
+    pinceladas: 1,
   };
 }
 

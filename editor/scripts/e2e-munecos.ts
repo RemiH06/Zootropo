@@ -114,6 +114,7 @@ try {
   const pistas = (await guardado()).escenas[0].tomas[0].capas[0].pistas;
   const ladeo = pistas.find((p) => p.pieza === 'cabeza' && p.parametro === 'rotacion');
   verificar(ladeo?.keyframes.length === 2, 'el ladeo de la cabeza tiene 2 keyframes');
+  verificar(ladeo.keyframes[1].t < 2, 'Fin lleva al último cuadro de la toma ya acortada');
   verificar((await page.getByRole('button', { name: /^Keyframe de ladeo de cabeza en/ }).count()) === 2, 'y se ven en la línea de tiempo');
   anotar('Giro por pieza: ladeo de la cabeza con 2 keyframes, desde el inspector');
 

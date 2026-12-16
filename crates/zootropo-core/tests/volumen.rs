@@ -230,6 +230,16 @@ fn relieve_en_el_proyecto() {
 /// bytes que preparar de cero; si el cambio no sirve, el renderizador queda como estaba.
 #[test]
 fn retocar_un_muneco_igual_que_preparar() {
+    retocar_igual_que_preparar(ParametrosVolumen::default());
+    // Las pinceladas se guardan con la imagen: retocar no debe dejar las viejas.
+    retocar_igual_que_preparar(ParametrosVolumen {
+        acabado: Acabado::Pintado,
+        pinceladas: 1.0,
+        ..Default::default()
+    });
+}
+
+fn retocar_igual_que_preparar(base: ParametrosVolumen) {
     let dos = |f: &dyn Fn(&mut Vec<PiezaVolumen>)| {
         let mut piezas = vec![
             PiezaVolumen::nueva("abajo", "disco"),
@@ -239,7 +249,7 @@ fn retocar_un_muneco_igual_que_preparar() {
         f(&mut piezas);
         let v = ParametrosVolumen {
             piezas,
-            ..Default::default()
+            ..base.clone()
         };
         proyecto(&volumen_json(&v), GIRO)
     };
@@ -346,10 +356,7 @@ fn una_cara_plana_no_cambia_de_luz_de_golpe() {
             ..Default::default()
         };
         let (p, assets) = proyecto(&volumen_json(&v), GIRO);
-        let ajustes = Ajustes {
-            fps: 24,
-            ..AJUSTES
-        };
+        let ajustes = Ajustes { fps: 24, ..AJUSTES };
         let mut r = Renderizador::preparar(&p, "t", &assets, ajustes).unwrap();
         let cuadros: Vec<Vec<u8>> = (0..48).map(|i| r.dibujar(i).data().to_vec()).collect();
         let fondo = cuadros[0][..4].to_vec();
@@ -364,7 +371,11 @@ fn una_cara_plana_no_cambia_de_luz_de_golpe() {
             }
             peor = peor.max(cambian as f64 / cara as f64);
         }
-        assert!(peor > 0.0 && peor < 0.25, "{acabado:?}: cambia {:.0} % en un cuadro", peor * 100.0);
+        assert!(
+            peor > 0.0 && peor < 0.25,
+            "{acabado:?}: cambia {:.0} % en un cuadro",
+            peor * 100.0
+        );
     }
 }
 
@@ -388,6 +399,49 @@ fn el_acabado_pintado_es_determinista() {
         r.dibujar(3).data().chunks(4).map(|c| c[3] > 0).collect()
     };
     assert_eq!(silueta(&p), silueta(&q));
+}
+
+/// Las pinceladas son deterministas, no se salen de la silueta, no hierven al girar (se
+/// mueven con la superficie) y el campo se omite en 0.
+#[test]
+fn las_pinceladas_van_pegadas_a_la_superficie() {
+    let v = |pinceladas| ParametrosVolumen {
+        contorno: 0.0,
+        acabado: Acabado::Pintado,
+        pinceladas,
+        ..Default::default()
+    };
+    assert!(!volumen_json(&v(0.0)).contains("pinceladas"));
+    let (sin, assets) = proyecto(&volumen_json(&v(0.0)), GIRO);
+    let (con, _) = proyecto(&volumen_json(&v(1.0)), GIRO);
+    let a = hashes(&con, &assets, &[0, 3, 7]);
+    let b = hashes(&con, &assets, &[7, 0, 3]);
+    assert_eq!([&a[0], &a[1], &a[2]], [&b[1], &b[2], &b[0]]);
+    assert_ne!(a, hashes(&sin, &assets, &[0, 3, 7]));
+    let cuadros = |p: &Proyecto| -> Vec<Vec<u8>> {
+        let mut r = Renderizador::preparar(p, "t", &assets, AJUSTES).unwrap();
+        r.transparente(true);
+        (0..8).map(|i| r.dibujar(i).data().to_vec()).collect()
+    };
+    let (con, sin) = (cuadros(&con), cuadros(&sin));
+    let alfa = |c: &Vec<u8>| c.chunks(4).map(|c| c[3]).collect::<Vec<_>>();
+    let cambio = |c: &[Vec<u8>]| -> f64 {
+        c.windows(2)
+            .flat_map(|w| w[0].iter().zip(&w[1]))
+            .map(|(a, b)| a.abs_diff(*b) as f64)
+            .sum()
+    };
+    for (c, s) in con.iter().zip(&sin) {
+        assert_eq!(alfa(c), alfa(s));
+    }
+    let razon = cambio(&con) / cambio(&sin);
+    assert!(
+        razon < 1.5,
+        "las pinceladas hierven: cambian {razon:.2} veces lo que la luz sola"
+    );
+    for malo in [0.1, 5.0, f64::NAN, -1.0] {
+        assert!(v(malo).validar().is_err());
+    }
 }
 
 #[test]

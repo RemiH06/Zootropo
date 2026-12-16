@@ -224,6 +224,10 @@ pub struct ParametrosVolumen {
     pub tinta: String,
     #[serde(default, skip_serializing_if = "Acabado::es_vinilo")]
     pub acabado: Acabado,
+    /// Tamaño de las pinceladas del acabado pintado: 1 el normal, hasta 4. Se omite en
+    /// 0 (sin ellas).
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub pinceladas: f64,
 }
 
 /// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
@@ -371,6 +375,7 @@ impl Default for ParametrosVolumen {
             sombra: "#585080".into(),
             tinta: "#100e14".into(),
             acabado: Acabado::Vinilo,
+            pinceladas: 0.0,
         }
     }
 }
@@ -388,6 +393,12 @@ impl ParametrosVolumen {
         }
         if !(self.contorno >= 0.0 && self.contorno <= 100.0) {
             return Err(error!("volumen: contorno = {} fuera de 0 a 100", self.contorno));
+        }
+        if self.pinceladas != 0.0 && !(0.25..=4.0).contains(&self.pinceladas) {
+            return Err(error!(
+                "volumen: pinceladas = {} (0 para quitarlas o de 0.25 a 4)",
+                self.pinceladas
+            ));
         }
         for v in [self.giro, self.inclinacion, self.luz_azimut, self.luz_altura] {
             if !v.is_finite() {
