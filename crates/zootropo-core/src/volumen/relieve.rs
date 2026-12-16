@@ -1,14 +1,20 @@
-//! Puntos de altura puestos a mano (V2.3): un spline de placa delgada (RBF, como en
-//! el taller P1) que vale lo que pide cada punto y cero en el contorno, sumado a la
-//! altura del perfil. P1 mostró que el RBF sirve como control, no como perfil
-//! automático: unos cuantos puntos sobre la base de Poisson.
+//! Puntos de altura puestos a mano (V2.3), sumados a la altura del perfil. P1 mostró
+//! que el RBF sirve como control, no como perfil automático: unos cuantos puntos
+//! sobre la base de Poisson. Hay dos clases:
 //!
-//! φ(r) = r² ln r más término afín, en coordenadas escaladas a la caja de la pieza
-//! (mejor condicionado), resuelto por eliminación gaussiana con pivoteo parcial. Todo
-//! en `f64` con `ln` de `libm`: mismos bytes en nativo y en WASM.
+//! - Sin radio, un spline de placa delgada pasa por todos y vale cero en el contorno:
+//!   la altura se reparte por la pieza (una panza). φ(r) = r² ln r más término afín, en
+//!   coordenadas escaladas a la caja de la pieza (mejor condicionado), resuelto por
+//!   eliminación gaussiana con pivoteo parcial.
+//! - Con radio R, una campana altura·(1 − (r/R)²)² que vale cero de R en adelante: un
+//!   bulto local (una nariz). Acotar el spline con un anillo de ceros no sirve: rebota
+//!   un tercio de la altura fuera del anillo.
+//!
+//! Todo en `f64` con `ln` de `libm`: mismos bytes en nativo y en WASM.
 
 use super::malla::Malla;
 use crate::contorno::Punto;
+use crate::proyecto::PuntoRelieve;
 use crate::{Result, error};
 
 /// Puntos del contorno como mucho que entran al sistema (fijan el cero en la orilla).
@@ -21,21 +27,56 @@ pub struct Relieve {
     pub gradiente: Vec<Punto>,
 }
 
-/// `puntos`: [x, y, altura] en pixeles de la imagen de la pieza. `None` si no hay.
-pub fn relieve(m: &Malla, puntos: &[[f64; 3]]) -> Result<Option<Relieve>> {
+/// `puntos` en pixeles de la imagen de la pieza. `None` si no hay.
+pub fn relieve(m: &Malla, puntos: &[PuntoRelieve]) -> Result<Option<Relieve>> {
     if puntos.is_empty() {
         return Ok(None);
     }
     for p in puntos {
-        if !dentro(m, [p[0], p[1]]) {
-            return Err(error!("el punto de altura ({:.0}, {:.0}) cae fuera de la pieza", p[0], p[1]));
+        if !dentro(m, [p.x, p.y]) {
+            return Err(error!(
+                "el punto de altura ({:.0}, {:.0}) cae fuera de la pieza",
+                p.x, p.y
+            ));
         }
     }
-    // Centros: los puntos con su valor y una muestra del contorno con cero.
     let borde: Vec<usize> = (0..m.puntos.len()).filter(|&i| m.en_borde[i]).collect();
+    let amplios: Vec<&PuntoRelieve> = puntos.iter().filter(|p| p.radio.is_none()).collect();
+    let mut r = if amplios.is_empty() {
+        Relieve {
+            extra: vec![0.0; m.puntos.len()],
+            gradiente: vec![[0.0; 2]; m.puntos.len()],
+        }
+    } else {
+        spline(m, &borde, &amplios)?
+    };
+    for p in puntos {
+        let Some(radio) = p.radio else { continue };
+        // Recortada al contorno, para que la costura no se mueva.
+        let hasta_borde = borde
+            .iter()
+            .map(|&i| dist(m.puntos[i], [p.x, p.y]))
+            .fold(f64::MAX, f64::min);
+        let radio = radio.min(hasta_borde).max(1e-6);
+        for (i, v) in m.puntos.iter().enumerate() {
+            let (dx, dy) = ((v[0] - p.x) / radio, (v[1] - p.y) / radio);
+            let t = 1.0 - (dx * dx + dy * dy);
+            if t > 0.0 {
+                r.extra[i] += p.altura * t * t;
+                let f = -4.0 * p.altura * t / radio;
+                r.gradiente[i][0] += f * dx;
+                r.gradiente[i][1] += f * dy;
+            }
+        }
+    }
+    Ok(Some(r))
+}
+
+/// Spline de placa delgada por los puntos, con cero en una muestra del contorno.
+fn spline(m: &Malla, borde: &[usize], puntos: &[&PuntoRelieve]) -> Result<Relieve> {
     let paso = borde.len().div_ceil(MAX_BORDE).max(1);
-    let mut centros: Vec<Punto> = puntos.iter().map(|p| [p[0], p[1]]).collect();
-    let mut valores: Vec<f64> = puntos.iter().map(|p| p[2]).collect();
+    let mut centros: Vec<Punto> = puntos.iter().map(|p| [p.x, p.y]).collect();
+    let mut valores: Vec<f64> = puntos.iter().map(|p| p.altura).collect();
     for &i in borde.iter().step_by(paso) {
         centros.push(m.puntos[i]);
         valores.push(0.0);
@@ -68,7 +109,8 @@ pub fn relieve(m: &Malla, puntos: &[[f64; 3]]) -> Result<Option<Relieve>> {
         a[n + 2][i] = c[i][1];
         a[i][tam] = valores[i];
     }
-    let w = resolver(a).ok_or_else(|| error!("los puntos de altura no dan un sistema resoluble (¿dos en el mismo lugar?)"))?;
+    let w = resolver(a)
+        .ok_or_else(|| error!("los puntos de altura no dan un sistema resoluble (¿dos en el mismo lugar?)"))?;
 
     let mut extra = Vec::with_capacity(m.puntos.len());
     let mut gradiente = Vec::with_capacity(m.puntos.len());
@@ -96,7 +138,7 @@ pub fn relieve(m: &Malla, puntos: &[[f64; 3]]) -> Result<Option<Relieve>> {
         // De vuelta a pixeles: la coordenada se dividió entre `lado`.
         gradiente.push([gx / lado, gy / lado]);
     }
-    Ok(Some(Relieve { extra, gradiente }))
+    Ok(Relieve { extra, gradiente })
 }
 
 fn phi(r: f64) -> f64 {
@@ -129,11 +171,13 @@ fn resolver(mut a: Vec<Vec<f64>>) -> Option<Vec<f64>> {
             return None;
         }
         a.swap(col, piv);
-        for r in col + 1..n {
-            let f = a[r][col] / a[col][col];
+        let (arriba, abajo) = a.split_at_mut(col + 1);
+        let pivote = &arriba[col];
+        for fila in abajo {
+            let f = fila[col] / pivote[col];
             if f != 0.0 {
-                for k in col..=n {
-                    a[r][k] -= f * a[col][k];
+                for (v, p) in fila[col..].iter_mut().zip(&pivote[col..]) {
+                    *v -= f * p;
                 }
             }
         }
@@ -164,10 +208,41 @@ mod pruebas {
         Malla::de_contorno(&borde).unwrap()
     }
 
+    fn punto(x: f64, y: f64, altura: f64, radio: Option<f64>) -> PuntoRelieve {
+        PuntoRelieve { x, y, altura, radio }
+    }
+
+    /// Con radio, el bulto es local: fuera de él no cambia nada.
+    #[test]
+    fn con_radio_es_local() {
+        let m = disco(100.0);
+        let r = relieve(&m, &[punto(0.0, 0.0, 30.0, Some(25.0))]).unwrap().unwrap();
+        let fuera = |r: &Relieve| {
+            let lejos = m
+                .puntos
+                .iter()
+                .zip(&r.extra)
+                .filter(|(p, _)| dist(**p, [0.0, 0.0]) > 25.0);
+            lejos.map(|(_, e)| e.abs()).fold(0.0, f64::max)
+        };
+        assert_eq!(fuera(&r), 0.0);
+        assert!(r.extra.iter().cloned().fold(0.0, f64::max) > 28.0);
+        // Pegado al borde, el radio se recorta y la costura no se mueve.
+        let orilla = relieve(&m, &[punto(90.0, 0.0, 30.0, Some(60.0))]).unwrap().unwrap();
+        assert!(
+            m.en_borde
+                .iter()
+                .zip(&orilla.extra)
+                .all(|(&b, &e)| !b || e.abs() < 1e-9)
+        );
+        let ancho = relieve(&m, &[punto(0.0, 0.0, 30.0, None)]).unwrap().unwrap();
+        assert!(fuera(&ancho) > 15.0);
+    }
+
     #[test]
     fn pasa_por_el_punto_y_vale_cero_en_la_orilla() {
         let m = disco(100.0);
-        let r = relieve(&m, &[[20.0, -10.0, 30.0]]).unwrap().unwrap();
+        let r = relieve(&m, &[punto(20.0, -10.0, 30.0, None)]).unwrap().unwrap();
         // El vértice más cercano al punto vale casi lo pedido.
         let (i, _) = m
             .puntos
@@ -191,7 +266,12 @@ mod pruebas {
     #[test]
     fn rechaza_un_punto_fuera() {
         let m = disco(50.0);
-        assert!(relieve(&m, &[[80.0, 0.0, 10.0]]).unwrap_err().0.contains("fuera"));
+        assert!(
+            relieve(&m, &[punto(80.0, 0.0, 10.0, None)])
+                .unwrap_err()
+                .0
+                .contains("fuera")
+        );
         assert!(relieve(&m, &[]).unwrap().is_none());
     }
 }

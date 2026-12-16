@@ -202,7 +202,12 @@ fn validacion() {
 fn relieve_en_el_proyecto() {
     let con = |x: f64, altura: f64| {
         let mut pieza = PiezaVolumen::nueva("disco", "disco");
-        pieza.relieve = vec![PuntoRelieve { x, y: 64.0, altura }];
+        pieza.relieve = vec![PuntoRelieve {
+            x,
+            y: 64.0,
+            altura,
+            radio: None,
+        }];
         let v = ParametrosVolumen {
             piezas: vec![pieza],
             ..Default::default()
@@ -210,7 +215,12 @@ fn relieve_en_el_proyecto() {
         let (p, assets) = proyecto(&volumen_json(&v), "");
         Renderizador::preparar(&p, "t", &assets, AJUSTES).map(|mut r| zootropo_core::sha256(r.dibujar(0).data()))
     };
-    let plano = hashes(&proyecto(&volumen_json(&ParametrosVolumen::default()), "").0, &proyecto(&volumen_json(&ParametrosVolumen::default()), "").1, &[0])[0].clone();
+    let plano = hashes(
+        &proyecto(&volumen_json(&ParametrosVolumen::default()), "").0,
+        &proyecto(&volumen_json(&ParametrosVolumen::default()), "").1,
+        &[0],
+    )[0]
+    .clone();
     assert_ne!(con(64.0, 25.0).unwrap(), plano);
     assert_eq!(con(64.0, 25.0).unwrap(), con(64.0, 25.0).unwrap());
     assert!(con(2.0, 25.0).unwrap_err().0.contains("fuera de la pieza"));

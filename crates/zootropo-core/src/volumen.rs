@@ -12,6 +12,7 @@ pub mod relieve;
 
 use crate::color::Rgba;
 use crate::contorno::Punto;
+use crate::proyecto::PuntoRelieve;
 use crate::raster::Imagen;
 use crate::{Result, error};
 use malla::Malla;
@@ -79,8 +80,8 @@ pub struct EntradaPieza {
     pub profundidad: Option<f64>,
     /// `None`: globo (Poisson). `Some(r)`: cara plana con orilla redonda de radio r.
     pub bisel: Option<f64>,
-    /// Puntos de altura puestos a mano: [x, y, altura extra] en pixeles del lienzo.
-    pub relieve: Vec<[f64; 3]>,
+    /// Puntos de altura puestos a mano, en pixeles del lienzo.
+    pub relieve: Vec<PuntoRelieve>,
     /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
     /// abajo a arriba.
     pub detalles: Vec<(Imagen, [f64; 2])>,
@@ -186,7 +187,15 @@ impl Muneco {
                     [origen[0] - e.origen[0], origen[1] - e.origen[1]],
                 );
             }
-            let locales: Vec<[f64; 3]> = e.relieve.iter().map(|p| [p[0] - e.origen[0], p[1] - e.origen[1], p[2]]).collect();
+            let locales: Vec<PuntoRelieve> = e
+                .relieve
+                .iter()
+                .map(|p| PuntoRelieve {
+                    x: p.x - e.origen[0],
+                    y: p.y - e.origen[1],
+                    ..p.clone()
+                })
+                .collect();
             let mut inflado = Inflado::de(&malla, e.bisel);
             inflado.extra = relieve::relieve(&malla, &locales).map_err(|err| error!("pieza {}: {err}", i + 1))?;
             let h = Alturas::de(&malla, &inflado, &e.imagen, e.origen, e.grosor);
@@ -257,11 +266,14 @@ impl Pieza {
             let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * f.q[i]).sqrt() };
             // Con relieve Δ, la altura es la del perfil más Δ y la normal suma ∇Δ·sqrt(2q)
             // a la parte horizontal (la misma cuenta que el perfil).
-            let (extra, ge) = f.extra.as_ref().map_or((0.0, [0.0; 2]), |r| (r.extra[i], r.gradiente[i]));
-            let g = [grosor * f.a[i][0] + ge[0] * raiz, grosor * f.a[i][1] + ge[1] * raiz];
+            let (extra, g) = f.frente(i, grosor, raiz);
             let [x, y] = m.puntos[i];
             vertices.push(Vertice {
-                p: [origen[0] + x, origen[1] + y, profundidad + grosor * f.escala * raiz + extra],
+                p: [
+                    origen[0] + x,
+                    origen[1] + y,
+                    profundidad + grosor * f.escala * raiz + extra,
+                ],
                 // Proporcional a (−g·a, sqrt(2q)) (ver `Inflado`). En el borde queda
                 // horizontal y sin dividir entre cero.
                 n: normalizar([-g[0], -g[1], raiz]),
@@ -275,10 +287,19 @@ impl Pieza {
                 espalda[i] = i as u32;
             } else {
                 espalda[i] = vertices.len() as u32;
-                let v = vertices[i];
+                // El espejo del perfil, sin relieve: una nariz no abulta la nuca.
+                let v: Vertice = vertices[i];
+                let raiz = (2.0 * f.q[i]).sqrt();
+                let g = [grosor * f.a[i][0], grosor * f.a[i][1]];
+                let n = normalizar([-g[0], -g[1], raiz]);
                 vertices.push(Vertice {
-                    p: [v.p[0], v.p[1], 2.0 * profundidad - v.p[2]],
-                    n: [v.n[0], v.n[1], -v.n[2]],
+                    p: [
+                        v.p[0],
+                        v.p[1],
+                        2.0 * profundidad - (profundidad + grosor * f.escala * raiz),
+                    ],
+                    n: [n[0], n[1], -n[2]],
+                    g,
                     ..v
                 });
             }
@@ -316,6 +337,20 @@ struct Inflado {
 }
 
 impl Inflado {
+    /// Altura extra del relieve en el vértice `i` y la parte horizontal de la normal del
+    /// frente, g·a + ∇Δ·sqrt(2q). Un relieve que hundiría más del 90 % del perfil se
+    /// topa ahí (Δ = −0.9·h, la misma cuenta): así no atraviesa la espalda.
+    fn frente(&self, i: usize, grosor: f64, raiz: f64) -> (f64, Punto) {
+        let g = [grosor * self.a[i][0], grosor * self.a[i][1]];
+        let Some(r) = &self.extra else { return (0.0, g) };
+        let tope = -0.9 * grosor * self.escala * raiz;
+        if r.extra[i] < tope {
+            return (tope, [0.1 * g[0], 0.1 * g[1]]);
+        }
+        let d = r.gradiente[i];
+        (r.extra[i], [g[0] + d[0] * raiz, g[1] + d[1] * raiz])
+    }
+
     fn de(m: &Malla, bisel: Option<f64>) -> Inflado {
         match bisel {
             // Globo: q = u (Poisson) y a = ∇u.
@@ -362,7 +397,7 @@ impl Alturas {
         for t in &m.triangulos {
             let p = t.map(|i| m.puntos[i as usize]);
             let u = t.map(|i| f.q[i as usize]);
-            let ex = t.map(|i| f.extra.as_ref().map_or(0.0, |r| r.extra[i as usize]));
+            let ex = t.map(|i| f.frente(i as usize, grosor, (2.0 * f.q[i as usize]).sqrt()).0);
             let area = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0]);
             if area <= 0.0 {
                 continue;
@@ -584,13 +619,7 @@ type Mundo = Option<(Mat3, [f64; 3])>;
 fn mundos(m: &Muneco, poses: &[[f64; 3]]) -> Vec<Mundo> {
     let n = m.piezas.len();
     let mut salida: Vec<Option<Mundo>> = vec![None; n];
-    fn uno(
-        i: usize,
-        m: &Muneco,
-        poses: &[[f64; 3]],
-        hechas: &mut Vec<Option<Mundo>>,
-        pasos: usize,
-    ) -> Mundo {
+    fn uno(i: usize, m: &Muneco, poses: &[[f64; 3]], hechas: &mut Vec<Option<Mundo>>, pasos: usize) -> Mundo {
         if let Some(h) = hechas[i] {
             return h;
         }
@@ -938,5 +967,38 @@ mod pruebas {
         let f = Inflado::de(&m, None);
         assert_eq!(f.q, m.u);
         assert_eq!(f.escala, 1.0);
+    }
+
+    /// El relieve sale por el frente y la espalda conserva su perfil: una nariz no
+    /// abulta la nuca. Y uno muy hondo no atraviesa la espalda.
+    #[test]
+    fn el_relieve_es_solo_del_frente() {
+        let m = disco(100.0);
+        let pieza = |altura: f64| {
+            let mut f = Inflado::de(&m, None);
+            let punto = crate::proyecto::PuntoRelieve {
+                x: 0.0,
+                y: 0.0,
+                altura,
+                radio: None,
+            };
+            f.extra = relieve::relieve(&m, &[punto]).unwrap();
+            let img = Imagen {
+                ancho: 1,
+                alto: 1,
+                pixeles: vec![[0; 4]],
+            };
+            Pieza::nueva(&m, &f, img, [0.0, 0.0], 1.0, 0.0)
+        };
+        let limites = |p: &Pieza| {
+            let z = p.vertices.iter().map(|v| v.p[2]);
+            (z.clone().fold(f64::MAX, f64::min), z.fold(f64::MIN, f64::max))
+        };
+        let (atras, adelante) = limites(&pieza(30.0));
+        assert!((adelante - 130.0).abs() < 2.0, "frente a {adelante}");
+        assert!((atras + 100.0).abs() < 2.0, "espalda a {atras}");
+        let hondo = pieza(-500.0);
+        let n = m.puntos.len();
+        assert!(hondo.vertices[..n].iter().all(|v| v.p[2] >= 0.0));
     }
 }
