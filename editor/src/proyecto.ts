@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 6), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 7), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -24,7 +24,9 @@ export type Parametro =
   | 'inclinacion'
   | 'luz_azimut'
   | 'luz_altura'
-  | 'visible';
+  | 'visible'
+  | 'mueve_x'
+  | 'mueve_y';
 
 export interface Keyframe {
   t: number;
@@ -87,6 +89,8 @@ export interface PiezaVolumen {
   padre?: string;
   pivote?: [number, number];
   detalle?: boolean;
+  /** Otro detalle de la misma pieza: este solo se ve donde aquel tiene tinta. */
+  recorte?: string;
   /** Toda la imagen es la pieza, aunque sea opaca (un cielo). */
   completa?: boolean;
   perfil?: Perfil;
@@ -175,7 +179,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
@@ -183,8 +187,14 @@ export function esDeVolumen(p: Parametro): p is ParametroVolumen {
   return p === 'giro' || p === 'inclinacion' || p === 'luz_azimut' || p === 'luz_altura';
 }
 
+/** Los que solo tienen sentido en una pieza: siempre van con pista. */
+export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y';
+export function esDePieza(p: Parametro): p is ParametroPieza {
+  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y';
+}
+
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */
-export function valorFijo(p: ParametrosFourier, parametro: Exclude<Parametro, ParametroVolumen | 'visible'>): number | string {
+export function valorFijo(p: ParametrosFourier, parametro: Exclude<Parametro, ParametroVolumen | ParametroPieza>): number | string {
   switch (parametro) {
     case 'terminos':
       return p.terminos;

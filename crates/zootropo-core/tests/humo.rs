@@ -1,4 +1,5 @@
-//! Formato 6: capas `humo`, detalles que se prenden y apagan, y color de la luz.
+//! Formatos 6 y 7: capas `humo`, detalles que se prenden, se corren y se recortan, y
+//! color de la luz.
 
 use std::collections::BTreeMap;
 use zootropo_core::proyecto::Proyecto;
@@ -151,4 +152,60 @@ fn el_color_de_la_luz_tine_lo_iluminado() {
         centro(&cuadros(&q, &assets, &[0])[0]),
     );
     assert!(b[1] < a[1], "{a:?} {b:?}");
+}
+
+/// Un ojo chico que se corre hasta la orilla de la cara, entero o recortado por un
+/// detalle del centro.
+#[test]
+fn un_detalle_se_corre_y_se_recorta() {
+    let corre = r#"{ "parametro": "mueve_x", "pieza": "ojo", "keyframes": [ { "t": 0.0, "valor": 0.0, "curva": "escalon" },
+      { "t": 0.5, "valor": 34.0, "curva": "escalon" }, { "t": 1.0, "valor": 0.3, "curva": "escalon" } ] }"#;
+    let (p, assets) = proyecto(&muneco("", corre));
+    let verdes = |c: &[u8]| c.chunks(4).filter(|p| p[1] > p[0]).count();
+    let f = cuadros(&p, &assets, &[0, 2, 4]);
+    let verde_en = |c: &[u8], x: usize| c[(45 * 160 + x) * 4 + 1] > c[(45 * 160 + x) * 4];
+    assert!(verde_en(&f[0], 80) && !verde_en(&f[0], 99));
+    assert!(!verde_en(&f[1], 80) && verde_en(&f[1], 99));
+    // Menos de un pixel no lo mueve.
+    assert_eq!(f[0], f[2]);
+
+    // Recortado por otro igual que se queda en el centro, solo queda el traslape.
+    let mut q = p.clone();
+    let piezas = &mut q.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().piezas;
+    let mut blanco = piezas[1].clone();
+    blanco.id = "blanco".into();
+    blanco.fuente = "cara".into();
+    piezas[1].recorte = Some("ojo2".into());
+    let mut ojo2 = piezas[1].clone();
+    (ojo2.id, ojo2.recorte) = ("ojo2".into(), None);
+    piezas.insert(1, ojo2);
+    piezas.insert(2, blanco); // tapa a ojo2: solo se ve el recortado
+    q.validar().unwrap();
+    let g = cuadros(&q, &assets, &[0, 2]);
+    assert!(verdes(&g[0]) > 0 && verdes(&g[1]) > 0);
+    assert!(
+        verdes(&g[1]) * 2 < verdes(&f[1]),
+        "{} y {}",
+        verdes(&g[1]),
+        verdes(&f[1])
+    );
+    assert!(!verde_en(&g[1], 99));
+    assert_eq!(Proyecto::desde_json(&q.a_json()).unwrap(), q);
+
+    // Retocar las pistas de un renderizador ya movido da lo mismo que preparar.
+    let mut quieto = q.clone();
+    quieto.escenas[0].tomas[0].capas[0].pistas.clear();
+    let mut r = Renderizador::preparar(&q, "t", &assets, AJUSTES).unwrap();
+    r.dibujar(2);
+    assert!(r.retocar(&quieto, "t", AJUSTES).unwrap());
+    assert_eq!(r.dibujar(2).data(), &g[0][..]);
+
+    for malo in ["ojo", "cara", "nadie"] {
+        let mut m = p.clone();
+        m.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().piezas[1].recorte = Some(malo.into());
+        assert!(m.validar().is_err(), "recorte con {malo}");
+    }
+    let mut m = p.clone();
+    m.escenas[0].tomas[0].capas[0].pistas[0].pieza = None;
+    assert!(m.validar().is_err());
 }

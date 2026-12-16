@@ -86,10 +86,12 @@ Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se c
 
 En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/galeria/dibujar.py`): personaje anime, paisaje, hongos, maceta, escarabajo, mariposa, ventilador y tostadora.
 
-`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): personaje, ciudad al atardecer y humo. Usa tres cosas más del formato:
+`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. Usa más cosas del formato:
 
 - Capas `humo`: una columna de bocanadas que sube, se enrosca y se ilumina por tonos. Con `ritmo` bajo y `radio` grande sale el humo de una chimenea; al revés, el vapor de una taza. `cadencia` son los dibujos por segundo (12: a doses).
-- Pistas `visible` sobre un detalle: lo muestran o lo esconden. Dos dibujos de párpado bastan para un parpadeo.
+- Pistas `visible` sobre un detalle: lo muestran o lo esconden. Dos dibujos de párpado bastan para un parpadeo, y seis bocas para una frase.
+- Pistas `mueve_x` y `mueve_y`: corren una pieza, con todo lo que lleva cosido, o un detalle. Van en pixeles del dibujo.
+- `recorte` en un detalle: solo se ve dentro de otro. Con el iris recortado por el ojo y las dos pistas de arriba, el personaje mira a donde sea.
 - `color_luz` en el acabado pintado: de qué color es la luz.
 
 `ejemplos/volumen.zoo.json` es el gato como una sola pieza; con `--transparente` sale con alfa.

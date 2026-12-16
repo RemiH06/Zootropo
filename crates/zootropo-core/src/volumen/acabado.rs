@@ -237,7 +237,13 @@ pub fn iluminar(
     // Sin bandas el color es plano: ni la forma grande ni las sombras se usan.
     let con_luz = e.bandas >= 2;
     let radio_forma = if con_luz { lado_px * RADIO_FORMA } else { 0.0 };
-    difuminar(&mut forma, w, h, radio_forma.round().max(if con_luz { 1.0 } else { 0.0 }) as usize, 3);
+    difuminar(
+        &mut forma,
+        w,
+        h,
+        radio_forma.round().max(if con_luz { 1.0 } else { 0.0 }) as usize,
+        3,
+    );
 
     // Sombra proyectada por pixel, caminando hacia la luz; luego se redondea.
     let largo = lado_px * LARGO_SOMBRA;
@@ -276,9 +282,9 @@ pub fn iluminar(
     let bandas = e.bandas.min(8);
     let tinte = [0, 1, 2].map(|k| e.sombra.0[k] as f32 / 255.0);
     let luz_f = luz.map(|v| v as f32);
-    let calido = e
-        .color_luz
-        .map_or([1.03f32, 1.0, 0.955], |c| [0, 1, 2].map(|k| c.0[k] as f32 / 255.0 * 1.06));
+    let calido = e.color_luz.map_or([1.03f32, 1.0, 0.955], |c| {
+        [0, 1, 2].map(|k| c.0[k] as f32 / 255.0 * 1.06)
+    });
     let medio = {
         let v = [luz[0], luz[1], luz[2] + 1.0];
         let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();

@@ -13,11 +13,12 @@ use crate::humo;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{
-    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, validar_resolucion,
+    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa,
+    validar_resolucion,
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
-use crate::volumen::{Base, EntradaPieza, Estilo, Lienzo, Muneco, Vista};
+use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Vista};
 use crate::{Result, error};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -184,13 +185,10 @@ struct VolumenPreparado {
     bases: Bases,
     /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
     ids: Vec<String>,
-    /// Detalles que una pista `visible` prende y apaga, con su estado en `muneco`.
-    ocultables: Vec<(String, bool)>,
-    /// Muñecos con otra combinación de detalles visibles, ya armados (un parpadeo
-    /// alterna entre dos o tres).
-    variantes: Vec<(Vec<bool>, Muneco)>,
-    /// Búfer de [giro, inclinacion, rotacion] por pieza del cuadro actual.
-    poses: Vec<[f64; 3]>,
+    /// Cómo está cada detalle en `muneco`, en el orden de `parametros.piezas`.
+    detalles: Vec<EstadoDetalle>,
+    /// Búfer de la pose de cada pieza en el cuadro actual.
+    poses: Vec<Pose>,
     parametros: ParametrosVolumen,
     sombra: Rgba,
     tinta: Rgba,
@@ -199,9 +197,47 @@ struct VolumenPreparado {
     capa: Pixmap,
 }
 
+/// Si un detalle se ve y cuánto se corre, en pixeles enteros del lienzo.
+type EstadoDetalle = (bool, [f64; 2]);
+
+fn detalles_quietos(p: &ParametrosVolumen) -> Vec<EstadoDetalle> {
+    vec![(true, [0.0; 2]); p.piezas.iter().filter(|q| q.detalle).count()]
+}
+
+/// Lo que se pega en la pieza `padre` con sus detalles como dice `estado`.
+fn detalles_de(p: &ParametrosVolumen, bases: &Bases, padre: &str, estado: &[EstadoDetalle]) -> Vec<Detalle> {
+    let suyos: Vec<(&PiezaVolumen, EstadoDetalle)> = p
+        .piezas
+        .iter()
+        .filter(|q| q.detalle)
+        .zip(estado.iter().copied())
+        .collect();
+    let puesto = |(d, (_, m)): &(&PiezaVolumen, EstadoDetalle)| {
+        (bases[&clave(d)].clone(), [d.origen[0] + m[0], d.origen[1] + m[1]])
+    };
+    suyos
+        .iter()
+        .filter(|(d, (visible, _))| *visible && d.padre.as_deref() == Some(padre))
+        .map(|d| {
+            let (imagen, origen) = puesto(d);
+            let recorte =
+                d.0.recorte
+                    .as_ref()
+                    .and_then(|r| suyos.iter().find(|(q, _)| q.id == *r))
+                    .map(puesto);
+            Detalle {
+                imagen,
+                origen,
+                recorte,
+            }
+        })
+        .collect()
+}
+
 /// El muñeco de `p` y el id de cada una de sus piezas sólidas, con las imágenes de
-/// `bases` (todas las que usa `p`). `oculto`: qué detalles no se pegan.
-fn armar(p: &ParametrosVolumen, bases: &Bases, oculto: impl Fn(&str) -> bool) -> Result<(Vec<String>, Muneco)> {
+/// `bases` (todas las que usa `p`). Los detalles, todos visibles y en su lugar.
+fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> {
+    let quietos = detalles_quietos(p);
     let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
     let indice = |id: &str| solidas.iter().position(|q| q.id == id);
     let entradas = solidas
@@ -216,13 +252,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases, oculto: impl Fn(&str) -> bool) ->
                 .or(pieza.perfil.radio_por_omision())
                 .filter(|_| pieza.perfil != Perfil::Globo),
             relieve: pieza.relieve.clone(),
-            detalles: p
-                .piezas
-                .iter()
-                .filter(|d| d.detalle && d.padre.as_deref() == Some(pieza.id.as_str()))
-                .filter(|d| !oculto(&d.id))
-                .map(|d| (bases[&clave(d)].clone(), d.origen))
-                .collect(),
+            detalles: detalles_de(p, bases, &pieza.id, &quietos),
             padre: pieza.padre.as_deref().and_then(indice),
             pivote: pieza.pivote,
         })
@@ -248,11 +278,10 @@ impl VolumenPreparado {
             let imagen = Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))?;
             bases.insert(clave(pieza), Base::nueva(imagen, pieza.completa));
         }
-        let (ids, muneco) = armar(p, &bases, |_| false)?;
+        let (ids, muneco) = armar(p, &bases)?;
         Ok(VolumenPreparado {
-            ocultables: Vec::new(),
-            variantes: Vec::new(),
-            poses: vec![[0.0; 3]; ids.len()],
+            detalles: detalles_quietos(p),
+            poses: vec![[0.0; 5]; ids.len()],
             ids,
             muneco,
             bases,
@@ -265,34 +294,46 @@ impl VolumenPreparado {
         })
     }
 
-    /// Deja en `muneco` el que muestra los detalles que tocan en el segundo `t`.
+    /// Deja los detalles de `muneco` como tocan en el segundo `t`. Solo cambia la
+    /// textura de las piezas cuyos detalles se movieron: nada se vuelve a inflar.
     fn mostrar(&mut self, pistas: &[Pista], t: f64) {
-        if self.ocultables.is_empty() {
+        let p = &self.parametros;
+        let quiere: Vec<EstadoDetalle> = p
+            .piezas
+            .iter()
+            .filter(|q| q.detalle)
+            .map(|q| {
+                let valor = |parametro: Parametro| {
+                    pistas
+                        .iter()
+                        .find(|p| p.parametro == parametro && p.pieza.as_deref() == Some(&q.id))
+                        .map(|p| p.valor(t))
+                };
+                (
+                    valor(Parametro::Visible).is_none_or(|v| v >= 0.5),
+                    [Parametro::MueveX, Parametro::MueveY].map(|k| valor(k).unwrap_or(0.0).round()),
+                )
+            })
+            .collect();
+        if quiere == self.detalles {
             return;
         }
-        let visible = |id: &str| {
-            pistas
+        for (i, id) in self.ids.iter().enumerate() {
+            let cambia = p
+                .piezas
                 .iter()
-                .find(|p| p.parametro == Parametro::Visible && p.pieza.as_deref() == Some(id))
-                .is_none_or(|p| p.valor(t) >= 0.5)
-        };
-        let quiere: Vec<bool> = self.ocultables.iter().map(|(id, _)| visible(id)).collect();
-        let tiene: Vec<bool> = self.ocultables.iter().map(|o| o.1).collect();
-        if quiere == tiene {
-            return;
-        }
-        let otro = match self.variantes.iter().position(|(v, _)| *v == quiere) {
-            Some(i) => self.variantes.swap_remove(i).1,
-            None => {
-                let oculto = |id: &str| self.ocultables.iter().zip(&quiere).any(|((o, _), v)| o == id && !v);
-                // Con todos sus detalles ya se armó, y quitar uno no cambia su geometría.
-                armar(&self.parametros, &self.bases, oculto).expect("muñeco ya armado").1
+                .filter(|q| q.detalle)
+                .zip(quiere.iter().zip(&self.detalles))
+                .any(|(q, (a, b))| a != b && q.padre.as_ref() == Some(id));
+            if cambia {
+                let pieza = p.piezas.iter().find(|q| q.id == *id).expect("pieza del muñeco");
+                let detalles = detalles_de(p, &self.bases, id, &quiere);
+                self.muneco
+                    .vestir(i, &self.bases[&clave(pieza)], pieza.origen, &detalles)
+                    .expect("pieza ya armada");
             }
-        };
-        self.variantes.push((tiene, std::mem::replace(&mut self.muneco, otro)));
-        for (o, v) in self.ocultables.iter_mut().zip(quiere) {
-            o.1 = v;
         }
+        self.detalles = quiere;
     }
 
     fn redimensionar(&mut self, [ancho, alto]: [u32; 2]) {
@@ -327,21 +368,6 @@ impl CapaPreparada {
             v.tinta = Rgba::desde_hex(&p.tinta)?;
             v.color_luz = p.color_luz.as_deref().map(Rgba::desde_hex).transpose()?;
             v.parametros = p.clone();
-            // Con los mismos detalles animados, lo que ya se armó sigue sirviendo.
-            let mut ids: Vec<&String> = capa
-                .pistas
-                .iter()
-                .filter(|p| p.parametro == Parametro::Visible)
-                .filter_map(|p| p.pieza.as_ref())
-                .collect();
-            ids.sort();
-            if !ids.iter().copied().eq(v.ocultables.iter().map(|(id, _)| id)) {
-                if v.ocultables.iter().any(|(_, visible)| !visible) {
-                    v.muneco = armar(p, &v.bases, |_| false)?.1;
-                }
-                v.ocultables = ids.into_iter().map(|id| (id.clone(), true)).collect();
-                v.variantes.clear();
-            }
         }
         Ok(())
     }
@@ -587,7 +613,10 @@ impl Renderizador {
                     (transiciones, [0.0, 0.0], 1.0)
                 }
                 TipoCapa::Volumen => {
-                    let p = capa.volumen.as_ref().ok_or_else(|| error!("capa {}: falta el bloque volumen", capa.id))?;
+                    let p = capa
+                        .volumen
+                        .as_ref()
+                        .ok_or_else(|| error!("capa {}: falta el bloque volumen", capa.id))?;
                     let v = VolumenPreparado::nuevo(p, contenido, ajustes.resolucion)
                         .map_err(|e| error!("capa {}: {e}", capa.id))?;
                     let lado = v.muneco.lado;
@@ -654,7 +683,7 @@ impl Renderizador {
                 (Some(nuevo), Some(v))
                     if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&clave(q))) =>
                 {
-                    let armado = armar(nuevo, &v.bases, |_| false).map_err(|e| error!("capa {}: {e}", c.id))?;
+                    let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", c.id))?;
                     rearmados.push(Some((geometria, armado)));
                 }
                 _ => return Ok(false),
@@ -665,11 +694,10 @@ impl Renderizador {
             if let (Some((geometria, (ids, muneco))), Some(v)) = (rearmado, preparada.volumen.as_deref_mut()) {
                 preparada.lado = muneco.lado;
                 preparada.geometria = geometria;
-                v.poses = vec![[0.0; 3]; ids.len()];
+                v.poses = vec![[0.0; 5]; ids.len()];
                 v.ids = ids;
                 v.muneco = muneco;
-                v.ocultables.clear();
-                v.variantes.clear();
+                v.detalles = detalles_quietos(capa.volumen.as_ref().expect("geometría de volumen"));
             }
             preparada.retocar(capa)?;
             preparada.humo = humo_de(capa, proyecto);
@@ -927,12 +955,14 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
     let v = capa.volumen.as_deref_mut().unwrap();
     v.mostrar(&capa.pistas, t);
     for (pose, id) in v.poses.iter_mut().zip(&v.ids) {
-        *pose = [0.0; 3];
+        *pose = [0.0; 5];
         for p in capa.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
             let k = match p.parametro {
                 Parametro::Giro => 0,
                 Parametro::Inclinacion => 1,
                 Parametro::Rotacion => 2,
+                Parametro::MueveX => 3,
+                Parametro::MueveY => 4,
                 _ => continue,
             };
             pose[k] = p.valor(t);
@@ -951,7 +981,8 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         pinceladas,
         color_luz: v.color_luz,
     };
-    v.lienzo.dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
+    v.lienzo
+        .dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
     destino.draw_pixmap(
         0,
         0,

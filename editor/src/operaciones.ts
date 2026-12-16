@@ -15,6 +15,7 @@ import {
   type Proyecto,
   type Toma,
   VERSION,
+  esDePieza,
   esDeVolumen,
   valorEn,
   valorFijo,
@@ -281,12 +282,12 @@ export function valorActual(c: Capa, parametro: Parametro, t: number, pieza?: st
   if (pista) return valorEn(pista, t);
   // Una pieza sin pista está como en el dibujo: sin girar, y si es detalle, a la vista.
   if (parametro === 'visible') return 1;
-  if (pieza) return 0;
+  if (pieza || esDePieza(parametro)) return 0;
   return esDeVolumen(parametro) ? (c.volumen?.[parametro] ?? 0) : valorFijo(c.parametros, parametro);
 }
 
 function conValorFijo(c: Capa, parametro: Parametro, valor: number | string): Capa {
-  if (parametro === 'visible') return c; // siempre va con pista
+  if (esDePieza(parametro)) return c; // siempre va con pista
   if (esDeVolumen(parametro)) return c.volumen ? { ...c, volumen: { ...c.volumen, [parametro]: Number(valor) } } : c;
   const v = parametro === 'color' ? String(valor) : parametro === 'terminos' ? Math.round(Number(valor)) : Number(valor);
   return { ...c, parametros: { ...c.parametros, [parametro]: v } };

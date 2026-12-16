@@ -247,10 +247,7 @@ fn retocar_igual_que_preparar(base: ParametrosVolumen) {
         ];
         piezas[1].origen = [30.0, -20.0];
         f(&mut piezas);
-        let v = ParametrosVolumen {
-            piezas,
-            ..base.clone()
-        };
+        let v = ParametrosVolumen { piezas, ..base.clone() };
         proyecto(&volumen_json(&v), GIRO)
     };
     let (p, assets) = dos(&|_| {});
@@ -479,7 +476,7 @@ mod piezas {
     use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
     use zootropo_core::color::Rgba;
     use zootropo_core::raster::Imagen;
-    use zootropo_core::volumen::{Base, EntradaPieza, Estilo, Lienzo, Muneco, Vista};
+    use zootropo_core::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Vista};
 
     const LADO: u32 = 512;
 
@@ -529,7 +526,11 @@ mod piezas {
                 padre: (cosido && i != 1).then_some(1),
                 pivote: None,
                 detalles: if i == 2 {
-                    vec![(Base::nueva(ojos.clone(), false), [0.0, 0.0])]
+                    vec![Detalle {
+                        imagen: Base::nueva(ojos.clone(), false),
+                        origen: [0.0, 0.0],
+                        recorte: None,
+                    }]
                 } else {
                     Vec::new()
                 },
@@ -542,7 +543,7 @@ mod piezas {
         dibujar_con(m, giro, &[])
     }
 
-    fn dibujar_con(m: &Muneco, giro: f64, poses: &[[f64; 3]]) -> Vec<u8> {
+    fn dibujar_con(m: &Muneco, giro: f64, poses: &[Pose]) -> Vec<u8> {
         let mut lienzo = Lienzo::new(LADO, LADO);
         let mut salida = vec![0u8; (LADO * LADO * 4) as usize];
         let vista = Vista {
@@ -633,8 +634,8 @@ mod piezas {
         let p = m.piezas[2].pivote;
         for giro in [-30.0, 0.0, 30.0] {
             for ladeo in [-20.0, 20.0] {
-                let mut poses = vec![[0.0; 3]; 3];
-                poses[2] = [0.0, 0.0, ladeo];
+                let mut poses = vec![[0.0; 5]; 3];
+                poses[2] = [0.0, 0.0, ladeo, 0.0, 0.0];
                 let render = dibujar_con(&m, giro, &poses);
                 // Dónde cae el pivote en pantalla (cámara ortográfica, escala 1).
                 let (sg, cg) = libm::sincos(f64::to_radians(giro));
@@ -660,9 +661,32 @@ mod piezas {
     #[test]
     fn poses_deterministas() {
         let m = muneco_con(true);
-        let poses = [[5.0, -3.0, 12.0], [0.0; 3], [0.0, 10.0, -8.0]];
+        let poses = [[5.0, -3.0, 12.0, 0.0, 0.0], [0.0; 5], [0.0, 10.0, -8.0, 0.0, 0.0]];
         assert_eq!(dibujar_con(&m, 20.0, &poses), dibujar_con(&m, 20.0, &poses));
         assert_ne!(dibujar_con(&m, 20.0, &poses), dibujar_con(&m, 20.0, &[]));
-        assert_eq!(dibujar_con(&m, 20.0, &[[0.0; 3]; 3]), dibujar_con(&m, 20.0, &[]));
+        assert_eq!(dibujar_con(&m, 20.0, &[[0.0; 5]; 3]), dibujar_con(&m, 20.0, &[]));
+    }
+
+    /// Correr una pieza un número entero de pixeles corre sus pixeles, y la cosida la
+    /// sigue: correr la raíz es correr el dibujo entero.
+    #[test]
+    fn una_pieza_se_corre_con_sus_hijas() {
+        let m = muneco_con(true);
+        let quieto = dibujar(&m, 0.0);
+        let mut poses = [[0.0; 5]; 3];
+        poses[1] = [0.0, 0.0, 0.0, 3.0, -2.0];
+        let corrido = dibujar_con(&m, 0.0, &poses);
+        let lado = LADO as usize;
+        let distintos = (2..lado - 4)
+            .flat_map(|y| (4..lado - 4).map(move |x| (x, y)))
+            .filter(|&(x, y)| {
+                let (a, b) = (((y + 2) * lado + x - 3) * 4, (y * lado + x) * 4);
+                (0..4).any(|k| quieto[a + k].abs_diff(corrido[b + k]) > 2)
+            })
+            .count();
+        assert!(
+            distintos < lado * lado / 1000,
+            "{distintos} pixeles no siguieron a la pieza"
+        );
     }
 }

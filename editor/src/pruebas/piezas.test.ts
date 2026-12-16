@@ -105,7 +105,7 @@ describe('muñecos', () => {
   it('las filas ponen primero la pieza elegida y conservan las animadas', () => {
     const p = fijarValor(gato(), r, 'rotacion', 5, 0, 'cola');
     const filas = filasDe(capa(p, r), 'cabeza').map((a) => `${a.pieza ?? ''}:${a.parametro}`);
-    expect(filas.slice(0, 5)).toEqual(['cabeza:rotacion', 'cabeza:giro', 'cabeza:inclinacion', 'cola:rotacion', ':giro']);
+    expect(filas.slice(0, 7)).toEqual(['cabeza:rotacion', 'cabeza:giro', 'cabeza:inclinacion', 'cabeza:mueve_x', 'cabeza:mueve_y', 'cola:rotacion', ':giro']);
   });
 
   it('los parámetros de la luz se guardan en el muñeco', () => {
@@ -165,5 +165,25 @@ describe('humo y detalles que se apagan', () => {
     const q = ponerDetalle(p, r, 'ojos', false);
     valido(q);
     expect(capa(q, r).pistas.some((x) => x.pieza === 'ojos')).toBe(false);
+  });
+
+  it('piezas y detalles se mueven con su pista, y un recorte se suelta si cambian de pieza', () => {
+    let p = gato();
+    for (const pieza of ['cabeza', 'ojos']) {
+      expect(filasDe(capa(p, r), pieza).filter((f) => f.pieza).map((f) => f.parametro)).toEqual(expect.arrayContaining(['mueve_x', 'mueve_y']));
+      expect(valorActual(capa(p, r), 'mueve_y', 0, pieza)).toBe(0);
+      p = fijarValor(p, r, 'mueve_y', -12, 1, pieza);
+      expect(valorActual(capa(p, r), 'mueve_y', 1, pieza)).toBe(-12);
+    }
+    valido(p);
+    p = ponerDetalle(p, r, 'cola', true);
+    p = cambiarPieza(p, r, 'cola', { padre: 'cabeza' });
+    p = cambiarPieza(p, r, 'ojos', { recorte: 'cola' });
+    valido(p);
+    const recorte = (q: Proyecto) => capa(q, r).volumen!.piezas.find((x) => x.id === 'ojos')!.recorte;
+    expect(recorte(p)).toBe('cola');
+    const suelta = cambiarPieza(p, r, 'cola', { padre: 'cuerpo' });
+    valido(suelta);
+    expect(recorte(suelta)).toBeUndefined();
   });
 });

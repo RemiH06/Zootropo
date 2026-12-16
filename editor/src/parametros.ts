@@ -34,13 +34,18 @@ const DE_VOLUMEN: Animable[] = [
   { parametro: 'luz_altura', etiqueta: 'Luz, altura', paso: 5 },
 ];
 
-/** Los tres giros de una pieza sobre su pivote; de un detalle, si se ve. */
+/** Los giros de una pieza sobre su pivote y cuánto se corre; de un detalle, si se ve y cuánto se corre. */
 export function animablesDePieza(pieza: string, detalle = false): Animable[] {
-  if (detalle) return [{ parametro: 'visible', etiqueta: 'Visible', paso: 1, min: 0, max: 1, pieza }];
+  const mueve: Animable[] = [
+    { parametro: 'mueve_x', etiqueta: 'Mover en X (px)', paso: 1, pieza },
+    { parametro: 'mueve_y', etiqueta: 'Mover en Y (px)', paso: 1, pieza },
+  ];
+  if (detalle) return [{ parametro: 'visible', etiqueta: 'Visible', paso: 1, min: 0, max: 1, pieza }, ...mueve];
   return [
     { parametro: 'rotacion', etiqueta: 'Ladeo', paso: 1, pieza },
     { parametro: 'giro', etiqueta: 'Giro', paso: 1, pieza },
     { parametro: 'inclinacion', etiqueta: 'Inclinación', paso: 1, pieza },
+    ...mueve,
   ];
 }
 

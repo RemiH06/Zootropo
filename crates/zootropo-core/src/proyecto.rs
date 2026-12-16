@@ -29,7 +29,9 @@ use std::path::Path;
 ///   `inclinacion`, `luz_azimut` y `luz_altura`. Las capas de antes no cambian.
 /// - 6: capas `humo`, la pista `visible` de los detalles de un muñeco y su `color_luz`.
 ///   Las capas de antes no cambian.
-pub const VERSION: u32 = 6;
+/// - 7: pistas `mueve_x` y `mueve_y` de las piezas y detalles de un muñeco, y el
+///   `recorte` de un detalle. Las capas de antes no cambian.
+pub const VERSION: u32 = 7;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -364,6 +366,10 @@ pub struct PiezaVolumen {
     /// No se infla: su dibujo se pega a la superficie del padre (ojos, boca, líneas).
     #[serde(default, skip_serializing_if = "es_falso")]
     pub detalle: bool,
+    /// En un detalle: otro detalle de la misma pieza que lo recorta. Solo se ve donde
+    /// aquel tiene tinta, aunque esté escondido (un iris dentro de su ojo).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recorte: Option<String>,
     /// Toda la imagen es la pieza, aunque no tenga transparencia: un cielo o un fondo.
     /// Sin esto, en una imagen opaca la pieza es lo que no se parece al color de la
     /// esquina (un dibujo sobre papel).
@@ -455,6 +461,7 @@ impl PiezaVolumen {
             padre: None,
             pivote: None,
             detalle: false,
+            recorte: None,
             completa: false,
             perfil: Perfil::Globo,
             radio: None,
@@ -523,26 +530,53 @@ impl ParametrosVolumen {
             if !ids.insert(p.id.as_str()) {
                 return Err(error!("volumen: pieza repetida {}", p.id));
             }
-            let finitos = p.origen.iter().chain(&p.profundidad).chain(p.pivote.iter().flatten()).all(|v| v.is_finite());
+            let finitos = p
+                .origen
+                .iter()
+                .chain(&p.profundidad)
+                .chain(p.pivote.iter().flatten())
+                .all(|v| v.is_finite());
             if let Some(r) = p.radio {
                 if p.perfil == Perfil::Globo {
-                    return Err(error!("volumen: pieza {}: «radio» solo aplica a los perfiles bisel y lamina", p.id));
+                    return Err(error!(
+                        "volumen: pieza {}: «radio» solo aplica a los perfiles bisel y lamina",
+                        p.id
+                    ));
                 }
                 if !(r > 0.0 && r <= 4096.0) {
                     return Err(error!("volumen: pieza {}: radio = {r} fuera de (0, 4096]", p.id));
                 }
             }
-            if p.relieve.iter().any(|r| !(r.x.is_finite() && r.y.is_finite() && r.altura.abs() <= 4096.0)) {
-                return Err(error!("volumen: pieza {}: un punto de relieve no es finito o pasa de ±4096", p.id));
+            if p.relieve
+                .iter()
+                .any(|r| !(r.x.is_finite() && r.y.is_finite() && r.altura.abs() <= 4096.0))
+            {
+                return Err(error!(
+                    "volumen: pieza {}: un punto de relieve no es finito o pasa de ±4096",
+                    p.id
+                ));
             }
-            if p.relieve.iter().filter_map(|r| r.radio).any(|r| !(4.0..=4096.0).contains(&r)) {
-                return Err(error!("volumen: pieza {}: el radio de un punto de relieve va de 4 a 4096", p.id));
+            if p.relieve
+                .iter()
+                .filter_map(|r| r.radio)
+                .any(|r| !(4.0..=4096.0).contains(&r))
+            {
+                return Err(error!(
+                    "volumen: pieza {}: el radio de un punto de relieve va de 4 a 4096",
+                    p.id
+                ));
             }
             if p.detalle && !p.relieve.is_empty() {
-                return Err(error!("volumen: pieza {}: un detalle no se infla y no lleva relieve", p.id));
+                return Err(error!(
+                    "volumen: pieza {}: un detalle no se infla y no lleva relieve",
+                    p.id
+                ));
             }
             if !finitos || !(p.grosor > 0.0 && p.grosor <= 10.0) {
-                return Err(error!("volumen: pieza {}: origen, profundidad, pivote o grosor fuera de rango", p.id));
+                return Err(error!(
+                    "volumen: pieza {}: origen, profundidad, pivote o grosor fuera de rango",
+                    p.id
+                ));
             }
         }
         let pieza = |id: &str| self.piezas.iter().find(|p| p.id == id);
@@ -569,6 +603,14 @@ impl ParametrosVolumen {
                     }
                 }
                 (None, false) => {}
+            }
+            if let Some(r) = &p.recorte
+                && !(p.detalle && *r != p.id && pieza(r).is_some_and(|q| q.detalle && q.padre == p.padre))
+            {
+                return Err(error!(
+                    "volumen: pieza {}: solo un detalle se recorta, y con otro detalle de su misma pieza, no con «{r}»",
+                    p.id
+                ));
             }
         }
         Ok(())
@@ -619,7 +661,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // De la 1 a la 6: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 7: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
@@ -745,7 +787,11 @@ impl Proyecto {
                         (None, false) => {}
                     }
                     let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
-                    for fuente in std::iter::once(&c.fuente).filter(|f| !f.is_empty()).chain(&c.destinos).chain(piezas) {
+                    for fuente in std::iter::once(&c.fuente)
+                        .filter(|f| !f.is_empty())
+                        .chain(&c.destinos)
+                        .chain(piezas)
+                    {
                         if !ids_assets.contains(fuente.as_str()) {
                             return Err(error!("capa {}: no existe el asset «{fuente}»", c.id));
                         }
@@ -782,24 +828,43 @@ impl Proyecto {
                     }
                     for p in &c.pistas {
                         let visible = p.parametro == Parametro::Visible;
+                        let mueve = matches!(p.parametro, Parametro::MueveX | Parametro::MueveY);
                         let Some(id) = &p.pieza else {
-                            if visible {
-                                return Err(error!("capa {}: la pista visible necesita el detalle que anima en «pieza»", c.id));
+                            if visible || mueve {
+                                return Err(error!(
+                                    "capa {}: la pista de {:?} necesita en «pieza» lo que anima",
+                                    c.id, p.parametro
+                                ));
                             }
                             continue;
                         };
                         let pieza = c.volumen.iter().flat_map(|v| &v.piezas).find(|q| &q.id == id);
                         if visible {
                             if !matches!(pieza, Some(q) if q.detalle) {
-                                return Err(error!("capa {}: la pista visible anima «{id}», que no es un detalle", c.id));
+                                return Err(error!(
+                                    "capa {}: la pista visible anima «{id}», que no es un detalle",
+                                    c.id
+                                ));
                             }
                             continue;
                         }
-                        if !matches!(pieza, Some(q) if !q.detalle) {
-                            return Err(error!("capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle", c.id, p.parametro));
+                        if mueve && pieza.is_some() {
+                            continue;
                         }
-                        if !matches!(p.parametro, Parametro::Giro | Parametro::Inclinacion | Parametro::Rotacion) {
-                            return Err(error!("capa {}: una pieza solo anima giro, inclinacion o rotacion, no {:?}", c.id, p.parametro));
+                        if !matches!(pieza, Some(q) if !q.detalle) {
+                            return Err(error!(
+                                "capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle",
+                                c.id, p.parametro
+                            ));
+                        }
+                        if !matches!(
+                            p.parametro,
+                            Parametro::Giro | Parametro::Inclinacion | Parametro::Rotacion
+                        ) {
+                            return Err(error!(
+                                "capa {}: una pieza solo anima giro, inclinacion, rotacion, mueve_x o mueve_y, no {:?}",
+                                c.id, p.parametro
+                            ));
                         }
                     }
                     if let Some(p) = c.pistas.iter().filter(|p| p.pieza.is_none()).find(|p| {
@@ -814,10 +879,16 @@ impl Proyecto {
                     }
                     if humo
                         && let Some(p) = c.pistas.iter().find(|p| {
-                            !matches!(p.parametro, Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color)
+                            !matches!(
+                                p.parametro,
+                                Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color
+                            )
                         })
                     {
-                        return Err(error!("capa {}: la pista {:?} no aplica a una capa humo", c.id, p.parametro));
+                        return Err(error!(
+                            "capa {}: la pista {:?} no aplica a una capa humo",
+                            c.id, p.parametro
+                        ));
                     }
                     if let Some(v) = &c.vectorizacion {
                         v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;

@@ -44,6 +44,14 @@ pub enum Parametro {
     /// Solo en un detalle de una capa `volumen`: se ve con 0.5 o más. Cambiar un
     /// detalle por otro es la sustitución de la animación a mano (parpadeo, bocas).
     Visible,
+    /// Solo en una pieza o un detalle de una capa `volumen`: cuánto se corre a la
+    /// derecha, en pixeles del lienzo del personaje. Un detalle se mueve por pixeles
+    /// enteros.
+    #[serde(rename = "mueve_x")]
+    MueveX,
+    /// Igual que `mueve_x`, hacia abajo.
+    #[serde(rename = "mueve_y")]
+    MueveY,
 }
 
 impl Parametro {
@@ -60,6 +68,8 @@ impl Parametro {
                 | Parametro::LuzAzimut
                 | Parametro::LuzAltura
                 | Parametro::Visible
+                | Parametro::MueveX
+                | Parametro::MueveY
         )
     }
 }

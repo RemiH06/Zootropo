@@ -94,7 +94,7 @@ pub struct Pieza {
     trazos: Mutex<Option<TrazosHechos>>,
     hechos: Arc<Mutex<Vec<TrazosHechos>>>,
     /// Los detalles pegados en su textura: id de su imagen y lugar.
-    detalles: Vec<(u64, [f64; 2])>,
+    detalles: Vec<ClaveDetalle>,
 }
 
 /// Una imagen del muñeco con lo caro ya hecho: su malla y su textura no dependen de
@@ -110,13 +110,16 @@ pub struct Base {
     trazos: Arc<Mutex<Vec<TrazosHechos>>>,
 }
 
+/// Imagen y lugar de un detalle, y los de aquel que lo recorta.
+type ClaveDetalle = (u64, [f64; 2], Option<(u64, [f64; 2])>);
+
 /// Todo de lo que dependen las pinceladas de una pieza, además de su imagen.
 #[derive(Clone, PartialEq)]
 struct ClaveTrazos {
     lado: f64,
     tamano: f64,
     semilla: u32,
-    detalles: Vec<(u64, [f64; 2])>,
+    detalles: Vec<ClaveDetalle>,
 }
 
 impl Base {
@@ -150,6 +153,17 @@ impl Base {
     }
 }
 
+/// Un dibujo que se pega en la textura de una pieza.
+#[derive(Clone)]
+pub struct Detalle {
+    pub imagen: Rc<Base>,
+    /// Su esquina superior izquierda en el lienzo del personaje.
+    pub origen: [f64; 2],
+    /// Solo se ve donde hay tinta en esta otra imagen, con su propio origen (un iris
+    /// dentro de su ojo).
+    pub recorte: Option<(Rc<Base>, [f64; 2])>,
+}
+
 type TrazosHechos = (ClaveTrazos, Arc<pincel::Trazos>);
 
 /// Lo que hace falta para armar una pieza del muñeco.
@@ -164,9 +178,8 @@ pub struct EntradaPieza {
     pub bisel: Option<f64>,
     /// Puntos de altura puestos a mano, en pixeles del lienzo.
     pub relieve: Vec<PuntoRelieve>,
-    /// Imágenes de detalle que se pegan en esta pieza, con su origen en el lienzo, de
-    /// abajo a arriba.
-    pub detalles: Vec<(Rc<Base>, [f64; 2])>,
+    /// Lo que se pega en esta pieza, de abajo a arriba.
+    pub detalles: Vec<Detalle>,
     /// Índice (en estas entradas) de la pieza a la que va cosida: comparte su plano
     /// medio y gira con ella.
     pub padre: Option<usize>,
@@ -269,14 +282,6 @@ impl Muneco {
         let mut prueba: Vec<f64> = Vec::with_capacity(n);
         for (i, e) in entradas.iter().enumerate() {
             let (malla, textura) = e.imagen.solida().map_err(|err| error!("pieza {}: {err}", i + 1))?;
-            let mut textura = textura.clone();
-            for (detalle, origen) in &e.detalles {
-                pegar(
-                    &mut textura,
-                    &detalle.imagen,
-                    [origen[0] - e.origen[0], origen[1] - e.origen[1]],
-                );
-            }
             let locales: Vec<PuntoRelieve> = e
                 .relieve
                 .iter()
@@ -296,7 +301,7 @@ impl Muneco {
             });
             prueba.push(t);
             alturas.push(h);
-            preparadas.push((malla, inflado, textura));
+            preparadas.push((malla, inflado, textura.clone()));
         }
         // La profundidad de verdad: la de prueba, o la del padre si va cosida (sin
         // profundidad propia). Se sube por los padres; sin ciclos, porque cada paso
@@ -325,7 +330,7 @@ impl Muneco {
             pieza.sesgo = prueba[i] - d;
             pieza.padre = e.padre;
             pieza.hechos = e.imagen.trazos.clone();
-            pieza.detalles = e.detalles.iter().map(|(d, origen)| (d.id, *origen)).collect();
+            pieza.pegar(e.origen, &e.detalles);
             let centro = match (e.pivote, e.padre) {
                 (Some(p), _) => p,
                 (None, Some(p)) => alturas[i]
@@ -350,12 +355,33 @@ impl Muneco {
         })
     }
 
+    /// Cambia los detalles de la pieza `i` sin volver a inflarla. `imagen` y `origen`:
+    /// los mismos con que se armó.
+    pub fn vestir(&mut self, i: usize, imagen: &Base, origen: [f64; 2], detalles: &[Detalle]) -> Result<()> {
+        self.piezas[i].textura = imagen.solida()?.1.clone();
+        self.piezas[i].pegar(origen, detalles);
+        Ok(())
+    }
+
     pub fn triangulos(&self) -> usize {
         self.piezas.iter().map(|p| p.triangulos.len()).sum()
     }
 }
 
 impl Pieza {
+    /// Pega los detalles en la textura, que viene sin ninguno.
+    fn pegar(&mut self, origen: [f64; 2], detalles: &[Detalle]) {
+        let local = |o: [f64; 2]| [(o[0] - origen[0]).round() as i64, (o[1] - origen[1]).round() as i64];
+        for d in detalles {
+            let recorte = d.recorte.as_ref().map(|(b, o)| (&b.imagen, local(*o)));
+            pegar(&mut self.textura, &d.imagen.imagen, local(d.origen), recorte);
+        }
+        self.detalles = detalles
+            .iter()
+            .map(|d| (d.imagen.id, d.origen, d.recorte.as_ref().map(|(b, o)| (b.id, *o))))
+            .collect();
+    }
+
     fn trazos(&self, lado: f64, tamano: f64, semilla: u32) -> Arc<pincel::Trazos> {
         let clave = ClaveTrazos {
             lado,
@@ -374,8 +400,9 @@ impl Pieza {
             Some((_, t)) => t.clone(),
             None => {
                 let t = Arc::new(pincel::Trazos::de(self, lado, tamano, semilla));
-                // Varias piezas pueden usar la misma imagen (dos manos).
-                if hechos.len() >= 4 {
+                // Varias piezas pueden usar la misma imagen (dos manos), y un parpadeo o
+                // una boca que habla vuelven a los mismos dibujos.
+                if hechos.len() >= 8 {
                     hechos.remove(0);
                 }
                 hechos.push((clave.clone(), t.clone()));
@@ -654,9 +681,9 @@ impl Alturas {
 }
 
 /// Pega `detalle` sobre `textura` con su alfa, con su esquina en `origen` (pixeles de
-/// la textura). Lo que cae fuera se pierde.
-fn pegar(textura: &mut Imagen, detalle: &Imagen, origen: [f64; 2]) {
-    let (ox, oy) = (origen[0].round() as i64, origen[1].round() as i64);
+/// la textura). Lo que cae fuera se pierde. `recorte`: su alfa multiplica a la del
+/// detalle; fuera de esa imagen no se ve nada.
+fn pegar(textura: &mut Imagen, detalle: &Imagen, [ox, oy]: [i64; 2], recorte: Option<(&Imagen, [i64; 2])>) {
     let (tw, th) = (textura.ancho as i64, textura.alto as i64);
     for y in 0..detalle.alto as i64 {
         for x in 0..detalle.ancho as i64 {
@@ -665,7 +692,14 @@ fn pegar(textura: &mut Imagen, detalle: &Imagen, origen: [f64; 2]) {
                 continue;
             }
             let s = detalle.pixeles[(y * detalle.ancho as i64 + x) as usize];
-            let a = s[3] as u32;
+            let mut a = s[3] as u32;
+            if let Some((r, [rx, ry])) = recorte {
+                let (x, y) = (tx - rx, ty - ry);
+                if x < 0 || y < 0 || x >= r.ancho as i64 || y >= r.alto as i64 {
+                    continue;
+                }
+                a = (a * r.pixeles[(y * r.ancho as i64 + x) as usize][3] as u32 + 127) / 255;
+            }
             if a == 0 {
                 continue;
             }
@@ -785,25 +819,30 @@ impl Mat3 {
     }
 }
 
+/// Pose de una pieza en un cuadro: giro, inclinacion y rotacion en grados sobre su
+/// pivote, y luego cuánto se corre en x e y, en pixeles del lienzo.
+pub type Pose = [f64; 5];
+
 /// Giro y traslación de una pieza en el mundo; `None` si no se mueve.
 type Mundo = Option<(Mat3, [f64; 3])>;
 
 /// Dónde queda cada pieza con las poses del cuadro: giro y traslación del mundo, o
 /// `None` si ni ella ni sus padres se mueven (así, sin poses, los bytes son los de
 /// antes). Cada pieza gira sobre su pivote y luego con su padre.
-fn mundos(m: &Muneco, poses: &[[f64; 3]]) -> Vec<Mundo> {
+fn mundos(m: &Muneco, poses: &[Pose]) -> Vec<Mundo> {
     let n = m.piezas.len();
     let mut salida: Vec<Option<Mundo>> = vec![None; n];
-    fn uno(i: usize, m: &Muneco, poses: &[[f64; 3]], hechas: &mut Vec<Option<Mundo>>, pasos: usize) -> Mundo {
+    fn uno(i: usize, m: &Muneco, poses: &[Pose], hechas: &mut Vec<Option<Mundo>>, pasos: usize) -> Mundo {
         if let Some(h) = hechas[i] {
             return h;
         }
-        let pose = poses.get(i).copied().unwrap_or([0.0; 3]);
-        let local = (pose != [0.0; 3]).then(|| {
-            let r = Mat3::de_pose(pose);
+        let pose = poses.get(i).copied().unwrap_or([0.0; 5]);
+        let local = (pose != [0.0; 5]).then(|| {
+            let [giro, inclinacion, rotacion, x, y] = pose;
+            let r = Mat3::de_pose([giro, inclinacion, rotacion]);
             let c = m.piezas[i].pivote;
             let rc = r.aplicar(c);
-            (r, [c[0] - rc[0], c[1] - rc[1], c[2] - rc[2]])
+            (r, [c[0] - rc[0] + x, c[1] - rc[1] + y, c[2] - rc[2]])
         });
         let padre = match m.piezas[i].padre {
             Some(p) if pasos < m.piezas.len() => uno(p, m, poses, hechas, pasos + 1),
@@ -851,9 +890,8 @@ impl Lienzo {
 
     /// Dibuja el muñeco y deja el resultado en `salida` (RGBA premultiplicado, ancho ×
     /// alto, lo que no es muñeco transparente).
-    /// `poses`: por pieza, [giro, inclinacion, rotacion] en grados sobre su pivote
-    /// (vacío: todas quietas).
-    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, poses: &[[f64; 3]], estilo: &Estilo, salida: &mut [u8]) {
+    /// `poses`: una por pieza (vacío: todas quietas).
+    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, poses: &[Pose], estilo: &Estilo, salida: &mut [u8]) {
         let s = MUESTREO as f64;
         let rot = Rotacion::de(vista);
         let (cx, cy) = (vista.centro[0] * s, vista.centro[1] * s);

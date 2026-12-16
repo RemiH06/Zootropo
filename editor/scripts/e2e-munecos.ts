@@ -191,7 +191,13 @@ try {
   await campo(page, 'Visible', '1');
   await page.waitForTimeout(2500);
   verificar((await hashLienzo(page)) === hashAntes, 'y en 1 vuelven, igual que antes');
-  anotar('Detalle: se apaga y se prende con su pista «Visible»');
+  await campo(page, 'Mover en X (px)', '15');
+  await page.waitForTimeout(2500);
+  verificar((await hashLienzo(page)) !== hashAntes, 'con «Mover en X» los ojos se corren');
+  await campo(page, 'Mover en X (px)', '0');
+  await page.waitForTimeout(2500);
+  verificar((await hashLienzo(page)) === hashAntes, 'y en 0 regresan a su lugar');
+  anotar('Detalle: se apaga, se prende y se corre con sus pistas');
 
   // Humo: nace como capa propia, se ve y se ajusta desde el inspector.
   await boton('+ humo').click();

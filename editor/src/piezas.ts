@@ -67,7 +67,11 @@ export function cambiarVolumen(p: Proyecto, r: RutaCapa, cambios: Partial<Parame
 
 /** Un valor `undefined` en `cambios` quita el campo: la pieza vuelve a lo de omisión. */
 export function cambiarPieza(p: Proyecto, r: RutaCapa, id: string, cambios: Partial<PiezaVolumen>): Proyecto {
-  const piezas = capa(p, r).volumen?.piezas ?? [];
+  let piezas = capa(p, r).volumen?.piezas ?? [];
+  // Un recorte une dos detalles de la misma pieza: si este cambia de pieza, se suelta.
+  if ('padre' in cambios || 'detalle' in cambios) {
+    piezas = piezas.map((q) => (q.recorte && (q.id === id || q.recorte === id) ? { ...q, recorte: undefined } : q));
+  }
   return cambiarVolumen(p, r, { piezas: piezas.map((q) => (q.id === id ? { ...q, ...cambios } : q)) });
 }
 

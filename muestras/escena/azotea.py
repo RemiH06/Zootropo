@@ -20,10 +20,17 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "galeria"))
 from dibujar import RAIZ, SS, Motivo, bloque, elipse, girar, suave  # noqa: E402
+from actuar import habla, mirada, parpadeo, pista, sustituir, valor  # noqa: E402
+from manos import manos_con_jarrito  # noqa: E402
 from retrato import mechon, mezcla, retrato, rgb, trazo, veladura  # noqa: E402
 
-DURACION = 8.0
+DURACION = 12.0
+# Lo que dice, cuándo empieza y cuánto dura.
+FRASES = [("Ya casi es de noche.", 7.25, 1.45), ("Quédate tantito.", 9.0, 1.2)]
+Z_JARRITO = 330
+SORBO = (2, -262)  # cuánto se mueve el jarrito para llegar a la boca
 Y_FRENTE = 0.31
+X_PERSONAJE = 0.16
 SALIDA = RAIZ / "ejemplos" / "escena"
 ANCHO, ALTO = 2400, 1350
 SOL = (560, 572)
@@ -324,6 +331,12 @@ def primer_plano():
         c.linea(suave([(x - 80, y + dy - 4), (x, y + dy + 6), (x + 80, y + dy - 4)], cerrada=False), 5, "#f3dcae")
     c.linea(suave([(x - 62, y - 138), (x, y - 128), (x + 62, y - 138)], cerrada=False), 4, "#34606a")
 
+    # Del tamaño del que ella tiene en las manos.
+    for nombre, c in m.capas:
+        if nombre in ("asa", "jarrito"):
+            k, (ox, oy) = 1 / 1.28, (790 * SS, 694 * SS)
+            c.im = c.im.transform(c.im.size, Image.AFFINE, (k, 0, ox * (1 - k), 0, k, oy * (1 - k)), Image.BICUBIC)
+
     # Helecho que cuelga a la derecha
     maceta("maceta azul", 2120, 694, 128, 165, "#2f5f72", 70)
     c = m.pieza("helecho", profundidad=120, perfil="lamina", radio=5)
@@ -353,12 +366,13 @@ def primer_plano():
 
 def capa_volumen(m, ident, carpeta, assets, **parametros):
     """Guarda las piezas de un motivo y devuelve su capa `volumen`."""
-    piezas, solida, cajas = [], None, []
+    piezas, solida = [], None
+    m.caja = caja_de(m)
     for nombre, c in m.capas:
         detalle = nombre.startswith("detalle ")
         corto = nombre.removeprefix("detalle ").replace(" ", "-")
         im = c.im.resize((m.ancho, m.alto), Image.LANCZOS)
-        ajustes = {} if detalle else dict(m.piezas[corto])
+        ajustes = dict(m.piezas.get(corto, {}))
         if ajustes.get("completa"):
             im = im.convert("RGB")
             caja = (0, 0, m.ancho, m.alto)
@@ -374,9 +388,7 @@ def capa_volumen(m, ident, carpeta, assets, **parametros):
             q.update(detalle=True, padre=solida)
         else:
             solida = corto
-            cajas.append(caja)
         piezas.append(q)
-    m.caja = [f(q[k] for q in cajas) for k, f in enumerate((min, min, max, max))]
     return capa(ident, "volumen", m.pistas, dict(escala=m.escala, colores_originales=True, **parametros), volumen={**dict(grosor=1.0, brillo=True, borde=True), **m.volumen, "piezas": piezas})
 
 
@@ -385,40 +397,33 @@ def capa(ident, tipo, pistas, parametros, **bloque_):
     return dict(id=ident, tipo=tipo, parametros={**base, **parametros}, **bloque_, pistas=pistas)
 
 
-def pista(parametro, *claves, pieza=None, curva="ease-in-out"):
-    return {"parametro": parametro, **({"pieza": pieza} if pieza else {}), "keyframes": [dict(t=t, valor=v, curva=curva) for t, v in claves]}
+def caja_de(m, y_tope=None):
+    """Caja de las piezas de un motivo en su lienzo."""
+    cajas = [c.im.getbbox() for n, c in m.capas if not n.startswith("detalle ")]
+    x0, y0, x1, y1 = (f(q[k] for q in cajas) / SS for k, f in enumerate((min, min, max, max)))
+    return x0, y0, x1, min(y1, y_tope or y1)
 
 
-def seguir(m, punto, z, centro_z, x=0.0, y=0.0):
+def seguir(m, punto, z, centro_z, x=0.0, y=None, grupo=None, cada=0.5):
     """Pistas x, y de algo pegado al `punto` de un motivo que gira y crece (la misma
-    cuenta que la cámara del núcleo), con un keyframe cada medio segundo."""
+    cuenta que la cámara del núcleo). `grupo`: la pieza que lo lleva, si se mueve."""
     x0, y0, x1, y1 = m.caja
     lado = max(x1 - x0, y1 - y0)
-    def en(p, t):
-        (a, b) = next(q for q in m.pistas if q["parametro"] == p and "pieza" not in q)["keyframes"]
-        u = t / DURACION
-        s = bezier(0.42, 0.58, u)
-        return a["valor"] + (b["valor"] - a["valor"]) * s
     xs, ys = [], []
-    for k in range(int(DURACION * 2) + 1):
-        t = k / 2
-        g, e = math.radians(en("giro", t)), en("escala", t) * 1080 / lado
-        px = ((punto[0] - (x0 + x1) / 2) * math.cos(g) + (z - centro_z) * math.sin(g)) * e
-        xs.append((t, round(x + px / 1920, 5)))
-        ys.append((t, round(y + (punto[1] - (y0 + y1) / 2) * e / 1080, 5)))
+    for k in range(round(DURACION / cada) + 1):
+        t = k * cada
+        v = lambda p, pieza=None: valor(m.pistas, p, t, pieza)
+        px, py, pz = punto[0], punto[1], z
+        if grupo:
+            cx, cy = m.piezas[grupo]["pivote"]
+            i = math.radians(v("inclinacion", grupo))
+            py, pz = cy + (py - cy) * math.cos(i), z + (py - cy) * math.sin(i)
+            px, py = px + v("mueve_x", grupo), py + v("mueve_y", grupo)
+        g, e = math.radians(v("giro")), v("escala") * 1080 / lado
+        sx = ((px - (x0 + x1) / 2) * math.cos(g) + (pz - centro_z) * math.sin(g)) * e
+        xs.append((t, round(x + sx / 1920, 5)))
+        ys.append((t, round((v("y") if y is None else y) + (py - (y0 + y1) / 2) * e / 1080, 5)))
     return [pista("x", *xs, curva="lineal"), pista("y", *ys, curva="lineal")]
-
-
-def bezier(x1, x2, u):
-    """cubic-bezier(x1, 0, x2, 1) en u, como las pistas."""
-    a, b = 0.0, 1.0
-    for _ in range(50):
-        s = (a + b) / 2
-        if 3 * (1 - s) ** 2 * s * x1 + 3 * (1 - s) * s * s * x2 + s ** 3 < u:
-            a = s
-        else:
-            b = s
-    return 3 * (1 - s) * s * s + s ** 3
 
 
 def humo(ident, pistas, escala, color, sombra, **h):
@@ -428,31 +433,62 @@ def humo(ident, pistas, escala, color, sombra, **h):
 
 
 def personaje():
-    m = retrato(parpadea=True)
-    m.escala = 0.93
+    """Mira la ciudad, baja la vista al jarrito, da un sorbo, voltea a ver a quien mira y
+    le habla. Cada cosa empieza por los ojos; la cabeza los sigue y el cuerpo, después."""
+    m = retrato(parpadea=True, actua=True, alto=1800)
+    manos_con_jarrito(m, Z_JARRITO)
     m.piezas["cabello-atras"]["padre"] = "cabeza"
     m.volumen.update(luz_azimut=-36, luz_altura=20, sombra="#65528f", color_luz="#ffd3a0", pinceladas=0.9)
+    # Del tamaño y en el lugar de siempre, aunque ahora los brazos alarguen la caja.
+    m.caja = caja_de(m)
+    antes = caja_de(m, 1500)
+    crece = (m.caja[3] - m.caja[1]) / (antes[3] - antes[1])
+    baja = (m.caja[3] - antes[3]) / 2 / (antes[3] - antes[1])
     m.pistas = [
-        pista("giro", (0, -13), (2.6, -12), (4.4, -3), (8, -1)),
-        pista("escala", (0, 0.93), (8, 0.98)),
-        # Mira la ciudad y voltea; la cabeza sale antes que el cuerpo y baja a media vuelta.
-        pista("giro", (0, -15), (2.2, -14), (3.7, 5), (8, 3), pieza="cabeza"),
-        pista("rotacion", (0, -2.5), (2.2, -2), (3.7, 3), (8, 1.5), pieza="cabeza"),
-        pista("inclinacion", (0, 3), (2.2, 3), (2.9, -5), (3.9, 0), (8, 1), pieza="cabeza"),
+        pista("giro", (0, -13), (2.8, -12), (4.6, -6), (7.4, -2), (DURACION, -1)),
+        pista("escala", (0, 0.93 * crece), (DURACION, 0.99 * crece)),
+        pista("y", (0, 0.07 + 0.93 * baja), (DURACION, 0.07 + 0.99 * baja)),
+        pista("giro", (0, -15), (2.4, -14), (3.4, -4), (6.1, -3), (7.1, 5), (9.5, 4), (10.0, 0), (10.8, 4), (DURACION, 3), pieza="cabeza"),
+        pista("rotacion", (0, -2.5), (2.4, -2), (3.4, 0.5), (6.1, 0.5), (7.1, 3), (8.6, 1), (9.4, -2), (10.8, 3.5), (DURACION, 3), pieza="cabeza"),
+        pista("inclinacion", (0, 3), (2.4, 3), (3.5, -7), (4.5, -3), (5.1, -3), (6.1, -6), (7.1, 1), (9.5, 0), (10.0, -3), (10.8, 1), (DURACION, 1), pieza="cabeza"),
+        # El jarrito sube hasta la boca, se empina y baja a medio camino.
+        pista("mueve_y", (0, -52), (1.3, -56), (2.7, -50), (4.25, SORBO[1]), (5.15, SORBO[1]), (6.4, -72), (9.0, -66), (DURACION, -70), pieza="jarrito"),
+        pista("mueve_x", (0, 0), (2.7, 0), (4.25, SORBO[0]), (5.15, SORBO[0]), (6.4, 0), pieza="jarrito"),
+        pista("inclinacion", (0, 0), (3.9, 0), (4.6, 20), (5.0, 20), (5.6, 0), pieza="jarrito"),
+        pista("mueve_y", (0, 0), (3.9, 0), (4.4, -6), (5.2, -5), (5.8, 0), (7.2, 0), (7.5, -9), (8.4, -3), (9.0, -3), (9.3, -8), (10.4, -2), pieza="cejas"),
     ]
+    m.piezas["iris"] = dict(recorte="ojos")
+    m.pistas += mirada((0, -20, -2), (0.8, -15, 0), (1.7, -21, -2), (2.45, -3, 10), (6.2, 12, -4), (6.45, -2, 0, 0.6),
+                       (9.5, -22, 8), (10.15, 2, 1), (10.4, -2, 0, 0.4))
+    # Un brazo no se estira: la manga gira sobre la muñeca para que el codo se quede.
+    for lado, s in (("izquierda", 1), ("derecha", -1)):
+        claves = []
+        for k in range(int(DURACION * 4) + 1):
+            sube = -valor(m.pistas, "mueve_y", k / 4, "jarrito")
+            claves.append((k / 4, round(s * math.degrees(math.atan2(90, 320 + sube) - math.atan2(90, 320)), 3)))
+        m.pistas.append(pista("rotacion", *claves, pieza=f"manga-{lado}", curva="lineal"))
+    # Los dedos se acomodan un poco al levantar el jarrito y tamborilean al hablar.
+    for k, dedo in enumerate(("indice", "medio", "anular", "menique")):
+        for lado, s in (("izquierda", 1), ("derecha", -1)):
+            claves = [(0, 0), (2.5 + 0.08 * k, 0), (2.8 + 0.08 * k, -4 * s), (3.2 + 0.08 * k, 0)]
+            if lado == "derecha":
+                claves += [(8.7 + 0.1 * (3 - k), 0), (8.82 + 0.1 * (3 - k), -9 * s), (8.95 + 0.1 * (3 - k), 0)]
+            m.pistas.append(pista("rotacion", *claves, pieza=f"{dedo}-{lado}"))
     # El aire mueve el cabello, cada lado a su paso.
     for pieza, fase, amplitud in (("cabello-izquierdo", 0.0, 1.5), ("cabello-derecho", 0.7, 1.8), ("flequillo", 0.3, 0.9), ("cabello-atras", 1.1, 1.2)):
         claves = [(k, round(amplitud * math.sin(1.9 * k + fase) + 0.4 * amplitud * math.sin(3.7 * k + 2 * fase), 3)) for k in range(int(DURACION) + 1)]
         m.piezas[pieza]["pivote"] = [745, 350]
         m.pistas.append(pista("rotacion", *claves, pieza=pieza))
-    # Parpadeos a doses: medio, cerrado, medio. El segundo, al voltear.
-    medio, cerrado = [(0, 0)], [(0, 0)]
-    for t in (1.25, 2.75, 5.5, 5.95):
-        d = 1 / 12
-        medio += [(t, 1), (t + d, 0), (t + 2.5 * d, 1), (t + 3.5 * d, 0)]
-        cerrado += [(t + d, 1), (t + 2.5 * d, 0)]
-    for nombre, claves in (("parpado-medio", medio), ("parpado-cerrado", cerrado)):
-        m.pistas.append(pista("visible", *[(round(t, 4), v) for t, v in claves], pieza=nombre, curva="escalon"))
+    m.pistas += sustituir(("parpado-medio", "parpado-cerrado"),
+                          parpadeo((1.25, 2.4, 6.15, 8.1, 9.45, 11.0), bajos=((2.6, 4.3), (5.15, 5.9)), cerrados=((4.3, 5.15),)), DURACION)
+    frases = [habla(*f) for f in FRASES]
+
+    def boca(t):
+        for (_, inicio, dura), frase in zip(FRASES, frases):
+            if inicio <= t < inicio + dura:
+                return frase(t)
+        return "boca-u" if 3.7 <= t < 4.4 else "boca-sonrisa" if 6.5 <= t < 7.2 or t >= 10.4 else None
+    m.pistas += sustituir([f"boca-{b}" for b in ("sonrisa", "n", "a", "e", "o", "u")], boca, DURACION)
     return m
 
 
@@ -463,7 +499,7 @@ def main():
     assets = []
     f, p, g = fondo(), personaje(), primer_plano()
     # El plano medio de la caja de cada motivo, de la pieza más honda a la más cercana.
-    cf, cg = -420, 55
+    cf, cg, cp = -420, 55, 120
     capa_fondo = capa_volumen(f, "fondo", carpeta, assets)
     capa_frente = capa_volumen(g, "primer-plano", carpeta, assets, y=Y_FRENTE)
     capas = [
@@ -472,13 +508,19 @@ def main():
         humo("humo-lejano-2", seguir(f, (330, 790), -500, cf), 0.2, "#ffd09ad0", "#9a6080", vida=9.0, ritmo=4.0, viento=-0.45, radio=0.05, semilla=9),
         humo("humo-panaderia", seguir(f, (1068, 752), -120, cf), 0.62, "#ffc893", "#6d4a7c", vida=8.0, ritmo=3.2, viento=-0.5, radio=0.05,
              crecimiento=3.8, turbulencia=0.2, ancho=0.05, luz_altura=12, luz_azimut=-50, suavidad=0.22, semilla=2),
-        capa_volumen(p, "personaje", carpeta, assets, x=0.16, y=0.07),
+        capa_volumen(p, "personaje", carpeta, assets, x=X_PERSONAJE),
         capa_frente,
     ]
     for k, (dx, semilla) in enumerate(((-22, 3), (20, 8))):
-        capas.append(humo(f"vapor-{k + 1}", seguir(g, (790 + dx, 536), 84, cg, y=Y_FRENTE), 0.42, "#fff0dca0", "#b79bbd", vida=4.0, ritmo=60.0, viento=-0.08,
+        capas.append(humo(f"vapor-{k + 1}", seguir(g, (790 + dx * 1.28, 694 - 158 * 1.28), 84, cg, y=Y_FRENTE), 0.42, "#fff0dca0", "#b79bbd", vida=4.0, ritmo=60.0, viento=-0.08,
                           radio=0.014, crecimiento=3.2, ancho=0.0, turbulencia=0.17, suavidad=0.8, opacidad=0.7, semilla=semilla))
-    proyecto = dict(version=6, fps=24, resolucion=[1920, 1080], semilla=7, fondo="#25264f", assets=assets,
+    for k, (dx, semilla) in enumerate(((-30, 4), (34, 11))):
+        pistas = seguir(p, (700 + dx, 1138), Z_JARRITO, cp, x=X_PERSONAJE, grupo="jarrito", cada=0.25)
+        # Corto, para que muera bajo la barbilla; al beber, apagado. Delante de la cara estorba.
+        pistas.append(pista("color", *[(t, f"#fff0dc{a}") for t, a in ((0, "90"), (3.2, "90"), (4.2, "14"), (5.6, "14"), (7.0, "78"))]))
+        capas.append(humo(f"vapor-manos-{k + 1}", pistas, 0.17, "#fff0dc90", "#b79bbd",
+                          vida=2.0, ritmo=90.0, viento=-0.3, radio=0.034, crecimiento=2.6, ancho=0.0, turbulencia=0.2, suavidad=0.8, opacidad=0.5, semilla=semilla))
+    proyecto = dict(version=7, fps=24, resolucion=[1920, 1080], semilla=7, fondo="#25264f", assets=assets,
                     escenas=[dict(id="azotea", nombre="Azotea al atardecer", tomas=[dict(id="azotea-1", duracion=DURACION, capas=capas)])])
     (SALIDA / "azotea.zoo.json").write_text(json.dumps(proyecto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(assets)} piezas, {sum(q.stat().st_size for q in carpeta.iterdir()) / 1e6:.1f} MB")

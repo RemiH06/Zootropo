@@ -188,6 +188,19 @@ pub fn actualizar(proyecto: &mut Proyecto, toma: &str, capa: &str, nuevo: Import
     for (q, padre) in piezas.iter_mut().zip(padres) {
         q.padre = padre;
     }
+    // Un recorte necesita a su otro detalle, y en la misma pieza.
+    let detalles: Vec<(String, Option<String>)> = piezas
+        .iter()
+        .filter(|q| q.detalle)
+        .map(|q| (q.id.clone(), q.padre.clone()))
+        .collect();
+    for q in &mut piezas {
+        let padre = q.padre.clone();
+        q.recorte = q
+            .recorte
+            .take()
+            .filter(|r| detalles.iter().any(|(id, p)| id == r && *p == padre));
+    }
     for v in &viejas {
         if !piezas.iter().any(|q| q.id == v.id) {
             cambios.quitadas.push(v.id.clone());
@@ -441,6 +454,34 @@ mod pruebas {
             assets,
             [("cuerpo", "2"), ("cabeza", "2"), ("cola", "2"), ("gorro", "2")]
         );
+    }
+
+    #[test]
+    fn actualizar_suelta_el_recorte_de_un_detalle_que_se_fue() {
+        let mut p = proyecto();
+        let toma = p.escenas[0].tomas[0].id.clone();
+        let piezas = &mut p.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().piezas;
+        for q in piezas.iter_mut().filter(|q| q.id != "cuerpo") {
+            (q.padre, q.detalle, q.pivote, q.relieve) = (Some("cuerpo".into()), true, None, Vec::new());
+        }
+        for q in piezas.iter_mut().filter(|q| q.id == "cola" || q.id == "cabeza") {
+            q.recorte = Some(if q.id == "cola" { "cuello".into() } else { "cola".into() });
+        }
+        p.escenas[0].tomas[0].capas[0].pistas.clear();
+        p.validar().unwrap();
+        let sin_cuello = dibujo(
+            '2',
+            &[
+                ("cuerpo", None, rect(20, 40, 80, 95)),
+                ("cabeza", Some("cuerpo"), rect(25, 5, 75, 35)),
+                ("cola", Some("cuerpo"), rect(70, 80, 99, 90)),
+            ],
+        );
+        actualizar(&mut p, &toma, "muneco", sin_cuello).unwrap();
+        p.validar().unwrap();
+        let piezas = &p.escenas[0].tomas[0].capas[0].volumen.as_ref().unwrap().piezas;
+        let recorte = |id: &str| piezas.iter().find(|q| q.id == id).unwrap().recorte.clone();
+        assert_eq!((recorte("cola"), recorte("cabeza")), (None, Some("cola".into())));
     }
 
     #[test]

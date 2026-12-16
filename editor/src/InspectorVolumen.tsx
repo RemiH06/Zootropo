@@ -56,6 +56,17 @@ export function SeccionPieza({ editor, r, q }: { editor: Editor; r: RutaCapa; q:
       />
       {q.detalle && (
         <>
+          <CampoOpciones
+            etiqueta="Recortado por"
+            valor={q.recorte ?? ''}
+            opciones={[
+              { valor: '', etiqueta: 'Nada' },
+              ...piezas
+                .filter((x) => x.detalle && x.padre === q.padre && x.id !== q.id)
+                .map((x) => ({ valor: x.id, etiqueta: x.id })),
+            ]}
+            onCambio={(id) => poner({ recorte: id || undefined })}
+          />
           <h3>Animables · en {editor.tiempo.toFixed(2)} s</h3>
           <CamposAnimables editor={editor} r={r} lista={animablesDePieza(q.id, true)} />
         </>
@@ -114,7 +125,7 @@ export function SeccionPieza({ editor, r, q }: { editor: Editor; r: RutaCapa; q:
             disabled={!q.pivote}
             onCambio={() => poner({ pivote: undefined })}
           />
-          <h3>Giros sobre el pivote</h3>
+          <h3>Giros sobre el pivote y movimiento</h3>
           <CamposAnimables editor={editor} r={r} lista={animablesDePieza(q.id)} />
           <h3>
             Puntos de altura

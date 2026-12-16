@@ -33,6 +33,20 @@ def veladura(capa, puntos, color, fuerza, radio):
     capa.im.putalpha(alfa)
 
 
+def parche(capa, piel, mascara):
+    """La piel limpia con la orilla difusa. Se copia entera y la máscara va en el alfa:
+    mezclada con una capa vacía, la orilla saldría gris."""
+    capa.im.paste(piel, (0, 0))
+    capa.im.putalpha(ImageChops.multiply(mascara, piel.getchannel("A")))
+
+
+def sin_salirse(capa, dibujar):
+    """Lo que pinte `dibujar` solo se queda donde la capa ya tenía pintura."""
+    alfa = capa.im.getchannel("A")
+    dibujar()
+    capa.im.putalpha(alfa)
+
+
 def trazo(capa, puntos, grueso, color, perfil=lambda t: math.sin(math.pi * t) ** 0.6, pasos=14):
     """Línea con cuerpo: el ancho sigue `perfil` (por omisión, fina en las dos puntas)."""
     p = suave(puntos, pasos, cerrada=False)
@@ -94,14 +108,17 @@ def parpado(m, nombre, piel, linea, pestanas, tinta):
     """Detalle que tapa los dos ojos con la piel de antes de dibujarlos (`piel`) hasta la
     `linea` del párpado. Se prende y apaga con una pista `visible`."""
     c = m.detalle(nombre)
+
+    def p(l, dx, dy):
+        return (EJE + l * dx, 692 + dy)
+    mascara = Image.new("L", c.im.size, 0)
+    tapa = [(38, 12), (62, -26), (96, -40), (130, -42), (176, -30), (212, -34), (206, 2), (184, 8)] + linea[::-1]
     for l in (-1, 1):
-        def p(dx, dy):
+        ImageDraw.Draw(mascara).polygon([(x * SS, y * SS) for x, y in (p(l, *q) for q in tapa)], fill=255)
+    parche(c, piel, mascara.filter(ImageFilter.GaussianBlur(2.5 * SS)))
+    for l in (-1, 1):
+        def p(dx, dy, l=l):
             return (EJE + l * dx, 692 + dy)
-        mascara = Image.new("L", c.im.size, 0)
-        tapa = [p(38, 12), p(62, -26), p(96, -40), p(130, -42), p(176, -30), p(212, -34), p(206, 2), p(184, 8)]
-        ImageDraw.Draw(mascara).polygon([(x * SS, y * SS) for x, y in tapa + [p(*q) for q in reversed(linea)]], fill=255)
-        mascara = mascara.filter(ImageFilter.GaussianBlur(2.5 * SS))
-        c.im.paste(piel, (0, 0), ImageChops.multiply(mascara, piel.getchannel("A")))
         # Luz sobre el globo del ojo, pliegue, orilla y pestañas.
         veladura(c, elipse(*p(106, linea[2][1] - 18), 34, 9), "#f3c8a4", 0.45, 6)
         trazo(c, [p(62, -14), p(92, -27), p(126, -30), p(160, -20), p(184, -6)], 4, "#8d4a40")
@@ -112,8 +129,56 @@ def parpado(m, nombre, piel, linea, pestanas, tinta):
             trazo(c, [p(x, y), p(x + 8, y + pestanas * 0.6), p(x + 17 + 5 * t, y + pestanas)], 4, tinta, lambda t: 1 - t, pasos=5)
 
 
-def retrato(parpadea=False):
-    m = Motivo(1400, 1500, duracion=6.0, escala=1.02, fondo="#1b1a26")
+def recortado(capa, color, puntos, mascara):
+    """Pinta la forma solo donde `mascara` (imagen L) lo deja."""
+    m = Image.new("L", capa.im.size, 0)
+    ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in puntos], fill=255)
+    capa.im.paste(Image.new("RGBA", capa.im.size, rgb(color) + (255,)), (0, 0), ImageChops.multiply(m, mascara))
+
+
+def boca(m, nombre, piel, tinta, ancho, abre=0, sonrie=0, dientes=False, lengua=False):
+    """Una boca dibujada sobre la piel limpia, para cambiarla por la del rostro con una
+    pista `visible`. `ancho`: del centro a la comisura; `abre`: hueco entre los labios."""
+    c = m.detalle(nombre)
+    mascara = Image.new("L", c.im.size, 0)
+    ImageDraw.Draw(mascara).polygon([(x * SS, y * SS) for x, y in elipse(EJE, 903, 92, 36)], fill=255)
+    mascara = mascara.filter(ImageFilter.GaussianBlur(5 * SS))
+    parche(c, piel, mascara)
+    y, a = 901, ancho
+    izq, der = (EJE - a, y - 3 - sonrie), (EJE + a, y - 4 - sonrie)
+    def curva(hondo, s):  # de comisura a comisura, bajando `hondo` al centro
+        return [izq] + [(EJE + a * u, y + 1 + hondo * (1 - abs(u) ** 2.6) - (3 + s) * abs(u) ** 1.7) for u in (-0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85)] + [der]
+    arriba, abajo = curva(-0.34 * abre, sonrie), curva(0.78 * abre, sonrie)
+    arriba, abajo = (suave(q, 12, cerrada=False) for q in (arriba, abajo))
+    sube = 0.36 * abre
+    arco = suave([izq, (EJE - a * 0.46, y - 13 - sube - sonrie * 0.2), (EJE - 11, y - 20 - sube), (EJE, y - 16 - sube), (EJE + 11, y - 20 - sube),
+                  (EJE + a * 0.48, y - 13 - sube - sonrie * 0.2), der], 12, cerrada=False)
+    grueso = 29 - 0.08 * abre - 0.3 * sonrie
+    base = suave(curva(0.78 * abre + grueso, sonrie), 12, cerrada=False)
+    c.forma(arco + arriba[::-1], "#a3433f").forma(abajo + base[::-1], "#c96557")
+    veladura(c, elipse(EJE - 4, y + 0.78 * abre + grueso * 0.5, a * 0.36, 4.5), "#f5b09a", 0.75, 4)
+    if abre:
+        hueco = arriba + abajo[::-1]
+        dentro = Image.new("L", c.im.size, 0)
+        ImageDraw.Draw(dentro).polygon([(x * SS, y * SS) for x, y in hueco], fill=255)
+        c.forma(hueco, "#3a141c")
+        if lengua:
+            recortado(c, "#b1525a", elipse(EJE, y + abre * 0.86, a * 0.6, abre * 0.42), dentro)
+        if dientes:
+            alto = y - 0.34 * abre + min(11, abre * 0.55)
+            recortado(c, "#f3e9de", [(EJE - a * 0.82, y - 60), (EJE + a * 0.82, y - 60), (EJE + a * 0.7, alto - 2), (EJE, alto + 2), (EJE - a * 0.7, alto - 2)], dentro)
+        trazo(c, arriba[::6] + [der], 5, tinta)
+        trazo(c, abajo[::6] + [der], 3, mezcla("#7c2f30", tinta, 0.4))
+    else:
+        trazo(c, [(izq[0] - 5, izq[1] - 2)] + arriba[8:-8:8] + [(der[0] + 5, der[1] - 2)], 6, tinta)
+    if sonrie:  # el hoyuelo en cada comisura
+        for (x, yy), l in ((izq, -1), (der, 1)):
+            trazo(c, [(x + l * 5, yy - 9), (x + l * 11, yy - 1), (x + l * 7, yy + 8)], 4, mezcla(rgb("#a8624f"), tinta, 0.3))
+
+
+def retrato(parpadea=False, actua=False, alto=1500):
+    """`actua`: ojos, cejas y bocas en detalles sueltos, para la mirada y el habla."""
+    m = Motivo(1400, alto, duracion=6.0, escala=1.02, fondo="#1b1a26")
     azar = random.Random(7)
     piel, rubor, sombra_piel = "#e9b894", "#cf6f5e", "#a8624f"
     tonos = ("#2a1420", "#6d2f35", "#c9744f")
@@ -201,6 +266,7 @@ def retrato(parpadea=False):
     trazo(c, [(668, 812), (661, 829), (675, 838)], 5, mezcla(sombra_piel, tinta, 0.35))
     trazo(c, [(732, 810), (741, 828), (726, 838)], 6, mezcla(sombra_piel, tinta, 0.45))
     trazo(c, [(682, 838), (700, 845), (719, 838)], 5, mezcla(sombra_piel, tinta, 0.5))
+    sin_boca = c.im.copy()
     # Boca
     c.forma(suave([(640, 898), (672, 887), (690, 881), (700, 885), (711, 881), (729, 887), (762, 896), (730, 903), (700, 905), (670, 904)]), "#a3433f")
     c.forma(suave([(646, 900), (672, 904), (700, 906), (730, 903), (756, 899), (735, 922), (702, 931), (668, 923)]), "#c96557")
@@ -208,11 +274,13 @@ def retrato(parpadea=False):
     trazo(c, [(636, 896), (668, 903), (700, 901), (730, 902), (768, 893)], 6, tinta)
 
     sin_ojos = c.im.copy()
-    # Ojos
+    # Ojos. Con `actua`, cada parte en su detalle: el iris entero, para que se corra
+    # dentro del blanco, y encima los párpados.
+    blanco, iris, linea, ceja = (m.detalle(n) if actua else c for n in ("ojos", "iris", "parpados", "cejas"))
     for l, nombre in ((-1, "izq"), (1, "der")):
         def p(dx, dy):
             return (700 + l * dx, 692 + dy)
-        c.forma(suave([p(52, 8), p(78, -15), p(112, -24), p(146, -14), p(168, -2), p(146, 15), p(110, 22), p(74, 17)]), "#f1e6dd")
+        blanco.forma(suave([p(52, 8), p(78, -15), p(112, -24), p(146, -14), p(168, -2), p(146, 15), p(110, 22), p(74, 17)]), "#f1e6dd")
         cx, cy = p(109, -2)
         recorte = Image.new("L", c.im.size, 0)
         ImageDraw.Draw(recorte).polygon([(x * SS, y * SS) for x, y in suave([p(52, 8), p(78, -15), p(112, -24), p(146, -14), p(168, -2), p(146, 15), p(110, 22), p(74, 17)])], fill=255)
@@ -233,28 +301,41 @@ def retrato(parpadea=False):
         sombra = Image.new("L", c.im.size, 0)
         ImageDraw.Draw(sombra).polygon([(x * SS, y * SS) for x, y in (p(40, -40), p(180, -40), p(176, -8), p(140, -12), p(110, -15), p(76, -8), p(46, 6))], fill=150)
         sombra = sombra.filter(ImageFilter.GaussianBlur(4 * SS))
-        c.im.paste(ojo, (0, 0), ImageChops.multiply(ojo.getchannel("A"), recorte))
-        c.im.paste(Image.new("RGBA", c.im.size, rgb("#3a2035") + (255,)), (0, 0), ImageChops.multiply(sombra, recorte))
-        c.forma(elipse(cx - 9, cy - 9, 6.5, 6), "#ffffff").forma(elipse(cx + 9, cy + 11, 3, 3), "#e7f3d8")
-        c.forma(suave([p(50, 8), p(58, 2), p(66, 8), p(58, 14)]), "#d98d7f")
+        iris.im.paste(ojo, (0, 0), ojo.getchannel("A") if actua else ImageChops.multiply(ojo.getchannel("A"), recorte))
+        sombra = ImageChops.multiply(sombra, recorte)
+        if actua:  # sobre una capa vacía, la fuerza va en el alfa
+            linea.im.paste(rgb("#3a2035") + (255,), (0, 0) + c.im.size, recorte)
+            linea.im.putalpha(ImageChops.lighter(sombra, ImageChops.subtract(linea.im.getchannel("A"), recorte)))
+        else:
+            c.im.paste(Image.new("RGBA", c.im.size, rgb("#3a2035") + (255,)), (0, 0), sombra)
+        iris.forma(elipse(cx - 9, cy - 9, 6.5, 6), "#ffffff").forma(elipse(cx + 9, cy + 11, 3, 3), "#e7f3d8")
+        linea.forma(suave([p(50, 8), p(58, 2), p(66, 8), p(58, 14)]), "#d98d7f")
         # Párpados, pliegue y pestañas
-        trazo(c, [p(46, 11), p(76, -15), p(112, -26), p(148, -16), p(182, 0)], 13, tinta, lambda t: 0.25 + 0.9 * t * (1.15 - t) * 2)
-        trazo(c, [p(72, 18), p(110, 24), p(148, 16), p(170, 1)], 4.5, mezcla(sombra_piel, tinta, 0.55))
-        trazo(c, [p(62, -18), p(90, -35), p(124, -40), p(160, -27), p(184, -10)], 5, mezcla(sombra_piel, tinta, 0.4))
+        trazo(linea, [p(46, 11), p(76, -15), p(112, -26), p(148, -16), p(182, 0)], 13, tinta, lambda t: 0.25 + 0.9 * t * (1.15 - t) * 2)
+        trazo(linea, [p(72, 18), p(110, 24), p(148, 16), p(170, 1)], 4.5, mezcla(sombra_piel, tinta, 0.55))
+        trazo(linea, [p(62, -18), p(90, -35), p(124, -40), p(160, -27), p(184, -10)], 5, mezcla(sombra_piel, tinta, 0.4))
         for k in range(8):
             x0 = 128 + 7.4 * k
             y0 = -22 + 0.0095 * (x0 - 118) ** 2 * 0.62
-            trazo(c, [p(x0, y0), p(x0 + 8 + k * 0.7, y0 - 8), p(x0 + 15 + 1.6 * k, y0 - 17 + 0.6 * k)], 4, tinta, lambda t: 1 - t, pasos=5)
+            trazo(linea, [p(x0, y0), p(x0 + 8 + k * 0.7, y0 - 8), p(x0 + 15 + 1.6 * k, y0 - 17 + 0.6 * k)], 4, tinta, lambda t: 1 - t, pasos=5)
         # Ceja, pelo por pelo
         for k in range(64):
             t = k / 63
             x, y = 44 + 152 * t, -66 - 26 * math.sin(math.pi * min(1, t * 0.95) ** 1.1 * 0.72) + 12 * t ** 3
             y += azar.uniform(-7, 7) * (1 - t * 0.75)
-            trazo(c, [p(x, y + 6), p(x + 11, y - 1), p(x + 25, y - 4 + 5 * t)], azar.uniform(2.6, 4.6), mezcla("#3b1a20", "#7a3b38", azar.random() * 0.6), pasos=4)
+            trazo(ceja, [p(x, y + 6), p(x + 11, y - 1), p(x + 25, y - 4 + 5 * t)], azar.uniform(2.6, 4.6), mezcla("#3b1a20", "#7a3b38", azar.random() * 0.6), pasos=4)
 
     if parpadea:
         parpado(m, "parpado medio", sin_ojos, [(46, 11), (78, 1), (112, -3), (148, 0), (184, 3)], -6, tinta)
         parpado(m, "parpado cerrado", sin_ojos, [(46, 11), (78, 21), (112, 26), (148, 20), (184, 5)], 9, tinta)
+
+    if actua:
+        boca(m, "boca sonrisa", sin_boca, tinta, 72, sonrie=12)
+        boca(m, "boca n", sin_boca, tinta, 60, 9, dientes=True)
+        boca(m, "boca a", sin_boca, tinta, 58, 38, 1, dientes=True, lengua=True)
+        boca(m, "boca e", sin_boca, tinta, 68, 20, 5, dientes=True, lengua=True)
+        boca(m, "boca o", sin_boca, tinta, 43, 33, lengua=True)
+        boca(m, "boca u", sin_boca, tinta, 34, 10)
 
     # --- Aretes: luna y gota ---
     for lado, nombre in ((-1, "arete izquierdo"), (1, "arete derecho")):
