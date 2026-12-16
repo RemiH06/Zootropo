@@ -9,7 +9,7 @@ use zootropo::{Salidas, elegir_toma, renderizar, ruta_relativa};
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-use zootropo_core::proyecto::{Asset, Orden, ParametrosFourier, ParametrosVolumen, Proyecto, TipoCapa};
+use zootropo_core::proyecto::{Acabado, Asset, Orden, ParametrosFourier, ParametrosVolumen, Proyecto, TipoCapa};
 use zootropo_core::raster::{Formato, Imagen};
 use zootropo_core::render::Ajustes;
 use zootropo_core::vectorizar::{self, Modo, ParametrosVectorizacion};
@@ -412,6 +412,10 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     capa.fuente = String::new();
     capa.volumen = Some(ParametrosVolumen {
         piezas,
+        acabado: Acabado::Pintado,
+        contorno: 2.2,
+        sombra: "#7a6a9c".into(),
+        tinta: "#20121c".into(),
         ..ParametrosVolumen::default()
     });
     proyecto.validar()?;

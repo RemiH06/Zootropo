@@ -174,6 +174,24 @@ pub struct ParametrosFourier {
     pub rotacion: f64,
 }
 
+/// Cómo se ilumina un muñeco.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Acabado {
+    /// Cada pieza por su lado, con bandas duras, brillo blanco y línea pareja.
+    #[default]
+    Vinilo,
+    /// La figura completa: luz compartida, sombras entre piezas, oclusión y línea de
+    /// color (`volumen::acabado`).
+    Pintado,
+}
+
+impl Acabado {
+    fn es_vinilo(&self) -> bool {
+        *self == Acabado::Vinilo
+    }
+}
+
 /// Cómo se infla, se gira y se ilumina una capa `volumen` (RF-V2-07 y RF-V2-08).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -204,6 +222,8 @@ pub struct ParametrosVolumen {
     pub sombra: String,
     /// Color del contorno.
     pub tinta: String,
+    #[serde(default, skip_serializing_if = "Acabado::es_vinilo")]
+    pub acabado: Acabado,
 }
 
 /// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
@@ -350,6 +370,7 @@ impl Default for ParametrosVolumen {
             contorno: 3.0,
             sombra: "#585080".into(),
             tinta: "#100e14".into(),
+            acabado: Acabado::Vinilo,
         }
     }
 }

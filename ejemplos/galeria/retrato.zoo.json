@@ -1,0 +1,305 @@
+{
+  "version": 5,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#1b1a26",
+  "assets": [
+    {
+      "id": "cabello-atras",
+      "ruta": "retrato.piezas/cabello-atras.png",
+      "hash": "sha256:c58914186edd2bab408f9f23975113f08693ed0be8641344ef02cd18686fd8a5"
+    },
+    {
+      "id": "cuello",
+      "ruta": "retrato.piezas/cuello.png",
+      "hash": "sha256:837fa6b7195de0fc568f4ba25b330410fc00c1dd53ef802d4701ea7f0ca43e74"
+    },
+    {
+      "id": "torso",
+      "ruta": "retrato.piezas/torso.png",
+      "hash": "sha256:25b6d591c4f33c693565bd7c9350741e4c234032b04d5c867fb97c8f95d6a8e1"
+    },
+    {
+      "id": "solapa-izquierda",
+      "ruta": "retrato.piezas/solapa-izquierda.png",
+      "hash": "sha256:5cefe080ba4118eb32eb51d69359374a33a8cb0cae6c7ca8caea08056be2afd2"
+    },
+    {
+      "id": "solapa-derecha",
+      "ruta": "retrato.piezas/solapa-derecha.png",
+      "hash": "sha256:38908623f45aebbe9b721990e97f412f813997d31f9cbc853d65714489ca0451"
+    },
+    {
+      "id": "cabeza",
+      "ruta": "retrato.piezas/cabeza.png",
+      "hash": "sha256:809c41012e71af2c3ed25b3810541cc11c1fc09f9a947f8e69e137c04effb2e7"
+    },
+    {
+      "id": "arete-izquierdo",
+      "ruta": "retrato.piezas/arete-izquierdo.png",
+      "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
+    },
+    {
+      "id": "arete-derecho",
+      "ruta": "retrato.piezas/arete-derecho.png",
+      "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
+    },
+    {
+      "id": "cabello-izquierdo",
+      "ruta": "retrato.piezas/cabello-izquierdo.png",
+      "hash": "sha256:cb562c1dba726b8bbbe40f6114b935e897f1acdef31fc93f0f8245f1c5231069"
+    },
+    {
+      "id": "cabello-derecho",
+      "ruta": "retrato.piezas/cabello-derecho.png",
+      "hash": "sha256:6c16160585dda357696e984fa49fdbe1e54fbdd4c21becba27c8eed8111e7d6c"
+    },
+    {
+      "id": "flequillo",
+      "ruta": "retrato.piezas/flequillo.png",
+      "hash": "sha256:6853adefa4c27d9fc6aabc1854645c4221cb99d62d5031ef612f3d8fa21d2f34"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "toma-1",
+          "duracion": 6.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 1.02,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "cabello-atras",
+                    "fuente": "cabello-atras",
+                    "origen": [
+                      352.0,
+                      327.0
+                    ],
+                    "grosor": 0.35
+                  },
+                  {
+                    "id": "cuello",
+                    "fuente": "cuello",
+                    "origen": [
+                      544.0,
+                      855.0
+                    ],
+                    "grosor": 0.75,
+                    "padre": "torso"
+                  },
+                  {
+                    "id": "torso",
+                    "fuente": "torso",
+                    "origen": [
+                      101.0,
+                      1122.0
+                    ],
+                    "grosor": 0.5
+                  },
+                  {
+                    "id": "solapa-izquierda",
+                    "fuente": "solapa-izquierda",
+                    "origen": [
+                      467.0,
+                      1033.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 22,
+                    "padre": "torso"
+                  },
+                  {
+                    "id": "solapa-derecha",
+                    "fuente": "solapa-derecha",
+                    "origen": [
+                      694.0,
+                      1033.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 22,
+                    "padre": "torso"
+                  },
+                  {
+                    "id": "cabeza",
+                    "fuente": "cabeza",
+                    "origen": [
+                      476.0,
+                      377.0
+                    ],
+                    "grosor": 0.8,
+                    "padre": "cuello",
+                    "pivote": [
+                      700,
+                      960
+                    ],
+                    "relieve": [
+                      {
+                        "x": 700,
+                        "y": 800,
+                        "altura": 30,
+                        "radio": 70
+                      },
+                      {
+                        "x": 700,
+                        "y": 735,
+                        "altura": 14,
+                        "radio": 50
+                      },
+                      {
+                        "x": 595,
+                        "y": 690,
+                        "altura": -9,
+                        "radio": 62
+                      },
+                      {
+                        "x": 805,
+                        "y": 690,
+                        "altura": -9,
+                        "radio": 62
+                      },
+                      {
+                        "x": 700,
+                        "y": 893,
+                        "altura": 10,
+                        "radio": 60
+                      }
+                    ]
+                  },
+                  {
+                    "id": "arete-izquierdo",
+                    "fuente": "arete-izquierdo",
+                    "origen": [
+                      475.0,
+                      876.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 5,
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "arete-derecho",
+                    "fuente": "arete-derecho",
+                    "origen": [
+                      867.0,
+                      876.0
+                    ],
+                    "perfil": "bisel",
+                    "radio": 5,
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "cabello-izquierdo",
+                    "fuente": "cabello-izquierdo",
+                    "origen": [
+                      350.0,
+                      280.0
+                    ],
+                    "grosor": 0.5,
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "cabello-derecho",
+                    "fuente": "cabello-derecho",
+                    "origen": [
+                      732.0,
+                      276.0
+                    ],
+                    "grosor": 0.5,
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "flequillo",
+                    "fuente": "flequillo",
+                    "origen": [
+                      441.0,
+                      305.0
+                    ],
+                    "grosor": 0.4,
+                    "padre": "cabeza"
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -30,
+                "luz_altura": 26,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 2.2,
+                "sombra": "#7a6a9c",
+                "tinta": "#20121c",
+                "acabado": "pintado"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 26,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 6.0,
+                      "valor": -26,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "cabeza",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 3,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": -4,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 6.0,
+                      "valor": 3,
+                      "curva": "ease-in-out"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

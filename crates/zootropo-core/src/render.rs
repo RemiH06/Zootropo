@@ -825,7 +825,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
     ];
     let colores_originales = p.colores_originales;
     let pv = &capa.volumen.as_ref().unwrap().parametros;
-    let (bandas, brillo, borde, contorno) = (pv.bandas, pv.brillo, pv.borde, pv.contorno);
+    let (bandas, brillo, borde, contorno, acabado) = (pv.bandas, pv.brillo, pv.borde, pv.contorno, pv.acabado);
     let vista = Vista {
         giro: capa.valor(Parametro::Giro, pv.giro, t),
         inclinacion: capa.valor(Parametro::Inclinacion, pv.inclinacion, t),
@@ -858,6 +858,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         color: if colores_originales { None } else { Some(base) },
         sombra: v.sombra,
         tinta: v.tinta,
+        acabado,
     };
     v.lienzo.dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
     destino.draw_pixmap(

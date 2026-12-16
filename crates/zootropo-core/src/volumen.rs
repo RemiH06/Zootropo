@@ -7,12 +7,13 @@
 //! Todo en `f64` con sumas en orden fijo y senos de `libm`: el mismo cuadro da los
 //! mismos bytes en nativo y en WASM (RNF-V2-01). La cámara es ortográfica.
 
+pub mod acabado;
 pub mod malla;
 pub mod relieve;
 
 use crate::color::Rgba;
 use crate::contorno::Punto;
-use crate::proyecto::PuntoRelieve;
+use crate::proyecto::{Acabado, PuntoRelieve};
 use crate::raster::Imagen;
 use crate::{Result, error};
 use malla::Malla;
@@ -39,6 +40,11 @@ const PASADAS_BISEL: usize = 8;
 /// delante de las de abajo donde se tapan: sin margen, sus superficies se pelean.
 const MARGEN_PROFUNDIDAD: f64 = 1.0;
 
+/// Cuánto se inclina la normal en la orilla de una cara plana al iluminarla, como si
+/// fuera apenas convexa. Con una sola normal, toda la cara cambiaba de banda en el mismo
+/// cuadro; así el corte la cruza al girar. La geometría no cambia.
+const COMBA: f64 = 0.5;
+
 /// Vértice del muñeco: posición en pixeles del lienzo del personaje, x a la derecha,
 /// y hacia abajo y z hacia quien mira (con giro 0); el grosor y la profundidad ya
 /// van aplicados.
@@ -54,6 +60,8 @@ struct Vertice {
     /// en facetas.
     u: f64,
     g: [f64; 2],
+    /// Comba de una cara plana, solo para la luz (`COMBA`).
+    comba: [f64; 2],
 }
 
 /// Una pieza inflada: frente, espalda en espejo y la costura compartida en su plano medio.
@@ -177,6 +185,7 @@ pub struct Estilo {
     /// Tinte que multiplica al color en la banda más oscura.
     pub sombra: Rgba,
     pub tinta: Rgba,
+    pub acabado: Acabado,
 }
 
 impl Default for Estilo {
@@ -190,6 +199,7 @@ impl Default for Estilo {
             color: Some(Rgba([242, 234, 216, 255])),
             sombra: Rgba([88, 80, 128, 255]),
             tinta: Rgba([16, 14, 20, 255]),
+            acabado: Acabado::Vinilo,
         }
     }
 }
@@ -271,6 +281,12 @@ impl Muneco {
         for (i, ((malla, inflado, textura), e)) in preparadas.into_iter().zip(&entradas).enumerate() {
             let d = geometrica(i)?;
             let mut pieza = Pieza::nueva(malla, &inflado, textura, e.origen, e.grosor, d);
+            // Un fondo que llena la imagen sí es plano.
+            if e.imagen.completa {
+                for v in &mut pieza.vertices {
+                    v.comba = [0.0, 0.0];
+                }
+            }
             pieza.sesgo = prueba[i] - d;
             pieza.padre = e.padre;
             let centro = match (e.pivote, e.padre) {
@@ -307,6 +323,21 @@ impl Pieza {
         let n = m.puntos.len();
         // Frente: índices 0..n. Espalda: n..2n, salvo el borde, que es el mismo vértice.
         let mut vertices = Vec::with_capacity(2 * n);
+        let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for p in &m.puntos {
+            for k in 0..2 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        let radio = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / 2.0).max(1.0);
+        let comba = |p: Punto, raiz: f64| {
+            if f.con_cara {
+                [0, 1].map(|k| COMBA * raiz * (p[k] - (lo[k] + hi[k]) / 2.0) / radio)
+            } else {
+                [0.0, 0.0]
+            }
+        };
         let mut espalda = vec![0u32; n];
         for i in 0..n {
             let raiz = if m.en_borde[i] { 0.0 } else { (2.0 * f.q[i]).sqrt() };
@@ -326,6 +357,7 @@ impl Pieza {
                 uv: [x, y],
                 u: f.q[i],
                 g,
+                comba: comba(m.puntos[i], raiz),
             });
         }
         for i in 0..n {
@@ -726,6 +758,8 @@ pub struct Lienzo {
     alto: usize,
     profundidad: Vec<f32>,
     color: Vec<[u8; 4]>,
+    /// Solo con el acabado pintado, y solo la caja del muñeco.
+    muestras: acabado::Muestras,
 }
 
 impl Lienzo {
@@ -736,6 +770,7 @@ impl Lienzo {
             alto: alto as usize,
             profundidad: vec![f32::NEG_INFINITY; a * h],
             color: vec![[0; 4]; a * h],
+            muestras: acabado::Muestras::default(),
         }
     }
 
@@ -817,9 +852,26 @@ impl Lienzo {
             [sa * ce, -se, ca * ce]
         };
         let medio = normalizar([luz[0], luz[1], luz[2] + 1.0]);
+        let pintado = estilo.acabado == Acabado::Pintado;
+        let zona = acabado::Zona { caja, ancho_m };
+        if pintado {
+            let n = zona.ancho() * zona.alto() * MUESTREO * MUESTREO;
+            self.muestras.normal.resize(n, [0; 4]);
+            self.muestras.id.clear();
+            self.muestras.id.resize(n, 0);
+        }
+        // Tamaño de las manchas del ruido, en pixeles del dibujo.
+        let grano = (muneco.lado * 0.035).max(1.0);
+        let Lienzo {
+            profundidad,
+            color,
+            muestras,
+            ..
+        } = self;
+        let tam = (self.ancho * MUESTREO, self.alto * MUESTREO);
         // De la pieza de arriba a la de abajo: lo que queda tapado falla la prueba de
         // profundidad antes de sombrearse.
-        for ((pieza, pantalla), w) in muneco.piezas.iter().zip(&pantallas).zip(&mundos).rev() {
+        for (k_pieza, ((pieza, pantalla), w)) in muneco.piezas.iter().zip(&pantallas).zip(&mundos).enumerate().rev() {
             let eje_z = girar(w, [0.0, 0.0, 1.0]);
             let tex = &pieza.textura;
             // Parte horizontal de la normal (−g·∇u), ya girada.
@@ -828,14 +880,20 @@ impl Lienzo {
                 .iter()
                 .map(|v| girar(w, [-v.g[0], -v.g[1], 0.0]))
                 .collect();
+            let comba: Vec<[f64; 3]> = pieza
+                .vertices
+                .iter()
+                .map(|v| girar(w, [v.comba[0], v.comba[1], 0.0]))
+                .collect();
             for (j, t) in pieza.triangulos.iter().enumerate() {
                 let z = if j < pieza.frente { eje_z } else { eje_z.map(|c| -c) };
                 let idx = [t[0] as usize, t[1] as usize, t[2] as usize];
                 let v = idx.map(|i| pantalla[i]);
                 let n = idx.map(|i| horizontal[i]);
+                let cb = idx.map(|i| comba[i]);
                 let u = idx.map(|i| pieza.vertices[i].u);
                 let uv = idx.map(|i| pieza.vertices[i].uv);
-                self.rasterizar(v, true, |b| {
+                rasterizar(profundidad, tam, v, true, |i, b| {
                     let base = match estilo.color {
                         Some(c) => c.0,
                         None => {
@@ -858,7 +916,22 @@ impl Lienzo {
                         let a = [nn[0] - h * z[0], nn[1] - h * z[1], nn[2] - h * z[2]];
                         punto3(a, a) < CARA_LISA * CARA_LISA * h * h
                     };
-                    sombrear(base, nn, luz, medio, estilo, !lisa)
+                    let nn = [0, 1, 2].map(|k| nn[k] + b[0] * cb[0][k] + b[1] * cb[1][k] + b[2] * cb[2][k]);
+                    if pintado {
+                        let u = (b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0]) / grano;
+                        let w = (b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1]) / grano;
+                        let id = k_pieza as u16 + 1;
+                        // Manchas alargadas, como pasadas de pincel, más un grano fino.
+                        let r = 0.65 * acabado::ruido(u * 1.6 + w * 0.5, w * 0.6, id as u32)
+                            + 0.35 * acabado::ruido(u * 5.0, w * 3.0, id as u32 + 77);
+                        let n = normalizar(nn);
+                        let l = zona.local(i);
+                        muestras.normal[l] = [n[0], n[1], n[2], r].map(acabado::a_i16);
+                        muestras.id[l] = id;
+                        color[i] = base;
+                    } else {
+                        color[i] = sombrear(base, nn, luz, medio, estilo, !lisa);
+                    }
                 });
             }
         }
@@ -872,12 +945,19 @@ impl Lienzo {
             let tinta = estilo.tinta.0;
             for ((pieza, pantalla), w) in muneco.piezas.iter().zip(&pantallas).zip(&mundos) {
                 let mut de_espaldas = Vec::with_capacity(pantalla.len());
+                let tex = &pieza.textura;
                 let casco: Vec<[f64; 3]> = pantalla
                     .iter()
                     .zip(&pieza.vertices)
                     .map(|(p, v)| {
                         let n = girar(w, v.n);
                         de_espaldas.push(n[2] < -CASCO_OCULTO);
+                        // Del lado de la luz, la línea se adelgaza.
+                        let ancho = if pintado {
+                            ancho * (0.95 - 0.6 * (n[0] * luz[0] + n[1] * luz[1]).clamp(-0.2, 1.0))
+                        } else {
+                            ancho
+                        };
                         [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje]
                     })
                     .collect();
@@ -887,9 +967,26 @@ impl Lienzo {
                         continue;
                     }
                     let v = [casco[t[0] as usize], casco[t[1] as usize], casco[t[2] as usize]];
-                    self.rasterizar(v, false, |_| tinta);
+                    if !pintado {
+                        rasterizar(profundidad, tam, v, false, |i, _| color[i] = tinta);
+                        continue;
+                    }
+                    // La línea es el color de su pieza, oscurecido hacia la tinta.
+                    let [x, y] = pieza.vertices[t[0] as usize].uv;
+                    let x = (x.max(0.0) as usize).min(tex.ancho as usize - 1);
+                    let y = (y.max(0.0) as usize).min(tex.alto as usize - 1);
+                    let c = estilo.color.map_or(tex.pixeles[y * tex.ancho as usize + x], |c| c.0);
+                    let linea = [0, 1, 2].map(|k| ((c[k] as u32 * 30 + tinta[k] as u32 * 70) / 100) as u8);
+                    rasterizar(profundidad, tam, v, false, |i, _| {
+                        color[i] = [linea[0], linea[1], linea[2], 255];
+                        muestras.id[zona.local(i)] = acabado::TINTA;
+                    });
                 }
             }
+        }
+
+        if pintado {
+            acabado::iluminar(muestras, zona, profundidad, color, luz, muneco.lado * k, estilo);
         }
 
         // Promedio de cada bloque de muestras: cobertura y color premultiplicado.
@@ -900,7 +997,7 @@ impl Lienzo {
                 for sy in 0..MUESTREO {
                     let fila = (y * MUESTREO + sy) * ancho_m + x * MUESTREO;
                     // Cada muestra es opaca o vacía (ceros): ya está premultiplicada.
-                    for c in &self.color[fila..fila + MUESTREO] {
+                    for c in &color[fila..fila + MUESTREO] {
                         for k in 0..4 {
                             suma[k] += c[k] as u32;
                         }
@@ -913,59 +1010,64 @@ impl Lienzo {
             }
         }
     }
+}
 
-    /// Rellena las muestras cuyo centro cae dentro del triángulo y pasa el z-buffer.
-    /// Con `frente`, solo si se ve de frente (área positiva); si no, solo de espaldas.
-    /// La regla arriba-izquierda evita pintar dos veces una arista compartida.
-    fn rasterizar(&mut self, v: [[f64; 3]; 3], frente: bool, mut color: impl FnMut([f64; 3]) -> [u8; 4]) {
-        let area = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[1][1] - v[0][1]) * (v[2][0] - v[0][0]);
-        if area == 0.0 || (area > 0.0) != frente {
-            return;
-        }
-        // Siempre en el sentido positivo para las funciones de arista.
-        let v = if area > 0.0 { v } else { [v[0], v[2], v[1]] };
-        let area = area.abs();
-        let (w, h) = ((self.ancho * MUESTREO) as f64, (self.alto * MUESTREO) as f64);
-        let x0 = v.iter().map(|p| p[0]).fold(f64::MAX, f64::min).max(0.0);
-        let x1 = v.iter().map(|p| p[0]).fold(f64::MIN, f64::max).min(w - 1.0);
-        let y0 = v.iter().map(|p| p[1]).fold(f64::MAX, f64::min).max(0.0);
-        let y1 = v.iter().map(|p| p[1]).fold(f64::MIN, f64::max).min(h - 1.0);
-        if x0 > x1 || y0 > y1 {
-            return;
-        }
-        // Arista de a a b; con y hacia abajo y área positiva, adentro es positivo.
-        let arista =
-            |a: [f64; 3], b: [f64; 3], px: f64, py: f64| (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
-        // Una arista compartida va en sentidos opuestos en sus dos triángulos: solo uno
-        // de los dos sentidos la incluye.
-        let incluye = |a: [f64; 3], b: [f64; 3]| {
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            (dy == 0.0 && dx > 0.0) || dy < 0.0
-        };
-        let aristas = [(v[1], v[2]), (v[2], v[0]), (v[0], v[1])];
-        let incl = aristas.map(|(a, b)| incluye(a, b));
-        let ancho_m = self.ancho * MUESTREO;
-        // Muestras con centro (i + 0.5) dentro de la caja.
-        let (xa, xb) = ((x0 - 0.5).ceil().max(0.0), (x1 - 0.5).floor());
-        let (ya, yb) = ((y0 - 0.5).ceil().max(0.0), (y1 - 0.5).floor());
-        if xb < xa || yb < ya {
-            return;
-        }
-        for y in ya as usize..=yb as usize {
-            let py = y as f64 + 0.5;
-            for x in xa as usize..=xb as usize {
-                let px = x as f64 + 0.5;
-                let e = [0, 1, 2].map(|k| arista(aristas[k].0, aristas[k].1, px, py));
-                if (0..3).any(|k| e[k] < 0.0 || (e[k] == 0.0 && !incl[k])) {
-                    continue;
-                }
-                let b = [e[0] / area, e[1] / area, e[2] / area];
-                let z = (b[0] * v[0][2] + b[1] * v[1][2] + b[2] * v[2][2]) as f32;
-                let i = y * ancho_m + x;
-                if z > self.profundidad[i] {
-                    self.profundidad[i] = z;
-                    self.color[i] = color(b);
-                }
+/// Rellena las muestras cuyo centro cae dentro del triángulo y pasa el z-buffer.
+/// `escribir` recibe la muestra y sus coordenadas baricéntricas.
+/// Con `frente`, solo si se ve de frente (área positiva); si no, solo de espaldas.
+/// La regla arriba-izquierda evita pintar dos veces una arista compartida.
+fn rasterizar(
+    profundidad: &mut [f32],
+    (ancho_m, alto_m): (usize, usize),
+    v: [[f64; 3]; 3],
+    frente: bool,
+    mut escribir: impl FnMut(usize, [f64; 3]),
+) {
+    let area = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[1][1] - v[0][1]) * (v[2][0] - v[0][0]);
+    if area == 0.0 || (area > 0.0) != frente {
+        return;
+    }
+    // Siempre en el sentido positivo para las funciones de arista.
+    let v = if area > 0.0 { v } else { [v[0], v[2], v[1]] };
+    let area = area.abs();
+    let (w, h) = (ancho_m as f64, alto_m as f64);
+    let x0 = v.iter().map(|p| p[0]).fold(f64::MAX, f64::min).max(0.0);
+    let x1 = v.iter().map(|p| p[0]).fold(f64::MIN, f64::max).min(w - 1.0);
+    let y0 = v.iter().map(|p| p[1]).fold(f64::MAX, f64::min).max(0.0);
+    let y1 = v.iter().map(|p| p[1]).fold(f64::MIN, f64::max).min(h - 1.0);
+    if x0 > x1 || y0 > y1 {
+        return;
+    }
+    // Arista de a a b; con y hacia abajo y área positiva, adentro es positivo.
+    let arista = |a: [f64; 3], b: [f64; 3], px: f64, py: f64| (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
+    // Una arista compartida va en sentidos opuestos en sus dos triángulos: solo uno
+    // de los dos sentidos la incluye.
+    let incluye = |a: [f64; 3], b: [f64; 3]| {
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        (dy == 0.0 && dx > 0.0) || dy < 0.0
+    };
+    let aristas = [(v[1], v[2]), (v[2], v[0]), (v[0], v[1])];
+    let incl = aristas.map(|(a, b)| incluye(a, b));
+    // Muestras con centro (i + 0.5) dentro de la caja.
+    let (xa, xb) = ((x0 - 0.5).ceil().max(0.0), (x1 - 0.5).floor());
+    let (ya, yb) = ((y0 - 0.5).ceil().max(0.0), (y1 - 0.5).floor());
+    if xb < xa || yb < ya {
+        return;
+    }
+    for y in ya as usize..=yb as usize {
+        let py = y as f64 + 0.5;
+        for x in xa as usize..=xb as usize {
+            let px = x as f64 + 0.5;
+            let e = [0, 1, 2].map(|k| arista(aristas[k].0, aristas[k].1, px, py));
+            if (0..3).any(|k| e[k] < 0.0 || (e[k] == 0.0 && !incl[k])) {
+                continue;
+            }
+            let b = [e[0] / area, e[1] / area, e[2] / area];
+            let z = (b[0] * v[0][2] + b[1] * v[1][2] + b[2] * v[2][2]) as f32;
+            let i = y * ancho_m + x;
+            if z > profundidad[i] {
+                profundidad[i] = z;
+                escribir(i, b);
             }
         }
     }

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
-use zootropo_core::proyecto::{ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, PuntoRelieve};
+use zootropo_core::proyecto::{Acabado, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, PuntoRelieve};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const AJUSTES: Ajustes = Ajustes {
@@ -331,6 +331,65 @@ fn el_brillo_no_llena_una_cara_plana() {
 }
 
 /// Una pieza que no es PNG ni JPG se rechaza al preparar, con mensaje claro.
+/// La cara de un bisel no cambia de banda completa de un cuadro a otro: el corte la
+/// cruza. Con una sola normal por cara, en algún paso cambiaba casi todo.
+#[test]
+fn una_cara_plana_no_cambia_de_luz_de_golpe() {
+    for acabado in [Acabado::Vinilo, Acabado::Pintado] {
+        let mut pieza = PiezaVolumen::nueva("disco", "disco");
+        pieza.perfil = Perfil::Bisel;
+        pieza.radio = Some(8.0);
+        let v = ParametrosVolumen {
+            piezas: vec![pieza],
+            contorno: 0.0,
+            acabado,
+            ..Default::default()
+        };
+        let (p, assets) = proyecto(&volumen_json(&v), GIRO);
+        let ajustes = Ajustes {
+            fps: 24,
+            ..AJUSTES
+        };
+        let mut r = Renderizador::preparar(&p, "t", &assets, ajustes).unwrap();
+        let cuadros: Vec<Vec<u8>> = (0..48).map(|i| r.dibujar(i).data().to_vec()).collect();
+        let fondo = cuadros[0][..4].to_vec();
+        let mut peor = 0.0f64;
+        for par in cuadros.windows(2) {
+            let (mut cara, mut cambian) = (0, 0);
+            for (a, b) in par[0].chunks(4).zip(par[1].chunks(4)) {
+                if a != fondo && b != fondo {
+                    cara += 1;
+                    cambian += a.iter().zip(b).any(|(x, y)| x.abs_diff(*y) > 12) as usize;
+                }
+            }
+            peor = peor.max(cambian as f64 / cara as f64);
+        }
+        assert!(peor > 0.0 && peor < 0.25, "{acabado:?}: cambia {:.0} % en un cuadro", peor * 100.0);
+    }
+}
+
+/// El acabado pintado es determinista, no depende del orden de los cuadros y deja igual
+/// la silueta (solo cambia la luz).
+#[test]
+fn el_acabado_pintado_es_determinista() {
+    let v = |acabado| ParametrosVolumen {
+        contorno: 0.0,
+        acabado,
+        ..Default::default()
+    };
+    let (p, assets) = proyecto(&volumen_json(&v(Acabado::Pintado)), GIRO);
+    let a = hashes(&p, &assets, &[0, 3, 7]);
+    let b = hashes(&p, &assets, &[7, 0, 3]);
+    assert_eq!([&a[0], &a[1], &a[2]], [&b[1], &b[2], &b[0]]);
+    let (q, _) = proyecto(&volumen_json(&v(Acabado::Vinilo)), GIRO);
+    let silueta = |p: &Proyecto| -> Vec<bool> {
+        let mut r = Renderizador::preparar(p, "t", &assets, AJUSTES).unwrap();
+        r.transparente(true);
+        r.dibujar(3).data().chunks(4).map(|c| c[3] > 0).collect()
+    };
+    assert_eq!(silueta(&p), silueta(&q));
+}
+
 #[test]
 fn un_svg_no_es_fuente_de_volumen() {
     let (p, mut assets) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");

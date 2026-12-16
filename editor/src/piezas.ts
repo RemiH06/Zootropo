@@ -20,9 +20,10 @@ function volumenInicial(piezas: PiezaVolumen[]): ParametrosVolumen {
     bandas: 3,
     brillo: true,
     borde: true,
-    contorno: 3,
-    sombra: '#585080',
-    tinta: '#100e14',
+    contorno: 2.2,
+    sombra: '#7a6a9c',
+    tinta: '#20121c',
+    acabado: 'pintado',
   };
 }
 

@@ -107,6 +107,8 @@ export interface ParametrosVolumen {
   contorno: number;
   sombra: string;
   tinta: string;
+  /** Sin él, `vinilo`: cada pieza se ilumina por su lado. */
+  acabado?: 'vinilo' | 'pintado';
 }
 
 export interface Capa {

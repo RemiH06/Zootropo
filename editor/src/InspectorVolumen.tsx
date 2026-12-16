@@ -195,6 +195,15 @@ export function SeccionMuneco({ editor, r }: { editor: Editor; r: RutaCapa }) {
       <CamposAnimables editor={editor} r={r} lista={animablesDe(capa)} />
       <h3>Acabado</h3>
       <CampoOpciones
+        etiqueta="Luz"
+        valor={v.acabado ?? 'vinilo'}
+        opciones={[
+          { valor: 'pintado', etiqueta: 'Pintada' },
+          { valor: 'vinilo', etiqueta: 'Por pieza' },
+        ]}
+        onCambio={(a) => poner({ acabado: a === 'pintado' ? 'pintado' : undefined })}
+      />
+      <CampoOpciones
         etiqueta="Bandas de luz"
         valor={String(v.bandas)}
         opciones={[

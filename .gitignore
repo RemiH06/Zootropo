@@ -35,3 +35,4 @@ editor/*.tsbuildinfo
 # Taller: binarios de Odin
 taller/**/*.exe
 taller/**/*.pdb
+__pycache__/
