@@ -65,7 +65,7 @@ Ninguno. Todo está escrito desde cero a partir de la descripción publicada de 
 | Componentes conexas y seguimiento de bordes sobre las esquinas de pixel | Definiciones de libro | `vectorizar/regiones.rs` |
 | Adelgazamiento | Guo y Hall, "Parallel thinning with two-subiteration algorithms", CACM 32(3), 1989 | `vectorizar/esqueleto.rs` |
 | Simplificación de polilíneas | Ramer (1972); Douglas y Peucker (1973) | `vectorizar/simplificar.rs` |
-| Morphing por interpolación de coeficientes de Fourier, con alineación de inicio y sentido por mínimos cuadrados y ajuste fino con una parábola | Definiciones de libro (la DFT es lineal; interpolación parabólica de un mínimo) | `morph.rs`, `render.rs` |
+| Morphing por interpolación de coeficientes de Fourier, con alineación de inicio y sentido por mínimos cuadrados y ajuste fino con una parábola | Definiciones de libro (la DFT es lineal; interpolación parabólica de un mínimo) | `morph.rs`, `capas/trazo.rs` |
 | Espacio de color Oklab | Björn Ottosson, "A perceptual color space for image processing" (2020); las matrices se publicaron en dominio público | `color.rs` |
 | Curvas de easing: Bézier cúbica de (0, 0) a (1, 1) invertida en x por bisección; ease-in, ease-out y ease-in-out con los puntos de control de CSS | W3C, CSS Easing Functions Level 1 (los valores de las palabras clave) | `pistas.rs` |
 

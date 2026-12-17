@@ -305,7 +305,7 @@ mod pruebas {
     const PX: f64 = 864.0;
 
     fn por_densidad(figuras: &[Figura]) -> Vec<usize> {
-        crate::render::muestras_por_contorno(figuras, 256)
+        crate::capas::trazo::muestras_por_contorno(figuras, 256)
     }
 
     fn circulo(n: usize, inicio: f64, sentido: f64) -> Figura {

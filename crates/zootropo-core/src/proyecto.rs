@@ -4,7 +4,8 @@
 //! la representación más corta que se lee de vuelta igual, así que guardar, abrir y
 //! volver a guardar da el mismo archivo byte a byte (RF-11).
 
-use crate::capas::Capa;
+use crate::capas::trazo::ParametrosFourier;
+use crate::capas::{Capa, es_cero};
 use crate::cine::ParametrosCine;
 use crate::color::Rgba;
 use crate::ora;
@@ -38,10 +39,6 @@ use std::path::Path;
 /// - 9: la `capa` de un asset, que lee el PNG de adentro de un `.ora`. Sin ella, el
 ///   asset es el archivo completo, como antes.
 pub const VERSION: u32 = 9;
-
-/// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
-/// cerca de un segundo por contorno.
-pub const MAX_MUESTRAS: u32 = 16_384;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,62 +90,6 @@ pub struct Toma {
     /// aplica con fondo transparente.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cine: Option<ParametrosCine>,
-}
-
-/// Cómo se reparte el avance entre los contornos de una capa.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Orden {
-    /// Todos los contornos se dibujan a la vez.
-    #[default]
-    Simultaneo,
-    /// Uno tras otro, en el orden de la fuente; cada uno recibe una parte del avance
-    /// proporcional a su largo. Solo el que se está dibujando muestra epiciclos.
-    Secuencial,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ParametrosFourier {
-    /// N: puntos del contorno más largo para la DFT (par). Los demás contornos de la
-    /// capa reciben la misma densidad, con un mínimo de 8.
-    pub muestras: u32,
-    /// K: epiciclos usados (de 1 a N).
-    pub terminos: u32,
-    /// Fracción dibujada del recorrido, de 0 a 1.
-    pub avance: f64,
-    #[serde(default)]
-    pub orden: Orden,
-    /// Grosor del trazo en pixeles de referencia (1 = 1 px a 1080p).
-    pub grosor: f64,
-    /// Lado mayor de la figura como fracción del lado menor del cuadro.
-    pub escala: f64,
-    pub color: String,
-    /// Usa el color de cada figura de la fuente (relleno del SVG, color de la región)
-    /// en vez de `color`, cuando lo tiene.
-    #[serde(default)]
-    pub colores_originales: bool,
-    /// Opacidad del relleno de las figuras cerradas, de 0 a 1. En orden secuencial,
-    /// cada figura se rellena cuando termina de dibujarse.
-    #[serde(default)]
-    pub relleno: f64,
-    /// Dibuja los círculos y brazos de los epiciclos (RF-17).
-    pub epiciclos: bool,
-    pub color_epiciclos: String,
-    /// Solo en `morph`: 0 es la fuente, 1 el primer destino, 1.5 la mitad entre el
-    /// primero y el segundo. Se omite en 0.
-    #[serde(default, skip_serializing_if = "es_cero")]
-    pub forma: f64,
-    /// Corrimiento del centro en fracciones del ancho del cuadro. Se omite en 0.
-    #[serde(default, skip_serializing_if = "es_cero")]
-    pub x: f64,
-    /// Corrimiento del centro en fracciones del alto, hacia abajo. Se omite en 0.
-    #[serde(default, skip_serializing_if = "es_cero")]
-    pub y: f64,
-    /// Giro sobre el centro de la figura, en grados y en el sentido de las manecillas.
-    /// Se omite en 0.
-    #[serde(default, skip_serializing_if = "es_cero")]
-    pub rotacion: f64,
 }
 
 /// Cómo se ilumina un muñeco.
@@ -527,32 +468,6 @@ impl ParametrosVolumen {
     }
 }
 
-fn es_cero(v: &f64) -> bool {
-    *v == 0.0
-}
-
-impl Default for ParametrosFourier {
-    fn default() -> Self {
-        ParametrosFourier {
-            muestras: 1024,
-            terminos: 1024,
-            avance: 1.0,
-            orden: Orden::Simultaneo,
-            grosor: 4.0,
-            escala: 0.8,
-            color: "#f2ead8".into(),
-            colores_originales: false,
-            relleno: 0.0,
-            epiciclos: true,
-            color_epiciclos: "#8f88b880".into(),
-            forma: 0.0,
-            x: 0.0,
-            y: 0.0,
-            rotacion: 0.0,
-        }
-    }
-}
-
 impl Proyecto {
     pub fn desde_json(texto: &str) -> Result<Proyecto> {
         // Se lee la versión antes que el resto para dar un error claro con archivos más nuevos.
@@ -755,39 +670,4 @@ pub fn validar_resolucion([ancho, alto]: [u32; 2]) -> Result<()> {
         ));
     }
     Ok(())
-}
-
-impl ParametrosFourier {
-    pub fn validar(&self) -> Result<()> {
-        if self.muestras < 4 || !self.muestras.is_multiple_of(2) || self.muestras > MAX_MUESTRAS {
-            return Err(error!(
-                "muestras = {} debe ser par, de 4 a {MAX_MUESTRAS}",
-                self.muestras
-            ));
-        }
-        if self.terminos < 1 || self.terminos > self.muestras {
-            return Err(error!(
-                "terminos = {} debe ir de 1 a muestras ({})",
-                self.terminos, self.muestras
-            ));
-        }
-        if !(0.0..=1.0).contains(&self.avance) {
-            return Err(error!("avance = {} fuera de 0 a 1", self.avance));
-        }
-        if !(self.forma >= 0.0 && self.forma.is_finite()) {
-            return Err(error!("forma = {} debe ser 0 o más", self.forma));
-        }
-        if !(0.0..=1.0).contains(&self.relleno) {
-            return Err(error!("relleno = {} fuera de 0 a 1", self.relleno));
-        }
-        if !(self.grosor > 0.0 && self.grosor.is_finite()) || !(self.escala > 0.0 && self.escala.is_finite()) {
-            return Err(error!("grosor y escala deben ser positivos"));
-        }
-        if ![self.x, self.y, self.rotacion].iter().all(|v| v.is_finite()) {
-            return Err(error!("x, y y rotacion deben ser finitos"));
-        }
-        Rgba::desde_hex(&self.color)?;
-        Rgba::desde_hex(&self.color_epiciclos)?;
-        Ok(())
-    }
 }

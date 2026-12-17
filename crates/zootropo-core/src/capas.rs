@@ -9,11 +9,12 @@
 
 pub mod dunas;
 pub mod humo;
+pub mod trazo;
 
 use crate::color::Rgba;
 use crate::pistas::{Parametro, Pista};
-use crate::proyecto::{ParametrosFourier, ParametrosVolumen, Toma};
-use crate::render::CapaPreparada;
+use crate::proyecto::{ParametrosVolumen, Toma};
+use crate::render::CapaVolumen;
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
 use dunas::{Dunas, ParametrosDunas};
@@ -21,6 +22,7 @@ use humo::{Humo, ParametrosHumo};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use tiny_skia::Pixmap;
+use trazo::{ParametrosFourier, Trazo};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -130,9 +132,23 @@ pub(crate) fn preparar(capa: &Capa, c: &Contexto, assets: &BTreeMap<String, Vec<
     Ok(match capa.tipo {
         TipoCapa::Humo => Box::new(Humo::preparar(capa, c)?),
         TipoCapa::Dunas => Box::new(Dunas::preparar(capa, c)?),
-        // Estas tres todavía viven en `render`.
-        TipoCapa::Fourier | TipoCapa::Morph | TipoCapa::Volumen => Box::new(CapaPreparada::preparar(capa, c, assets)?),
+        TipoCapa::Fourier | TipoCapa::Morph => Box::new(Trazo::preparar(capa, assets)?),
+        // Todavía vive en `render`.
+        TipoCapa::Volumen => Box::new(CapaVolumen::preparar(capa, c, assets)?),
     })
+}
+
+/// Los bytes del asset `id`.
+pub(crate) fn contenido<'a>(assets: &'a BTreeMap<String, Vec<u8>>, id: &str) -> Result<&'a [u8]> {
+    assets
+        .get(id)
+        .map(Vec::as_slice)
+        .ok_or_else(|| error!("falta el contenido del asset {id}"))
+}
+
+/// Para omitir en el JSON los campos que valen 0.
+pub(crate) fn es_cero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 /// Lo que toda capa puede animar: sus parámetros fijos y las pistas que los reemplazan.
@@ -236,24 +252,7 @@ impl Capa {
             }
         }
         self.parametros.validar().map_err(|e| error!("capa {}: {e}", self.id))?;
-        let morph = self.tipo == TipoCapa::Morph;
-        if morph && self.destinos.is_empty() {
-            return Err(error!("capa {}: una capa morph necesita al menos un destino", self.id));
-        }
-        if !morph && !self.destinos.is_empty() {
-            return Err(error!("capa {}: «destinos» solo aplica a capas morph", self.id));
-        }
-        if self.parametros.forma > self.destinos.len() as f64 {
-            return Err(error!(
-                "capa {}: forma = {} pasa del último destino ({})",
-                self.id,
-                self.parametros.forma,
-                self.destinos.len()
-            ));
-        }
-        if !morph && self.pistas.iter().any(|p| p.parametro == Parametro::Forma) {
-            return Err(error!("capa {}: la pista de forma solo aplica a capas morph", self.id));
-        }
+        trazo::validar_morph(self)?;
         if let Some(v) = self.bloque("volumen", &self.volumen, TipoCapa::Volumen)? {
             v.validar().map_err(|e| error!("capa {}: {e}", self.id))?;
         }

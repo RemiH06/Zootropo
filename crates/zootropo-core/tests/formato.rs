@@ -6,8 +6,9 @@
 
 use std::path::Path;
 use zootropo_core::capas::TipoCapa;
+use zootropo_core::capas::trazo::Orden;
 use zootropo_core::pistas::Curva;
-use zootropo_core::proyecto::{Asset, Orden, Proyecto, VERSION};
+use zootropo_core::proyecto::{Asset, Proyecto, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const FIJO_V9: &str = include_str!("fixtures/v9.zoo.json");
