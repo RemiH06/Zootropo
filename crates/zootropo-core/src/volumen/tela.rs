@@ -4,7 +4,7 @@
 //! simulación que arrastrar.
 
 use super::Vertice;
-use crate::proyecto::Onda;
+use crate::capas::volumen::Onda;
 
 /// Cómo está la tela de una pieza en un cuadro.
 #[derive(Debug, Clone, Copy, PartialEq)]

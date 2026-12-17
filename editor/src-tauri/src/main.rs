@@ -13,7 +13,8 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, State, Wry};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder, FilePath};
 use zootropo::{Salidas, renderizar, ruta_relativa};
-use zootropo_core::proyecto::{Asset, PiezaVolumen, Proyecto};
+use zootropo_core::capas::volumen::PiezaVolumen;
+use zootropo_core::proyecto::{Asset, Proyecto};
 use zootropo_core::render::Ajustes;
 
 /// Archivo del proyecto abierto: los assets se resuelven desde su carpeta.

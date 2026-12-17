@@ -10,11 +10,11 @@
 pub mod dunas;
 pub mod humo;
 pub mod trazo;
+pub mod volumen;
 
 use crate::color::Rgba;
 use crate::pistas::{Parametro, Pista};
-use crate::proyecto::{ParametrosVolumen, Toma};
-use crate::render::CapaVolumen;
+use crate::proyecto::Toma;
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
 use dunas::{Dunas, ParametrosDunas};
@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use tiny_skia::Pixmap;
 use trazo::{ParametrosFourier, Trazo};
+use volumen::{CapaVolumen, ParametrosVolumen};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -42,6 +43,16 @@ pub enum TipoCapa {
     Humo,
     /// Un desierto con su cielo, dibujado por fórmula (ver `ParametrosDunas`).
     Dunas,
+}
+
+impl TipoCapa {
+    pub(crate) fn es_morph(self) -> bool {
+        self == TipoCapa::Morph
+    }
+
+    pub(crate) fn es_volumen(self) -> bool {
+        self == TipoCapa::Volumen
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -104,9 +115,10 @@ impl Cuadro<'_> {
 
 /// Una capa lista para dibujar cualquier cuadro.
 pub(crate) trait Preparada {
-    /// Si puede tomar los valores de `capa` sin prepararse de nuevo. Lo que puede fallar
-    /// se hace aquí y se guarda aparte, sin cambiar lo que se dibuja: se revisan todas
-    /// las capas antes de retocar la primera.
+    /// Si puede tomar los valores de `capa`, de un proyecto ya validado (solo las capas de
+    /// un tipo traen su bloque), sin prepararse de nuevo. Lo que puede fallar se hace aquí
+    /// y se guarda aparte, sin cambiar lo que se dibuja: se revisan todas las capas antes
+    /// de retocar la primera.
     fn revisar(&mut self, capa: &Capa) -> Result<bool>;
 
     /// Toma los valores de `capa`, que ya pasó por `revisar`.
@@ -133,7 +145,6 @@ pub(crate) fn preparar(capa: &Capa, c: &Contexto, assets: &BTreeMap<String, Vec<
         TipoCapa::Humo => Box::new(Humo::preparar(capa, c)?),
         TipoCapa::Dunas => Box::new(Dunas::preparar(capa, c)?),
         TipoCapa::Fourier | TipoCapa::Morph => Box::new(Trazo::preparar(capa, assets)?),
-        // Todavía vive en `render`.
         TipoCapa::Volumen => Box::new(CapaVolumen::preparar(capa, c, assets)?),
     })
 }
@@ -221,7 +232,7 @@ impl Capa {
 
     /// Revisa la capa dentro de su toma; `assets` son los ids que existen.
     pub(crate) fn validar(&self, toma: &Toma, assets: &HashSet<&str>) -> Result<()> {
-        let volumen = self.tipo == TipoCapa::Volumen;
+        let volumen = self.tipo.es_volumen();
         // Las que se dibujan por fórmula no llevan asset y solo animan lo común.
         let formula = matches!(self.tipo, TipoCapa::Humo | TipoCapa::Dunas);
         if (volumen || formula) != self.fuente.is_empty() {
@@ -262,51 +273,7 @@ impl Capa {
                 self.id
             ));
         }
-        for p in &self.pistas {
-            let visible = p.parametro == Parametro::Visible;
-            let tela = matches!(p.parametro, Parametro::Onda | Parametro::Dobla);
-            let mueve = matches!(p.parametro, Parametro::MueveX | Parametro::MueveY);
-            let Some(id) = &p.pieza else {
-                if visible || mueve || tela {
-                    return Err(error!(
-                        "capa {}: la pista de {:?} necesita en «pieza» lo que anima",
-                        self.id, p.parametro
-                    ));
-                }
-                continue;
-            };
-            let pieza = self.volumen.iter().flat_map(|v| &v.piezas).find(|q| &q.id == id);
-            if visible {
-                if !matches!(pieza, Some(q) if q.detalle) {
-                    return Err(error!(
-                        "capa {}: la pista visible anima «{id}», que no es un detalle",
-                        self.id
-                    ));
-                }
-                continue;
-            }
-            if tela && pieza.is_some_and(|q| q.onda.is_none() || q.detalle) {
-                return Err(error!("capa {}: la pieza «{id}» no tiene «onda» que animar", self.id));
-            }
-            if (mueve || tela) && pieza.is_some() {
-                continue;
-            }
-            if !matches!(pieza, Some(q) if !q.detalle) {
-                return Err(error!(
-                    "capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle",
-                    self.id, p.parametro
-                ));
-            }
-            if !matches!(
-                p.parametro,
-                Parametro::Giro | Parametro::Inclinacion | Parametro::Rotacion
-            ) {
-                return Err(error!(
-                    "capa {}: una pieza solo anima giro, inclinacion, rotacion, mueve_x o mueve_y, no {:?}",
-                    self.id, p.parametro
-                ));
-            }
-        }
+        volumen::validar_pistas(self)?;
         if let Some(p) = self.pistas.iter().filter(|p| p.pieza.is_none()).find(|p| {
             p.parametro.es_de_volumen() != volumen
                 && !matches!(

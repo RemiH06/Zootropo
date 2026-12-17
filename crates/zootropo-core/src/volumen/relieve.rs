@@ -13,8 +13,8 @@
 //! Todo en `f64` con `ln` de `libm`: mismos bytes en nativo y en WASM.
 
 use super::malla::Malla;
+use crate::capas::volumen::PuntoRelieve;
 use crate::contorno::Punto;
-use crate::proyecto::PuntoRelieve;
 use crate::{Result, error};
 
 /// Puntos del contorno como mucho que entran al sistema (fijan el cero en la orilla).

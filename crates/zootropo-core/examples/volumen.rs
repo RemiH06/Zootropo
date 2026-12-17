@@ -8,8 +8,8 @@
 use std::path::Path;
 use std::time::Instant;
 use tiny_skia::{Pixmap, PixmapPaint, Transform};
-use zootropo_core::capas::TipoCapa;
-use zootropo_core::proyecto::{ParametrosVolumen, Proyecto};
+use zootropo_core::capas::volumen::ParametrosVolumen;
+use zootropo_core::proyecto::Proyecto;
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const CELDA: u32 = 360;
@@ -31,7 +31,7 @@ fn main() {
         // La primera toma con una capa volumen; sin pistas, el giro lo pone la lámina.
         let toma_id = proyecto
             .tomas()
-            .find(|t| t.capas.iter().any(|c| c.tipo == TipoCapa::Volumen))
+            .find(|t| t.capas.iter().any(|c| c.volumen.is_some()))
             .expect("el proyecto no tiene capas volumen")
             .id
             .clone();

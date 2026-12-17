@@ -10,7 +10,7 @@
 //!   a varias distancias, pegada al suelo.
 //! - Cada cuadro sale solo de su número.
 
-use super::{Capa, Comun, Contexto, Cuadro, Preparada, TipoCapa};
+use super::{Capa, Comun, Contexto, Cuadro, Preparada};
 use crate::color::Rgba;
 use crate::hilos;
 use crate::pistas::Parametro;
@@ -149,7 +149,7 @@ impl ParametrosDunas {
             Rgba::desde_hex(c).map_err(|e| error!("dunas: {e}"))?;
         }
         if let Some(f) = &self.figura
-            && !toma.capas.iter().any(|q| q.id == *f && q.tipo == TipoCapa::Volumen)
+            && !toma.capas.iter().any(|q| q.id == *f && q.tipo.es_volumen())
         {
             return Err(error!("la figura «{f}» no es una capa volumen de la toma"));
         }
@@ -187,7 +187,7 @@ impl Dunas {
 
 impl Preparada for Dunas {
     fn revisar(&mut self, capa: &Capa) -> Result<bool> {
-        Ok(capa.tipo == TipoCapa::Dunas)
+        Ok(capa.dunas.is_some())
     }
 
     fn retocar(&mut self, capa: &Capa, c: &Contexto) -> Result<()> {

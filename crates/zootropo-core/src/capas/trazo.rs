@@ -138,7 +138,7 @@ impl ParametrosFourier {
 /// Reglas de `destinos` y `forma`, que solo son de las capas morph. Se revisan en todas:
 /// en las demás esos campos están prohibidos.
 pub(super) fn validar_morph(capa: &Capa) -> Result<()> {
-    let morph = capa.tipo == TipoCapa::Morph;
+    let morph = capa.tipo.es_morph();
     if morph && capa.destinos.is_empty() {
         return Err(error!("capa {}: una capa morph necesita al menos un destino", capa.id));
     }
@@ -481,7 +481,7 @@ fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<Figur
 
 impl Trazo {
     pub fn preparar(capa: &Capa, assets: &BTreeMap<String, Vec<u8>>) -> Result<Trazo> {
-        let morph = capa.tipo == TipoCapa::Morph;
+        let morph = capa.tipo.es_morph();
         let (transiciones, centro, lado) = if morph {
             let datos = std::iter::once(&capa.fuente)
                 .chain(&capa.destinos)

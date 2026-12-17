@@ -4,7 +4,8 @@
 
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
-use zootropo_core::proyecto::{Acabado, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, PuntoRelieve};
+use zootropo_core::capas::volumen::{Acabado, ParametrosVolumen, Perfil, PiezaVolumen, PuntoRelieve};
+use zootropo_core::proyecto::Proyecto;
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const AJUSTES: Ajustes = Ajustes {

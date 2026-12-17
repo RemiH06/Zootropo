@@ -15,9 +15,9 @@ mod tela;
 
 pub use tela::Tela;
 
+use crate::capas::volumen::{Acabado, PuntoRelieve};
 use crate::color::Rgba;
 use crate::contorno::Punto;
-use crate::proyecto::{Acabado, PuntoRelieve};
 use crate::raster::Imagen;
 use crate::ruido::ruido;
 use crate::{Result, error, hilos};
@@ -1393,7 +1393,7 @@ mod pruebas {
         let m = disco(100.0);
         let pieza = |altura: f64| {
             let mut f = Inflado::de(&m, None);
-            let punto = crate::proyecto::PuntoRelieve {
+            let punto = crate::capas::volumen::PuntoRelieve {
                 x: 0.0,
                 y: 0.0,
                 altura,

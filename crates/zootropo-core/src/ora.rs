@@ -5,7 +5,7 @@
 //! que ya venía con `png`) y se verifica el CRC de cada archivo. Los PNG salen con
 //! sus bytes tal cual: el hash de una pieza no cambia por leerla de aquí.
 
-use crate::proyecto::PiezaVolumen;
+use crate::capas::volumen::PiezaVolumen;
 use crate::raster::Imagen;
 use crate::volumen::malla::silueta;
 use crate::{Result, error};

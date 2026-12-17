@@ -4,8 +4,9 @@
 
 use crate::ruta_relativa;
 use std::path::{Path, PathBuf};
+use zootropo_core::capas::volumen::PiezaVolumen;
 use zootropo_core::ora::{self, CapaOra};
-use zootropo_core::proyecto::{Asset, PiezaVolumen, Proyecto};
+use zootropo_core::proyecto::{Asset, Proyecto};
 use zootropo_core::raster::Imagen;
 use zootropo_core::volumen::malla::silueta;
 use zootropo_core::{Result, error};
@@ -308,8 +309,8 @@ fn hacia_adentro(x: i64, y: i64, ancho: i64, alto: i64, mascara: &[bool]) -> (i6
 mod pruebas {
     use super::*;
     use zootropo_core::capas::TipoCapa;
+    use zootropo_core::capas::volumen::{ParametrosVolumen, PuntoRelieve};
     use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-    use zootropo_core::proyecto::{ParametrosVolumen, PuntoRelieve};
 
     /// Un rectángulo opaco en un lienzo de 100 × 100.
     fn rect(x0: u32, y0: u32, x1: u32, y1: u32) -> Imagen {

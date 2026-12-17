@@ -9,7 +9,7 @@
 //! - Se dibuja a `cadencia` dibujos por segundo aunque el video lleve más cuadros: a 12
 //!   se mueve «a doses», como la animación a mano.
 
-use super::{Capa, Comun, Contexto, Cuadro, Preparada, TipoCapa};
+use super::{Capa, Comun, Contexto, Cuadro, Preparada};
 use crate::color::Rgba;
 use crate::hilos;
 use crate::pistas::Parametro;
@@ -134,7 +134,7 @@ impl Humo {
 
 impl Preparada for Humo {
     fn revisar(&mut self, capa: &Capa) -> Result<bool> {
-        Ok(capa.tipo == TipoCapa::Humo)
+        Ok(capa.humo.is_some())
     }
 
     fn retocar(&mut self, capa: &Capa, c: &Contexto) -> Result<()> {
