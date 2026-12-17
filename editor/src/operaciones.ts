@@ -72,7 +72,8 @@ const VECTORIZACION: ParametrosVectorizacion = {
 };
 
 export function esRaster(p: Proyecto, id: string | undefined): boolean {
-  return /\.(png|jpe?g)$/i.test(p.assets.find((a) => a.id === id)?.ruta ?? '');
+  const a = p.assets.find((x) => x.id === id);
+  return !!a && (a.capa !== undefined || /\.(png|jpe?g)$/i.test(a.ruta));
 }
 
 /** La vectorización es obligatoria si la capa usa un PNG o JPG y prohibida si no. */

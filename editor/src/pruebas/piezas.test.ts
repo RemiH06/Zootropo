@@ -41,6 +41,11 @@ describe('muñecos', () => {
     expect(capa(q, r2).volumen!.piezas[1]).toMatchObject({ id: 'cuerpo', fuente: 'cuerpo-2' });
     // La misma versión reusa los assets.
     expect(agregarMuneco(p, r, importado)[0].assets).toHaveLength(4);
+    // Dos capas iguales de un mismo .ora son dos assets.
+    const deOra = { ...importado, assets: importado.assets.map((a) => ({ ...a, ruta: 'gato.ora', capa: a.id })) };
+    const [o] = agregarMuneco(proyectoVacio(), r, deOra);
+    valido(o);
+    expect(o.assets.map((a) => a.capa)).toEqual(['cola', 'cuerpo', 'cabeza', 'ojos']);
   });
 
   it('una pieza no se cose a sí misma, a sus hijas ni a un detalle', () => {

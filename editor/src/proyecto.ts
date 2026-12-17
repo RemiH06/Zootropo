@@ -174,6 +174,8 @@ export interface Escena {
 export interface Asset {
   id: string;
   ruta: string;
+  /** Si `ruta` es un `.ora`, el id de la capa que se usa. */
+  capa?: string;
   hash: string;
 }
 
@@ -187,7 +189,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 8;
+export const VERSION = 9;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';

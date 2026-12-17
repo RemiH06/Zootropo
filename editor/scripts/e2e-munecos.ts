@@ -5,11 +5,12 @@
 //   npm run wasm && node scripts/e2e-munecos.ts [carpeta para capturas]
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { Nucleo } from '../src/nucleo.ts';
 import type { PiezaVolumen, Proyecto } from '../src/proyecto.ts';
+import { leerAsset } from './assets.ts';
 import { anotar, campo, capturas, cerrar, cli, cuadros, erroresConsola, fingido, hashLienzo, page, raiz, sha256, verificar } from './e2e-comun.ts';
 
 const boton = (nombre: string | RegExp) => page.getByRole('button', { name: nombre });
@@ -47,7 +48,10 @@ async function arrastrar(de: { x: number; y: number }, a: { x: number; y: number
 try {
   const trabajo = mkdtempSync(join(tmpdir(), 'zootropo-muneco-'));
   fingido.proyecto = join(trabajo, 'gato.zoo.json');
-  fingido.porElegir = [join(raiz, 'muestras/gato-piezas.ora')];
+  // Una copia, para guardarle cambios como haría Krita.
+  const ora = join(trabajo, 'gato.ora');
+  copyFileSync(join(raiz, 'muestras/gato-piezas.ora'), ora);
+  fingido.porElegir = [ora];
   await boton('Proyecto nuevo').click();
   await page.waitForTimeout(300);
 
@@ -56,7 +60,9 @@ try {
   await page.locator('.mesa svg').waitFor({ timeout: 30_000 });
   verificar((await estado()).includes('6 piezas'), `importa 6 piezas: «${await estado()}»`);
   verificar((await pieza('oreja-derecha')).padre === 'cabeza' && (await pieza('cola')).padre === 'cuerpo', 'los padres vienen propuestos');
-  anotar('Importar: 6 piezas con padres propuestos, sin tocar el JSON');
+  verificar((await guardado()).assets.every((a) => a.ruta === 'gato.ora' && a.capa === a.id), 'los assets son capas del .ora');
+  verificar(!readdirSync(trabajo).some((f) => f.endsWith('.piezas')), 'y no se copió ningún PNG');
+  anotar('Importar: 6 piezas con padres propuestos, leídas del .ora, sin tocar el JSON');
   await campo(page, 'Duración (s)', '2');
   const giro = (await guardado()).escenas[0].tomas[0].capas[0].pistas[0].keyframes;
   verificar(giro.at(-1)!.t === 2, 'al acortar la toma, el giro sigue llegando hasta el final');
@@ -150,7 +156,7 @@ try {
   await page.waitForTimeout(1500);
   const proyecto = await guardado();
   const nucleo = await Nucleo.crear(readFileSync(join(raiz, 'target/wasm32-unknown-unknown/release/zootropo_wasm.wasm')));
-  for (const a of proyecto.assets) nucleo.asset(a.id, readFileSync(join(dirname(fingido.proyecto), a.ruta)));
+  for (const a of proyecto.assets) nucleo.asset(a.id, leerAsset(trabajo, a));
   nucleo.cargar(fingido.guardado, 'toma-1', 480, 270, 24);
   verificar((await hashLienzo(page)) === sha256(nucleo.dibujar(20)), 'el cuadro 20 del lienzo es el del núcleo');
   anotar('RNF-03: el cuadro del muñeco en el lienzo es idéntico al del núcleo');
@@ -164,12 +170,11 @@ try {
   // Otra versión del dibujo: la cabeza corrida y sin cola. Los ajustes se quedan.
   const otro = join(trabajo, 'gato-2');
   mkdirSync(otro);
-  const carpeta = join(trabajo, dirname(proyecto.assets[0].ruta));
-  for (const f of readdirSync(carpeta)) if (f !== 'cola.png') copyFileSync(join(carpeta, f), join(otro, f));
-  copyFileSync(join(carpeta, 'cuerpo.png'), join(otro, 'cabeza.png'));
+  for (const a of proyecto.assets) if (a.id !== 'cola') writeFileSync(join(otro, `${a.id}.png`), leerAsset(trabajo, a));
+  copyFileSync(join(otro, 'cuerpo.png'), join(otro, 'cabeza.png'));
   fingido.porElegir = [otro];
   const hashAntes = await hashLienzo(page);
-  await boton('Cambiar el dibujo por otra versión').click();
+  await boton('Actualizar el dibujo').click();
   await page.waitForFunction(() => document.querySelector('.estado')?.textContent?.includes('Dibujo actualizado'));
   verificar((await estado()).includes('quitadas: cola'), `avisa qué cambió: «${await estado()}»`);
   const nueva = await pieza('cabeza');
@@ -216,6 +221,27 @@ try {
   const video = join(capturas, 'gato-del-editor.mov');
   const salida = execFileSync(cli, ['render', fingido.proyecto, '--salida', video, '--transparente', '--resolucion', '960x540'], { encoding: 'utf8' });
   anotar(`CLI sobre lo guardado: ${salida.trim().split('\n').join(' · ')}`);
+
+  // El .ora cambió en su lugar (guardar en Krita): al abrir se avisa, y actualizar lo arregla.
+  copyFileSync(join(raiz, 'muestras/remi/personaje.ora'), ora);
+  await boton('Abrir proyecto').click();
+  await page.waitForFunction(() => document.querySelector('.estado')?.textContent?.includes('cambió'));
+  fingido.porElegir = [ora];
+  await boton('Actualizar el dibujo').click();
+  await page.waitForFunction(() => document.querySelector('.estado')?.textContent?.includes('Dibujo actualizado'));
+  await page.waitForTimeout(3000);
+  const alDia = await guardado();
+  verificar(alDia.assets.every((a) => a.ruta === 'gato.ora' && leerAsset(trabajo, a).length > 0), 'los assets son los del .ora guardado');
+  const deNuevo = await Nucleo.crear(readFileSync(join(raiz, 'target/wasm32-unknown-unknown/release/zootropo_wasm.wasm')));
+  for (const a of alDia.assets) deNuevo.asset(a.id, leerAsset(trabajo, a));
+  await page.getByLabel('Calidad').selectOption('0.25');
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Home');
+  await cuadros(page, 5);
+  await page.waitForTimeout(2500);
+  deNuevo.cargar(fingido.guardado, 'toma-1', 480, 270, 24);
+  verificar((await hashLienzo(page)) === sha256(deNuevo.dibujar(5)), 'el lienzo muestra el dibujo guardado');
+  anotar('Dibujo guardado en su lugar: se avisa al abrir y «Actualizar el dibujo» lo pone al día');
 
   // Ventana mínima: nada se sale.
   await page.setViewportSize({ width: 960, height: 600 });

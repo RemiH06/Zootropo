@@ -132,7 +132,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
       const dePiezas = fuentesDePiezas(p);
       for (const a of p.assets) {
         if (enviados.current.get(a.id) === a.hash) continue;
-        const datos = await sistema.leerAsset(a.ruta, a.hash);
+        const datos = await sistema.leerAsset(a);
         if (dePiezas.has(a.id)) {
           const imagen = await leerImagen(datos);
           setImagenes((m) => new Map(m).set(a.id, imagen));
@@ -229,7 +229,7 @@ export function App({ nucleo, vista }: { nucleo: Nucleo; vista: VistaPrevia }) {
 
   const importarMuneco = async () => {
     try {
-      if (!ruta) throw new Error('Guarda el proyecto primero: las piezas se guardan junto a él');
+      if (!ruta) throw new Error('Guarda el proyecto primero: las piezas se guardan con ruta relativa a él');
       const importado = await sistema.importarMuneco();
       if (!importado) return;
       const [p, r] = agregarMuneco(reciente.current, sel, importado);

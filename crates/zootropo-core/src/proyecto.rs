@@ -7,6 +7,7 @@
 use crate::cine::ParametrosCine;
 use crate::color::Rgba;
 use crate::dunas::ParametrosDunas;
+use crate::ora;
 use crate::pistas::{Parametro, Pista};
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
@@ -34,7 +35,9 @@ use std::path::Path;
 /// - 7: pistas `mueve_x` y `mueve_y` de las piezas y detalles de un muñeco, y el
 ///   `recorte` de un detalle. Las capas de antes no cambian.
 /// - 8: capas `dunas`, el acabado `cine` de una toma y la `onda` de una pieza. Lo de antes no cambia.
-pub const VERSION: u32 = 8;
+/// - 9: la `capa` de un asset, que lee el PNG de adentro de un `.ora`. Sin ella, el
+///   asset es el archivo completo, como antes.
+pub const VERSION: u32 = 9;
 
 /// Tope de muestras por contorno: la DFT directa cuesta N², y con 16 384 ya tarda
 /// cerca de un segundo por contorno.
@@ -63,7 +66,11 @@ pub struct Asset {
     pub id: String,
     /// Ruta relativa a la carpeta del proyecto, con `/`.
     pub ruta: String,
-    /// `sha256:...` del archivo; si cambia, el render se detiene en vez de dar otro resultado.
+    /// Si `ruta` es un `.ora`, el id de la capa que se usa (el que da `ora::ids`). Sin
+    /// ella, el asset es el archivo completo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capa: Option<String>,
+    /// `sha256:...` del archivo, o del PNG de la capa; si cambia, el render se detiene en vez de dar otro resultado.
     pub hash: String,
 }
 
@@ -708,7 +715,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // De la 1 a la 8: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 9: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)
@@ -795,6 +802,9 @@ impl Proyecto {
             }
             if !a.hash.starts_with("sha256:") || a.hash.len() != 71 {
                 return Err(error!("asset {}: hash inválido «{}»", a.id, a.hash));
+            }
+            if a.capa.as_ref().is_some_and(String::is_empty) {
+                return Err(error!("asset {}: la capa está vacía; sin capa, omite el campo", a.id));
             }
         }
 
@@ -991,15 +1001,45 @@ impl Proyecto {
         })
     }
 
-    /// Lee los bytes de cada asset desde la carpeta del proyecto y verifica su hash.
+    /// Lee los bytes de cada asset desde la carpeta del proyecto y verifica su hash. Un
+    /// `.ora` se abre una sola vez aunque dé muchas capas.
     pub fn leer_assets(&self, carpeta: &Path) -> Result<BTreeMap<String, Vec<u8>>> {
         let mut salida = BTreeMap::new();
+        let mut oras: BTreeMap<&str, BTreeMap<String, Vec<u8>>> = BTreeMap::new();
         for a in &self.assets {
             let ruta = carpeta.join(&a.ruta);
-            let datos =
-                std::fs::read(&ruta).map_err(|e| error!("asset {}: no se pudo leer {}: {e}", a.id, ruta.display()))?;
+            let leer =
+                || std::fs::read(&ruta).map_err(|e| error!("asset {}: no se pudo leer {}: {e}", a.id, ruta.display()));
+            let datos = if let Some(capa) = &a.capa {
+                if !oras.contains_key(a.ruta.as_str()) {
+                    let (capas, _) =
+                        ora::leer(&leer()?).map_err(|e| error!("asset {}: {}: {e}", a.id, ruta.display()))?;
+                    let ids = ora::ids(&capas);
+                    oras.insert(&a.ruta, ids.into_iter().zip(capas.into_iter().map(|c| c.png)).collect());
+                }
+                let capas = &oras[a.ruta.as_str()];
+                let png = capas.get(capa).ok_or_else(|| {
+                    let hay: Vec<&str> = capas.keys().map(String::as_str).collect();
+                    error!(
+                        "asset {}: {} no tiene la capa «{capa}»; hay: {}.\nSi le cambiaste el nombre o la quitaste, usa «actualizar» con ese .ora.",
+                        a.id,
+                        ruta.display(),
+                        hay.join(", ")
+                    )
+                })?;
+                png.clone()
+            } else {
+                leer()?
+            };
             let hash = crate::sha256(&datos);
             if hash != a.hash {
+                if let Some(capa) = &a.capa {
+                    return Err(error!(
+                        "la capa «{capa}» de {} cambió desde que se agregó al proyecto (asset {}).\nSi el cambio es a propósito, usa «actualizar» con ese .ora en cada toma donde salga.",
+                        ruta.display(),
+                        a.id
+                    ));
+                }
                 return Err(error!(
                     "el asset {} cambió desde que se agregó al proyecto ({}).\n  guardado: {}\n  actual:   {}\nSi el cambio es a propósito, pon el hash actual en el proyecto.",
                     a.id,

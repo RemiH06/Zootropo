@@ -14,6 +14,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Nucleo } from '../src/nucleo.ts';
+import type { Proyecto } from '../src/proyecto.ts';
+import { leerAsset } from './assets.ts';
 import {
   anotar,
   campo,
@@ -44,8 +46,8 @@ try {
   await page.waitForTimeout(600);
   const enLienzo = await hashLienzo(page);
   const nucleo = await Nucleo.crear(readFileSync(join(raiz, 'target/wasm32-unknown-unknown/release/zootropo_wasm.wasm')));
-  const proyecto = JSON.parse(readFileSync(fingido.proyecto, 'utf8')) as { assets: { id: string; ruta: string }[] };
-  for (const a of proyecto.assets) nucleo.asset(a.id, readFileSync(join(dirname(fingido.proyecto), a.ruta)));
+  const proyecto = JSON.parse(readFileSync(fingido.proyecto, 'utf8')) as Proyecto;
+  for (const a of proyecto.assets) nucleo.asset(a.id, leerAsset(dirname(fingido.proyecto), a));
   nucleo.cargar(readFileSync(fingido.proyecto, 'utf8'), 'toma-1', 480, 270, 24);
   const esperado = sha256(nucleo.dibujar(60));
   verificar(enLienzo === esperado, `cuadro 60 del lienzo (${enLienzo}) igual al del núcleo (${esperado})`);
@@ -171,8 +173,8 @@ try {
   fingido.proyecto = join(raiz, 'ejemplos/escenas.zoo.json');
   await page.getByRole('button', { name: 'Abrir proyecto' }).click();
   await page.getByLabel('Calidad').selectOption('0.25');
-  const escenas = JSON.parse(readFileSync(fingido.proyecto, 'utf8')) as { assets: { id: string; ruta: string }[] };
-  for (const a of escenas.assets) nucleo.asset(a.id, readFileSync(join(dirname(fingido.proyecto), a.ruta)));
+  const escenas = JSON.parse(readFileSync(fingido.proyecto, 'utf8')) as Proyecto;
+  for (const a of escenas.assets) nucleo.asset(a.id, leerAsset(dirname(fingido.proyecto), a));
   for (const toma of ['dresscat', 'morph']) {
     await page.getByRole('button', { name: new RegExp(`^${toma} \\d`) }).click();
     await page.waitForTimeout(1500);

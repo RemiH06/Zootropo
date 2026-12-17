@@ -10,6 +10,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, chromium } from 'playwright';
 import { build, preview } from 'vite';
+import type { Asset } from '../src/proyecto.ts';
+import { hashDe, leerAsset } from './assets.ts';
 
 export const editor = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const raiz = join(editor, '..');
@@ -46,7 +48,7 @@ async function backend(cmd: string, args: Record<string, string>): Promise<unkno
       const archivo = fingido.porElegir.shift()!;
       return {
         ruta: relative(carpeta, archivo).replaceAll('\\', '/'),
-        hash: `sha256:${sha256(readFileSync(archivo))}`,
+        hash: hashDe(readFileSync(archivo)),
         nombre: archivo.split(/[\\/]/).at(-1),
       };
     }
@@ -73,9 +75,7 @@ async function backend(cmd: string, args: Record<string, string>): Promise<unkno
       };
     }
     case 'leer_asset': {
-      const datos = readFileSync(join(carpeta, args.ruta));
-      verificar(`sha256:${sha256(datos)}` === args.hash, `hash de ${args.ruta}`);
-      return { __bytes: datos.toString('base64') };
+      return { __bytes: leerAsset(carpeta, args as unknown as Asset).toString('base64') };
     }
     default:
       throw new Error(`comando sin fingir: ${cmd}`);

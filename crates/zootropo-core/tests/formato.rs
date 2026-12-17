@@ -1,14 +1,15 @@
 //! Pruebas del formato de proyecto con archivos fijos de cada versión.
 //!
-//! `fixtures/v1.zoo.json` a `v4.zoo.json` y `v8.zoo.json` no se regeneran: si una
+//! `fixtures/v1.zoo.json` a `v4.zoo.json`, `v8.zoo.json` y `v9.zoo.json` no se regeneran: si una
 //! versión futura del formato deja de abrirlos, la prueba falla (RNF-08). El de la 8
-//! tiene lo que trajeron las versiones 5 a 8 (volumen, humo, dunas y cine).
+//! tiene lo que trajeron las versiones 5 a 8 (volumen, humo, dunas y cine); el de la 9, piezas leídas de un `.ora`.
 
 use std::path::Path;
 use zootropo_core::pistas::Curva;
-use zootropo_core::proyecto::{Orden, Proyecto, TipoCapa, VERSION};
+use zootropo_core::proyecto::{Asset, Orden, Proyecto, TipoCapa, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
+const FIJO_V9: &str = include_str!("fixtures/v9.zoo.json");
 const FIJO_V8: &str = include_str!("fixtures/v8.zoo.json");
 const FIJO: &str = include_str!("fixtures/v4.zoo.json");
 const FIJO_V3: &str = include_str!("fixtures/v3.zoo.json");
@@ -21,6 +22,15 @@ fn fijo() -> Proyecto {
 
 fn carpeta_fijos() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+}
+
+/// El texto de un archivo fijo como se guarda hoy: solo cambia su número de versión.
+fn al_dia(texto: &str, version: u32) -> String {
+    texto.replacen(
+        &format!("\"version\": {version}"),
+        &format!("\"version\": {VERSION}"),
+        1,
+    )
 }
 
 /// RNF-08: un proyecto de la versión 1 abre, se migra y dibuja lo mismo que antes.
@@ -45,7 +55,7 @@ fn v2_abre_y_se_migra() {
     assert_eq!(v2.escenas[..], v4.escenas[..3]);
     assert_eq!(v2.assets[..], v4.assets[..4]);
     // Las capas fourier no escriben los campos nuevos: solo cambia la versión.
-    assert_eq!(v2.a_json(), FIJO_V2.replacen("\"version\": 2", "\"version\": 8", 1));
+    assert_eq!(v2.a_json(), al_dia(FIJO_V2, 2));
 }
 
 /// RNF-08: uno de la versión 3 abre y es la versión 4 sin la escena de curvas.
@@ -56,7 +66,7 @@ fn v3_abre_y_se_migra() {
     let v4 = fijo();
     assert_eq!(v3.escenas[..], v4.escenas[..4]);
     assert_eq!(v3.assets, v4.assets);
-    assert_eq!(v3.a_json(), FIJO_V3.replacen("\"version\": 3", "\"version\": 8", 1));
+    assert_eq!(v3.a_json(), al_dia(FIJO_V3, 3));
 }
 
 /// RNF-08: uno de la versión 8 abre, se guarda igual salvo el número de versión y cada
@@ -77,12 +87,65 @@ fn v8_abre_se_guarda_igual_y_se_dibuja() {
     };
 
     assert_eq!(v8.version, VERSION);
-    let version = format!("\"version\": {VERSION}");
-    assert_eq!(v8.a_json(), FIJO_V8.replacen("\"version\": 8", &version, 1));
+    assert_eq!(v8.a_json(), al_dia(FIJO_V8, 8));
     let desierto = cuadros("desierto");
     assert_eq!(desierto.len(), 8);
     assert!(desierto.windows(2).all(|par| par[0] != par[1]));
     assert_eq!(cuadros("vinilo").len(), 4);
+}
+
+/// RNF-08: uno de la versión 9, con piezas de un `.ora` y un PNG suelto, abre, se guarda
+/// igual y se dibuja.
+#[test]
+fn v9_abre_se_guarda_igual_y_se_dibuja() {
+    let v9 = Proyecto::desde_json(FIJO_V9).unwrap();
+    let assets = v9.leer_assets(&carpeta_fijos()).unwrap();
+    let ajustes = Ajustes {
+        resolucion: [160, 90],
+        fps: 2,
+    };
+
+    assert_eq!(v9.version, VERSION);
+    assert_eq!(v9.a_json(), al_dia(FIJO_V9, 9));
+    assert!(v9.assets.iter().any(|a| a.capa.is_none()) && v9.assets.iter().any(|a| a.capa.is_some()));
+    let mut r = Renderizador::preparar(&v9, "gato", &assets, ajustes).unwrap();
+    let cuadros: Vec<String> = (0..r.cuadros())
+        .map(|i| zootropo_core::sha256(r.dibujar(i).data()))
+        .collect();
+    assert_eq!(cuadros.len(), 4);
+    assert!(cuadros.windows(2).all(|par| par[0] != par[1]));
+}
+
+/// Lo que puede salir mal con una capa de un `.ora`: cada error dice qué pasó y qué hacer.
+#[test]
+fn errores_de_una_capa_de_ora() {
+    let leer = |cambio: &dyn Fn(&mut Asset)| {
+        let mut p = Proyecto::desde_json(FIJO_V9).unwrap();
+        let cabeza = p.assets.iter_mut().find(|a| a.id == "cabeza").unwrap();
+        cambio(cabeza);
+        p.validar()
+            .and_then(|()| p.leer_assets(&carpeta_fijos()))
+            .unwrap_err()
+            .0
+    };
+
+    let no_esta = leer(&|a| a.capa = Some("ala".into()));
+    assert!(
+        no_esta.contains("no tiene la capa «ala»; hay: cabeza") && no_esta.contains("«actualizar»"),
+        "{no_esta}"
+    );
+    let cambio = leer(&|a| a.hash = format!("sha256:{}", "0".repeat(64)));
+    assert!(
+        cambio.contains("la capa «cabeza»") && cambio.contains("«actualizar»"),
+        "{cambio}"
+    );
+    let no_es_ora = leer(&|a| a.ruta = "../../../../muestras/logo.png".into());
+    assert!(
+        no_es_ora.contains("logo.png") && no_es_ora.contains("no es un zip"),
+        "{no_es_ora}"
+    );
+    let vacia = leer(&|a| a.capa = Some(String::new()));
+    assert!(vacia.contains("asset cabeza") && vacia.contains("vacía"), "{vacia}");
 }
 
 /// RF-10 en una toma: las curvas se validan al abrir y una bezier fuera de rango se rechaza.
@@ -116,11 +179,7 @@ fn curvas_en_el_proyecto() {
 #[test]
 fn ida_y_vuelta_identica() {
     let texto = fijo().a_json();
-    assert_eq!(
-        texto,
-        FIJO.replacen("\"version\": 4", "\"version\": 8", 1),
-        "el archivo guardado difiere del original"
-    );
+    assert_eq!(texto, al_dia(FIJO, 4), "el archivo guardado difiere del original");
     assert_eq!(Proyecto::desde_json(&texto).unwrap().a_json(), texto);
 }
 
@@ -177,9 +236,10 @@ fn escenas_y_tomas_se_renderizan_por_separado() {
 
 #[test]
 fn rechaza_version_futura_con_mensaje_claro() {
-    let texto = FIJO.replacen("\"version\": 4", "\"version\": 9", 1);
+    let futura = VERSION + 1;
+    let texto = FIJO.replacen("\"version\": 4", &format!("\"version\": {futura}"), 1);
     let e = Proyecto::desde_json(&texto).unwrap_err();
-    assert!(e.0.contains("versión 9"), "{e}");
+    assert!(e.0.contains(&format!("versión {futura}")), "{e}");
 }
 
 #[test]

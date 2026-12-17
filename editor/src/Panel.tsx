@@ -48,7 +48,7 @@ export function Panel({ editor }: { editor: Editor }) {
             {proyecto.assets.map((a) => (
               <li key={a.id} title={a.ruta}>
                 <span className="item" style={{ cursor: 'default' }}>
-                  {a.id} <span className="sub">{a.ruta.split('/').at(-1)}</span>
+                  {a.id} <span className="sub">{a.ruta.split('/').at(-1)}{a.capa && ` · ${a.capa}`}</span>
                 </span>
               </li>
             ))}
@@ -172,7 +172,7 @@ export function Panel({ editor }: { editor: Editor }) {
             Piezas de {elegida.id}
             <BotonIcono
               icono="actualizar"
-              etiqueta="Cambiar el dibujo por otra versión, con los mismos ajustes"
+              etiqueta="Actualizar el dibujo, con los mismos ajustes"
               onClick={() => void editor.actualizarMuneco()}
             />
           </h2>

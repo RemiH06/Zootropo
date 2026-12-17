@@ -1106,6 +1106,7 @@ mod pruebas {
         let asset = Asset {
             id: "trebol".into(),
             ruta: "trebol.svg".into(),
+            capa: None,
             hash: crate::sha256(&svg),
         };
         let pistas = vec![Pista {
@@ -1233,6 +1234,7 @@ mod pruebas {
         let asset = Asset {
             id: "rect".into(),
             ruta: "rect.svg".into(),
+            capa: None,
             hash: crate::sha256(&svg),
         };
         let parametros = ParametrosFourier {

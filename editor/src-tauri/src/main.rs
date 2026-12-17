@@ -194,7 +194,7 @@ struct Importado {
 }
 
 /// Elige un personaje por capas (un `.ora` de Krita o varios PNG) y da sus piezas. Los
-/// PNG de un `.ora` quedan en una carpeta junto al proyecto, como con `zootropo importar`.
+/// archivos se quedan donde están, como con `zootropo importar`.
 #[tauri::command]
 async fn importar_muneco(app: AppHandle, estado: State<'_, Estado>) -> Resultado<Option<Importado>> {
     let proyecto = ruta_actual(&estado)?;
@@ -243,18 +243,36 @@ async fn actualizar_muneco(
 
 /// Bytes de un asset del proyecto, solo si su hash coincide.
 #[tauri::command]
-async fn leer_asset(estado: State<'_, Estado>, ruta: String, hash: String) -> Resultado<Response> {
-    if Path::new(&ruta).is_absolute() || ruta.contains('\\') {
+async fn leer_asset(
+    estado: State<'_, Estado>,
+    ruta: String,
+    capa: Option<String>,
+    hash: String,
+) -> Resultado<Response> {
+    bytes_de(&carpeta(&ruta_actual(&estado)?), &ruta, capa.as_deref(), &hash).map(Response::new)
+}
+
+/// El archivo, o el PNG de una capa si es un `.ora`. El error no dice el hash de lo que
+/// encontró: con él, la página podría pedir un archivo que no conoce.
+fn bytes_de(carpeta: &Path, ruta: &str, capa: Option<&str>, hash: &str) -> Resultado<Vec<u8>> {
+    if Path::new(ruta).is_absolute() || ruta.contains('\\') {
         return Err(format!("ruta de asset inválida «{ruta}»"));
     }
-    let archivo = carpeta(&ruta_actual(&estado)?).join(&ruta);
+    let archivo = carpeta.join(ruta);
     let datos = std::fs::read(&archivo).map_err(|e| format!("no se pudo leer {}: {e}", archivo.display()))?;
+    let datos = match capa {
+        Some(id) => zootropo_core::ora::png_de(&datos, id).map_err(|e| format!("{ruta}: {e}"))?,
+        None => datos,
+    };
     if zootropo_core::sha256(&datos) != hash {
-        return Err(format!(
-            "el archivo {ruta} cambió desde que se agregó al proyecto; vuelve a agregarlo"
-        ));
+        return Err(match capa {
+            Some(id) => format!(
+                "la capa «{id}» de {ruta} cambió desde que se agregó al proyecto; elige el muñeco y usa «Actualizar el dibujo» con ese .ora"
+            ),
+            None => format!("el archivo {ruta} cambió desde que se agregó al proyecto; vuelve a agregarlo"),
+        });
     }
-    Ok(Response::new(datos))
+    Ok(datos)
 }
 
 #[derive(Clone, Serialize)]
@@ -361,5 +379,25 @@ mod pruebas {
         assert_eq!(r("a/clip.zoo.json"), "clip.zoo.json");
         assert_eq!(r("a/clip.json"), "clip.zoo.json");
         assert_eq!(r("a/clip"), "clip.zoo.json");
+    }
+
+    /// Da el archivo o la capa que el proyecto conoce por su hash. Si no coincide, el
+    /// error no dice el hash real: con él se podría pedir cualquier archivo.
+    #[test]
+    fn bytes_de_un_archivo_y_de_una_capa() {
+        let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
+        let ora = std::fs::read(muestras.join("gato-piezas.ora")).unwrap();
+        let cabeza = zootropo_core::ora::png_de(&ora, "cabeza").unwrap();
+        let (hash_ora, hash_cabeza) = (zootropo_core::sha256(&ora), zootropo_core::sha256(&cabeza));
+        let pedir = |capa, hash: &str| bytes_de(&muestras, "gato-piezas.ora", capa, hash);
+
+        assert_eq!(pedir(Some("cabeza"), &hash_cabeza).unwrap(), cabeza);
+        assert_eq!(pedir(None, &hash_ora).unwrap(), ora);
+
+        let e = pedir(Some("cabeza"), &hash_ora).unwrap_err();
+        assert!(e.contains("Actualizar") && !e.contains(&hash_cabeza), "{e}");
+        let e = pedir(Some("ala"), &hash_cabeza).unwrap_err();
+        assert!(e.contains("no tiene la capa «ala»"), "{e}");
+        assert!(bytes_de(&muestras, "..\\x", None, &hash_ora).unwrap_err().contains("inválida"));
     }
 }

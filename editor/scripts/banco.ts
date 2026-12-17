@@ -9,6 +9,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Nucleo } from '../src/nucleo.ts';
+import type { Proyecto } from '../src/proyecto.ts';
+import { leerAsset } from './assets.ts';
 
 const [ruta, toma, resolucion = '1920x1080', fpsTexto] = process.argv.slice(2);
 if (!ruta || !toma) {
@@ -20,8 +22,8 @@ const wasm = await readFile(join(raiz, 'target/wasm32-unknown-unknown/release/zo
 const nucleo = await Nucleo.crear(wasm);
 
 const json = await readFile(ruta, 'utf8');
-const proyecto = JSON.parse(json) as { fps: number; assets: { id: string; ruta: string }[] };
-for (const a of proyecto.assets) nucleo.asset(a.id, await readFile(join(dirname(ruta), a.ruta)));
+const proyecto = JSON.parse(json) as Proyecto;
+for (const a of proyecto.assets) nucleo.asset(a.id, leerAsset(dirname(ruta), a));
 
 const [ancho, alto] = resolucion.split('x').map(Number);
 const fps = fpsTexto ? Number(fpsTexto) : proyecto.fps;

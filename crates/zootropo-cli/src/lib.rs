@@ -111,14 +111,22 @@ pub fn ruta_relativa(archivo: &Path, carpeta: &Path) -> Result<String> {
         p.canonicalize()
             .map_err(|e| error!("no se pudo resolver {}: {e}", p.display()))
     };
-    let (archivo, carpeta) = (absoluta(archivo)?, absoluta(carpeta)?);
+    relativa(&absoluta(archivo)?, &absoluta(carpeta)?).ok_or_else(|| {
+        error!(
+            "{} y el proyecto ({}) están en unidades de disco distintas; ponlos en la misma",
+            archivo.display(),
+            carpeta.display()
+        )
+    })
+}
+
+/// De una ruta absoluta a otra; `None` si no comparten ni la unidad.
+fn relativa(archivo: &Path, carpeta: &Path) -> Option<String> {
     let a: Vec<Component> = archivo.components().collect();
     let c: Vec<Component> = carpeta.components().collect();
     let comunes = a.iter().zip(&c).take_while(|(x, y)| x == y).count();
     if comunes == 0 {
-        return Err(error!(
-            "la figura y el proyecto están en unidades distintas; ponlos en la misma"
-        ));
+        return None;
     }
     let mut partes: Vec<String> = vec!["..".into(); c.len() - comunes];
     partes.extend(
@@ -126,5 +134,17 @@ pub fn ruta_relativa(archivo: &Path, carpeta: &Path) -> Result<String> {
             .iter()
             .map(|x| x.as_os_str().to_string_lossy().into_owned()),
     );
-    Ok(partes.join("/"))
+    Some(partes.join("/"))
+}
+
+#[cfg(all(test, windows))]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn relativa_solo_en_la_misma_unidad() {
+        let r = |a: &str| relativa(Path::new(a), Path::new(r"C:\clips\gato"));
+        assert_eq!(r(r"C:\dibujos\gato.ora").as_deref(), Some("../../dibujos/gato.ora"));
+        assert_eq!(r(r"D:\dibujos\gato.ora"), None);
+    }
 }

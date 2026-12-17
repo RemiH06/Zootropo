@@ -169,6 +169,9 @@ describe('capa nueva', () => {
     expect(tiempos('avance')).toEqual([[0, 0], [3, 1]]);
     expect(tiempos('forma')).toEqual([[4.4, 0], [8.6, 1]]);
     expect(c.vectorizacion?.modo).toBe('regiones');
+    // La capa de un .ora es un PNG: también se vectoriza.
+    const [q, d] = agregarAsset(proyectoVacio(), { ruta: 'yo.ora', capa: 'cara', hash: HASH }, 'cara');
+    expect(capa(agregarCapa(q, { escena: 0, toma: 0 }, 'fourier', d, [])[0], r0).vectorizacion?.modo).toBe('regiones');
     expect(c.parametros.relleno).toBe(1);
     expect(() => nucleo.validar(JSON.stringify(agregarCapa(p, { escena: 0, toma: 0 }, 'morph', a, [b])[0]))).not.toThrow();
   });

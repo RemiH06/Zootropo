@@ -34,7 +34,7 @@ export function agregarMuneco(p: Proyecto, r: RutaToma, importado: Importado): [
   // Un asset del proyecto puede tener ya ese id (otra versión del dibujo).
   const ids = new Map<string, string>();
   for (const a of importado.assets) {
-    const igual = assets.find((x) => x.ruta === a.ruta && x.hash === a.hash);
+    const igual = assets.find((x) => x.ruta === a.ruta && x.capa === a.capa && x.hash === a.hash);
     const id = igual?.id ?? idLibre(a.id, assets.map((x) => x.id));
     if (!igual) assets.push({ ...a, id });
     ids.set(a.id, id);

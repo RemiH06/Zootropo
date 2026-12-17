@@ -603,6 +603,148 @@ fn video_con_alfa() {
     std::fs::remove_dir_all(&c).unwrap();
 }
 
+/// El PNG de una capa de un `.ora`.
+fn png_de(ora: &Path, id: &str) -> Vec<u8> {
+    zootropo_core::ora::png_de(&std::fs::read(ora).unwrap(), id).unwrap()
+}
+
+/// Lo que hay en una carpeta, en orden.
+fn archivos_de(c: &Path) -> Vec<String> {
+    let mut nombres: Vec<String> = std::fs::read_dir(c)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    nombres.sort();
+    nombres
+}
+
+/// Formato 9: el mismo muñeco da los mismos cuadros si sus piezas se leen del `.ora` o de
+/// PNG sueltos, como las guardaba el formato 8. `actualizar` pasa el viejo al `.ora`.
+#[test]
+fn piezas_del_ora_o_de_png_dan_el_mismo_hash() {
+    let c = carpeta("ora-o-png");
+    let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
+    let ora = c.join("gato.ora");
+    std::fs::copy(muestras.join("gato-piezas.ora"), &ora).unwrap();
+    let del_ora = c.join("gato.zoo.json");
+    let o = zootropo(&["importar", ora.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let mut p: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&del_ora).unwrap()).unwrap();
+    p["version"] = 8.into();
+    std::fs::create_dir_all(c.join("gato.piezas")).unwrap();
+    for a in p["assets"].as_array_mut().unwrap() {
+        let id = a["id"].as_str().unwrap().to_string();
+        std::fs::write(c.join(format!("gato.piezas/{id}.png")), png_de(&ora, &id)).unwrap();
+        a["ruta"] = format!("gato.piezas/{id}.png").into();
+        a.as_object_mut().unwrap().remove("capa");
+    }
+    let de_png = c.join("gato-8.zoo.json");
+    std::fs::write(&de_png, p.to_string()).unwrap();
+    let render = |p: &Path| {
+        let o = zootropo(&["render", p.to_str().unwrap(), "--resolucion", "320x180", "--fps", "2"]);
+        assert!(o.status.success(), "{}", texto(&o));
+        hash(&o)
+    };
+
+    let esperado = render(&del_ora);
+    assert_eq!(render(&de_png), esperado);
+
+    let o = zootropo(&["actualizar", de_png.to_str().unwrap(), ora.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    assert_eq!(std::fs::read(&de_png).unwrap(), std::fs::read(&del_ora).unwrap());
+    std::fs::remove_dir_all(c.join("gato.piezas")).unwrap();
+    assert_eq!(render(&de_png), esperado);
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// Guardar en Krita cambia el `.ora` en su lugar: el render se detiene y dice que se use
+/// `actualizar`; con varias tomas, una vez en cada una.
+#[test]
+fn un_ora_guardado_otra_vez_pide_actualizar() {
+    let c = carpeta("ora-guardado");
+    let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
+    let ora = c.join("gato.ora");
+    std::fs::copy(muestras.join("gato-piezas.ora"), &ora).unwrap();
+    let ruta = c.join("gato.zoo.json");
+    assert!(zootropo(&["importar", ora.to_str().unwrap()]).status.success());
+    let mut p = zootropo_core::proyecto::Proyecto::cargar(&ruta).unwrap();
+    let mut otra = p.escenas[0].tomas[0].clone();
+    otra.id = "toma-2".into();
+    p.escenas[0].tomas.push(otra);
+    p.guardar(&ruta).unwrap();
+    let render = || {
+        let args = ["--toma", "toma-2", "--resolucion", "160x90", "--fps", "1"];
+        zootropo(&[&["render", ruta.to_str().unwrap()], &args[..]].concat())
+    };
+    let antes = hash(&render());
+
+    let (mut capas, tamano) = zootropo_core::ora::leer(&std::fs::read(&ora).unwrap()).unwrap();
+    let cuerpo = capas.iter().find(|x| x.nombre == "cuerpo").unwrap().png.clone();
+    capas.iter_mut().find(|x| x.nombre == "cabeza").unwrap().png = cuerpo;
+    std::fs::write(&ora, zootropo_core::ora::escribir(tamano, &capas)).unwrap();
+
+    for toma in ["toma-1", "toma-2"] {
+        let o = render();
+        assert!(!o.status.success());
+        assert!(
+            texto(&o).contains("la capa «cabeza»") && texto(&o).contains("«actualizar»"),
+            "{}",
+            texto(&o)
+        );
+        let o = zootropo(&[
+            "actualizar",
+            ruta.to_str().unwrap(),
+            ora.to_str().unwrap(),
+            "--toma",
+            toma,
+        ]);
+        assert!(o.status.success(), "{}", texto(&o));
+    }
+    let o = render();
+    assert!(o.status.success(), "{}", texto(&o));
+    assert_ne!(hash(&o), antes);
+    let p = zootropo_core::proyecto::Proyecto::cargar(&ruta).unwrap();
+    assert_eq!(p.assets.len(), 6, "los assets del dibujo viejo se van");
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
+/// `--empacar` lleva el `.ora` una vez, y el paquete da el mismo hash sin el original.
+#[test]
+fn lote_empaca_el_ora() {
+    let c = carpeta("empacar-ora");
+    let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
+    let (dibujos, clips) = (c.join("dibujos"), c.join("clips"));
+    std::fs::create_dir_all(&dibujos).unwrap();
+    let ora = dibujos.join("gato.ora");
+    std::fs::copy(muestras.join("gato-piezas.ora"), &ora).unwrap();
+    // `importar` crea la carpeta del proyecto si no existe.
+    let o = zootropo(&[
+        "importar",
+        ora.to_str().unwrap(),
+        "-o",
+        clips.join("gato.zoo.json").to_str().unwrap(),
+    ]);
+    assert!(o.status.success(), "{}", texto(&o));
+    let lote = clips.join("gato.lote.json");
+    let trabajo = r#"{ "proyecto": "gato.zoo.json", "resolucion": [160, 90], "fps": 1 }"#;
+    std::fs::write(&lote, format!(r#"{{ "version": 1, "trabajos": [{trabajo}] }}"#)).unwrap();
+    let correr = |lote: &Path| {
+        let o = zootropo(&["lote", lote.to_str().unwrap()]);
+        assert!(o.status.success(), "{}", texto(&o));
+        texto(&o).split("sha256 ").nth(1).unwrap()[..64].to_string()
+    };
+    let original = correr(&lote);
+
+    let paquete = c.join("paquete");
+    let o = zootropo(&["lote", lote.to_str().unwrap(), "--empacar", paquete.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", texto(&o));
+    assert_eq!(archivos_de(&paquete.join("dibujos")), ["gato.ora"]);
+    assert_eq!(archivos_de(&paquete.join("clips")), ["gato.lote.json", "gato.zoo.json"]);
+    std::fs::remove_dir_all(&dibujos).unwrap();
+    assert_eq!(correr(&paquete.join("clips/gato.lote.json")), original);
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
 /// RF-V2-01: `importar` de un .ora hecho por código crea un muñeco con una pieza por
 /// capa, en el orden del archivo y con los detalles pegados a la pieza de abajo; de una
 /// carpeta de PNG, en orden de nombre. El render es determinista.
@@ -610,8 +752,15 @@ fn video_con_alfa() {
 fn importar_ora_y_carpeta() {
     let c = carpeta("importar");
     let muestras = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
-    std::fs::copy(muestras.join("gato-piezas.ora"), c.join("gato.ora")).unwrap();
-    let o = zootropo(&["importar", c.join("gato.ora").to_str().unwrap()]);
+    let ora = c.join("gato.ora");
+    std::fs::copy(muestras.join("gato-piezas.ora"), &ora).unwrap();
+    let carpetas = || {
+        archivos_de(&c)
+            .into_iter()
+            .filter(|n| c.join(n).is_dir())
+            .collect::<Vec<_>>()
+    };
+    let o = zootropo(&["importar", ora.to_str().unwrap()]);
     assert!(o.status.success(), "{}", texto(&o));
     let ruta = c.join("gato.zoo.json");
     let proyecto: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&ruta).unwrap()).unwrap();
@@ -623,23 +772,45 @@ fn importar_ora_y_carpeta() {
         .iter()
         .map(|p| (p["id"].as_str().unwrap().to_string(), p["detalle"] == true))
         .collect();
-    let esperadas = ["cola", "cuerpo", "oreja-izquierda", "oreja-derecha", "cabeza", "detalle-ojos"];
+    let esperadas = [
+        "cola",
+        "cuerpo",
+        "oreja-izquierda",
+        "oreja-derecha",
+        "cabeza",
+        "detalle-ojos",
+    ];
     assert_eq!(piezas.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(), esperadas);
     assert_eq!(piezas.iter().filter(|p| p.1).count(), 1);
     assert_eq!(capa["volumen"]["piezas"][5]["padre"], "cabeza");
     // Padres propuestos por lo que comparten: todo cuelga del cuerpo, las orejas de la cabeza.
-    let padres: Vec<Option<&str>> = (0..5)
-        .map(|i| capa["volumen"]["piezas"][i]["padre"].as_str())
-        .collect();
-    assert_eq!(padres, [Some("cuerpo"), None, Some("cabeza"), Some("cabeza"), Some("cuerpo")]);
-    assert!(c.join("gato.piezas/cabeza.png").exists());
+    let padres: Vec<Option<&str>> = (0..5).map(|i| capa["volumen"]["piezas"][i]["padre"].as_str()).collect();
+    assert_eq!(
+        padres,
+        [Some("cuerpo"), None, Some("cabeza"), Some("cabeza"), Some("cuerpo")]
+    );
+    // Cada asset es su capa del .ora, sin copiar los PNG a ningún lado.
+    let assets = proyecto["assets"].as_array().unwrap();
+    assert_eq!(assets.len(), esperadas.len());
+    for (a, id) in assets.iter().zip(esperadas) {
+        assert_eq!(
+            (&a["id"], &a["capa"], &a["ruta"]),
+            (&id.into(), &id.into(), &"gato.ora".into())
+        );
+        assert_eq!(a["hash"], zootropo_core::sha256(&png_de(&ora, id)));
+    }
+    assert!(carpetas().is_empty(), "{:?}", carpetas());
     // No pisa lo que ya existe.
     let otra = zootropo(&["importar", c.join("gato.ora").to_str().unwrap()]);
     assert!(!otra.status.success() && texto(&otra).contains("ya existe"));
 
     // Actualizar con el mismo dibujo no cambia nada; con otro, dice qué cambió.
     let antes = std::fs::read_to_string(&ruta).unwrap();
-    let o = zootropo(&["actualizar", ruta.to_str().unwrap(), c.join("gato.ora").to_str().unwrap()]);
+    let o = zootropo(&[
+        "actualizar",
+        ruta.to_str().unwrap(),
+        c.join("gato.ora").to_str().unwrap(),
+    ]);
     assert!(o.status.success(), "{}", texto(&o));
     assert_eq!(std::fs::read_to_string(&ruta).unwrap(), antes);
     std::fs::copy(muestras.join("remi/personaje.ora"), c.join("otro.ora")).unwrap();
@@ -651,6 +822,7 @@ fn importar_ora_y_carpeta() {
     ]);
     assert!(o.status.success(), "{}", texto(&o));
     assert!(texto(&o).contains("piezas nuevas: ") && texto(&o).contains("zapato-izquierdo"));
+    assert!(carpetas().is_empty(), "actualizar tampoco copia: {:?}", carpetas());
 
     let render = |p: &Path| {
         let o = zootropo(&["render", p.to_str().unwrap(), "--resolucion", "160x90", "--fps", "2"]);
@@ -662,10 +834,15 @@ fn importar_ora_y_carpeta() {
     // Carpeta: el primer PNG por nombre es la pieza de abajo.
     let pngs = c.join("pngs");
     std::fs::create_dir_all(&pngs).unwrap();
-    std::fs::copy(c.join("gato.piezas/cuerpo.png"), pngs.join("1-cuerpo.png")).unwrap();
-    std::fs::copy(c.join("gato.piezas/cabeza.png"), pngs.join("2-cabeza.png")).unwrap();
-    std::fs::copy(c.join("gato.piezas/detalle-ojos.png"), pngs.join("3-detalle ojos.png")).unwrap();
-    let o = zootropo(&["importar", pngs.to_str().unwrap(), "-o", c.join("pngs.zoo.json").to_str().unwrap()]);
+    std::fs::write(pngs.join("1-cuerpo.png"), png_de(&ora, "cuerpo")).unwrap();
+    std::fs::write(pngs.join("2-cabeza.png"), png_de(&ora, "cabeza")).unwrap();
+    std::fs::write(pngs.join("3-detalle ojos.png"), png_de(&ora, "detalle-ojos")).unwrap();
+    let o = zootropo(&[
+        "importar",
+        pngs.to_str().unwrap(),
+        "-o",
+        c.join("pngs.zoo.json").to_str().unwrap(),
+    ]);
     assert!(o.status.success(), "{}", texto(&o));
     let texto_proyecto = std::fs::read_to_string(c.join("pngs.zoo.json")).unwrap();
     let orden: Vec<usize> = ["\"1-cuerpo\"", "\"2-cabeza\"", "\"3-detalle-ojos\""]
@@ -673,5 +850,6 @@ fn importar_ora_y_carpeta() {
         .map(|id| texto_proyecto.rfind(&format!("\"id\": {id}")).expect(id))
         .collect();
     assert!(orden.windows(2).all(|w| w[0] < w[1]), "{orden:?}");
+    assert!(texto_proyecto.contains("\"pngs/1-cuerpo.png\"") && !texto_proyecto.contains("\"capa\""));
     render(&c.join("pngs.zoo.json"));
 }

@@ -4,6 +4,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Importado } from './piezas.ts';
+import type { Asset } from './proyecto.ts';
 
 export interface Abierto {
   ruta: string;
@@ -42,8 +43,8 @@ export const actualizarMuneco = (json: string, toma: string, capa: string) =>
 
 export const importarMuneco = () => invoke<Importado | null>('importar_muneco');
 
-export async function leerAsset(ruta: string, hash: string): Promise<Uint8Array> {
-  return new Uint8Array(await invoke<ArrayBuffer>('leer_asset', { ruta, hash }));
+export async function leerAsset({ ruta, capa, hash }: Asset): Promise<Uint8Array> {
+  return new Uint8Array(await invoke<ArrayBuffer>('leer_asset', { ruta, capa, hash }));
 }
 
 export async function exportar(

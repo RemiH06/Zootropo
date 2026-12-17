@@ -69,14 +69,14 @@ Varias tomas de uno o más proyectos se renderizan en una sola corrida con un ar
 ./target/release/zootropo lote ejemplos/escenas.lote.json --reporte salidas/lote/reporte.json
 ```
 
-Una capa `volumen` es un muñeco de piezas: cada una es la silueta de un PNG inflada, y el muñeco gira en 3D con luz por bandas y contorno. `importar` lo arma desde un `.ora` de Krita (una pieza por capa; las que se llaman «detalle…» se pegan en la pieza de abajo) o desde una carpeta de PNG:
+Una capa `volumen` es un muñeco de piezas: cada una es la silueta de un PNG inflada, y el muñeco gira en 3D con luz por bandas y contorno. `importar` lo arma desde un `.ora` de Krita (una pieza por capa; las que se llaman «detalle…» se pegan en la pieza de abajo) o desde una carpeta de PNG. No copia nada: cada pieza se lee de su capa en el `.ora`, donde esté, así que el proyecto y el dibujo van en la misma unidad de disco:
 
 ```bash
 ./target/release/zootropo importar muestras/remi/personaje.ora -o ejemplos/mi-personaje.zoo.json
 ./target/release/zootropo render ejemplos/mi-personaje.zoo.json --salida salidas/personaje.mp4
 ```
 
-Si el dibujo cambia, `actualizar` lo cambia en el proyecto y conserva los ajustes de cada pieza (a qué va cosida, perfil, pivote, puntos de altura y keyframes). Las piezas se reconocen por el nombre de su capa:
+Si guardas cambios en el dibujo, el render se detiene hasta que uses `actualizar` (una vez por cada toma donde salga). Cambia el dibujo en el proyecto y conserva los ajustes de cada pieza (a qué va cosida, perfil, pivote, puntos de altura y keyframes). Las piezas se reconocen por el nombre de su capa:
 
 ```bash
 ./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/remi/personaje.ora
@@ -195,7 +195,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 - Panel de piezas en el editor: importa un personaje por capas (con los padres ya propuestos), se eligen las piezas y se arrastran su pivote y sus puntos de altura sobre el dibujo plano, y la vista 3D se gira con el ratón para revisarla sin tocar la animación. Exporta con o sin fondo.
 - Editor de escritorio (Tauri y React) con línea de tiempo, inspector, editor de curvas con asas, deshacer y rehacer, y vista previa que usa el mismo núcleo compilado a WASM: el cuadro del lienzo es idéntico al del render final a la misma resolución. En Aerilate, un cambio se ve en menos de 50 ms a 1080p y la vista previa reproduce el corazón con 1024 epiciclos a 24 fps (36 fps de capacidad), repartiendo los cuadros entre varios workers.
 - El editor no toca el disco por su cuenta: los diálogos los abre el proceso de Rust, y una figura solo se lee si su SHA-256 coincide con el del proyecto. Exporta con el mismo código que `zootropo render`, así que da el mismo hash.
-- Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash: si la figura cambia, el render se detiene en vez de dar otro resultado.
+- Formato de proyecto en JSON versionado (escenas, tomas y capas) que se guarda idéntico byte a byte al abrirlo y volverlo a guardar. Los assets van por referencia con su hash, y con `capa` apuntan a una capa de un `.ora`: si la figura cambia, el render se detiene en vez de dar otro resultado.
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Video con transparencia para componer: MOV en ProRes 4444 (el intermedio de After Effects, DaVinci y Premiere), WebM en VP9 con alfa (para la web) y PNG con alfa.
 - Render por lotes con reporte en JSON y paquete portátil para correrlo en otra máquina. Las 3 tomas de `ejemplos/escenas.zoo.json` dan los mismos cuadros (mismo SHA-256) en un Intel Core i3-1115G4 y en un AMD Ryzen 7 5700X, los dos con Windows 11 (los archivos de video pueden diferir entre versiones de ffmpeg; los cuadros no).

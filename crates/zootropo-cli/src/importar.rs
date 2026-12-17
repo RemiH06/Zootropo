@@ -40,18 +40,19 @@ fn es(ruta: &Path, extension: &str) -> bool {
 }
 
 /// `archivos`: un solo `.ora`, o uno o más PNG (en orden de nombre, el primero es la
-/// pieza de abajo). Los PNG se usan donde están; los de un `.ora` se copian tal cual a
-/// una carpeta junto a `proyecto`, sin pisar nunca un archivo con otro contenido.
+/// pieza de abajo). Se usan donde están, sin copiar nada: los assets de un `.ora` apuntan
+/// a él y dicen qué capa es cada uno.
 pub fn importar(archivos: &[PathBuf], proyecto: &Path) -> Result<Importado> {
     let carpeta_proyecto = proyecto
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
+    let de_ora = matches!(archivos, [uno] if es(uno, "ora"));
     // Capas de arriba a abajo y el archivo de cada una.
     let (capas, rutas) = match archivos {
-        [uno] if es(uno, "ora") => {
+        [uno] if de_ora => {
             let (capas, _) = ora::leer(&leer(uno)?).map_err(|e| error!("{}: {e}", uno.display()))?;
-            let rutas = copiar(&capas, proyecto, carpeta_proyecto)?;
+            let rutas = vec![uno.clone(); capas.len()];
             (capas, rutas)
         }
         _ => {
@@ -84,6 +85,7 @@ pub fn importar(archivos: &[PathBuf], proyecto: &Path) -> Result<Importado> {
             assets.push(Asset {
                 id: id.clone(),
                 ruta: ruta_relativa(ruta, carpeta_proyecto)?,
+                capa: de_ora.then(|| id.clone()),
                 hash: zootropo_core::sha256(&c.png),
             });
             imagenes.push(Imagen::decodificar(&c.png).map_err(|e| error!("capa «{}»: {e}", c.nombre))?);
@@ -91,7 +93,7 @@ pub fn importar(archivos: &[PathBuf], proyecto: &Path) -> Result<Importado> {
     }
     // Una capa de Krita sin nada de transparencia es toda dibujo (un cielo), no un dibujo
     // sobre papel.
-    if matches!(archivos, [uno] if es(uno, "ora")) {
+    if de_ora {
         for (q, img) in piezas.iter_mut().zip(&imagenes) {
             q.completa = !q.detalle && img.pixeles.iter().all(|p| p[3] == 255);
         }
@@ -232,7 +234,8 @@ fn fuentes(c: &zootropo_core::proyecto::Capa) -> Vec<String> {
 /// Deja `asset` en el proyecto y devuelve su id: el de `id` si solo lo usaba este muñeco
 /// (`aqui`: escena, toma y capa) o está libre; si no, uno nuevo.
 fn poner_asset(p: &mut Proyecto, id: &str, asset: &Asset, aqui: (usize, usize, usize)) -> String {
-    if let Some(a) = p.assets.iter().find(|a| a.ruta == asset.ruta && a.hash == asset.hash) {
+    let igual = |a: &&Asset| (&a.ruta, &a.capa, &a.hash) == (&asset.ruta, &asset.capa, &asset.hash);
+    if let Some(a) = p.assets.iter().find(igual) {
         return a.id.clone();
     }
     let ajeno = p.escenas.iter().enumerate().any(|(e, escena)| {
@@ -249,8 +252,10 @@ fn poner_asset(p: &mut Proyecto, id: &str, asset: &Asset, aqui: (usize, usize, u
         .flat_map(|v| &v.piezas)
         .any(|q| q.fuente == id);
     if let Some(a) = p.assets.iter_mut().find(|a| a.id == id && es_suyo && !ajeno) {
-        a.ruta = asset.ruta.clone();
-        a.hash = asset.hash.clone();
+        *a = Asset {
+            id: id.to_string(),
+            ..asset.clone()
+        };
         return id.to_string();
     }
     let libre = (1..)
@@ -299,34 +304,6 @@ fn hacia_adentro(x: i64, y: i64, ancho: i64, alto: i64, mascara: &[bool]) -> (i6
         .unwrap_or((x, y))
 }
 
-/// Copia los PNG a `<proyecto>.piezas/`, o a `<proyecto>-2.piezas/`... si ahí hay
-/// archivos con el mismo nombre y otro contenido (una versión anterior del dibujo).
-fn copiar(capas: &[CapaOra], proyecto: &Path, carpeta_proyecto: &Path) -> Result<Vec<PathBuf>> {
-    let nombre = proyecto.file_name().and_then(|n| n.to_str()).unwrap_or("proyecto");
-    let base = nombre.trim_end_matches(".zoo.json");
-    let ids = ora::ids(capas);
-    for n in 1.. {
-        let sufijo = if n == 1 { String::new() } else { format!("-{n}") };
-        let carpeta = carpeta_proyecto.join(format!("{base}{sufijo}.piezas"));
-        let rutas: Vec<PathBuf> = ids.iter().map(|id| carpeta.join(format!("{id}.png"))).collect();
-        let choca = rutas
-            .iter()
-            .zip(capas)
-            .any(|(r, c)| r.exists() && std::fs::read(r).ok().as_deref() != Some(c.png.as_slice()));
-        if choca {
-            continue;
-        }
-        std::fs::create_dir_all(&carpeta).map_err(|e| error!("no se pudo crear {}: {e}", carpeta.display()))?;
-        for (r, c) in rutas.iter().zip(capas) {
-            if !r.exists() {
-                std::fs::write(r, &c.png).map_err(|e| error!("no se pudo escribir {}: {e}", r.display()))?;
-            }
-        }
-        return Ok(rutas);
-    }
-    unreachable!("siempre hay un número libre")
-}
-
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -352,6 +329,7 @@ mod pruebas {
                 .map(|(id, ..)| Asset {
                     id: id.to_string(),
                     ruta: format!("{version}/{id}.png"),
+                    capa: None,
                     hash: format!("sha256:{}", version.to_string().repeat(64)),
                 })
                 .collect(),
@@ -482,6 +460,38 @@ mod pruebas {
         let piezas = &p.escenas[0].tomas[0].capas[0].volumen.as_ref().unwrap().piezas;
         let recorte = |id: &str| piezas.iter().find(|q| q.id == id).unwrap().recorte.clone();
         assert_eq!((recorte("cola"), recorte("cabeza")), (None, Some("cola".into())));
+    }
+
+    /// Dos capas iguales de un mismo `.ora` son dos assets: si luego cambia una, la otra
+    /// se queda. Y pasar de PNG a `.ora` deja los ids de los assets como estaban.
+    #[test]
+    fn actualizar_desde_un_ora_con_capas_iguales() {
+        let mut p = proyecto();
+        let toma = p.escenas[0].tomas[0].id.clone();
+        let ora = |hash_cola: char| {
+            let mut d = dibujo(
+                '2',
+                &[
+                    ("cuerpo", None, rect(20, 40, 80, 95)),
+                    ("cabeza", Some("cuerpo"), rect(25, 5, 75, 35)),
+                    ("cola", Some("cuerpo"), rect(25, 5, 75, 35)),
+                ],
+            );
+            for a in &mut d.assets {
+                a.ruta = "gato.ora".into();
+                a.capa = Some(a.id.clone());
+            }
+            d.assets[2].hash = format!("sha256:{}", hash_cola.to_string().repeat(64));
+            d
+        };
+        for hash_cola in ['2', '3'] {
+            let nuevo = ora(hash_cola);
+            let esperados = nuevo.assets.clone();
+            actualizar(&mut p, &toma, "muneco", nuevo).unwrap();
+            assert_eq!(p.assets, esperados);
+        }
+        let piezas = &p.escenas[0].tomas[0].capas[0].volumen.as_ref().unwrap().piezas;
+        assert!(piezas.iter().all(|q| q.fuente == q.id));
     }
 
     #[test]

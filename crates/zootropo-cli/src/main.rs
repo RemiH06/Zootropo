@@ -60,8 +60,9 @@ USO
       30° (5 s por omisión). Cada capa visible de un .ora de Krita es una pieza,
       en el orden del archivo; de una carpeta, cada PNG en orden de nombre (el
       primero es la pieza de abajo). Una capa cuyo nombre empieza con «detalle»
-      no se infla: se pega en la pieza de debajo (ojos, boca). Los PNG de un
-      .ora se copian tal cual a la carpeta <proyecto>.piezas/.
+      no se infla: se pega en la pieza de debajo (ojos, boca). No copia nada: el
+      proyecto apunta al .ora o a los PNG donde estén, así que van en la misma
+      unidad de disco. Si guardas cambios en el dibujo, usa «actualizar».
 
   zootropo actualizar <proyecto.zoo.json> <personaje.ora|carpeta> [--toma ID] [--capa ID]
       Cambia el dibujo de un muñeco por otra versión sin perder sus ajustes: las
@@ -293,6 +294,7 @@ fn nuevo(args: &[String]) -> Result<()> {
                 assets.push(Asset {
                     id: id.clone(),
                     ruta,
+                    capa: None,
                     hash: zootropo_core::sha256(&datos),
                 });
                 id
@@ -389,6 +391,8 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     } else {
         vec![entrada.to_path_buf()]
     };
+    let carpeta = lote::carpeta(&salida);
+    std::fs::create_dir_all(carpeta).map_err(|e| error!("no se pudo crear {}: {e}", carpeta.display()))?;
     let Importado { assets, piezas, .. } = importar::importar(&archivos, &salida)?;
     let giro = Pista {
         parametro: Parametro::Giro,
@@ -429,7 +433,9 @@ fn importar_cmd(args: &[String]) -> Result<()> {
 fn actualizar_cmd(args: &[String]) -> Result<()> {
     let args = Argumentos::leer(args, &["--toma", "--capa"])?;
     let [ruta, dibujo] = args.posicionales.as_slice() else {
-        return Err(error!("uso: zootropo actualizar <proyecto.zoo.json> <personaje.ora|carpeta>"));
+        return Err(error!(
+            "uso: zootropo actualizar <proyecto.zoo.json> <personaje.ora|carpeta>"
+        ));
     };
     let (ruta, dibujo) = (Path::new(ruta), Path::new(dibujo));
     let mut proyecto = Proyecto::cargar(ruta)?;
@@ -446,7 +452,12 @@ fn actualizar_cmd(args: &[String]) -> Result<()> {
             match munecos.as_slice() {
                 [uno] => uno.to_string(),
                 [] => return Err(error!("la toma {toma} no tiene muñecos")),
-                _ => return Err(error!("la toma {toma} tiene varios muñecos; elige uno con --capa ({})", munecos.join(", "))),
+                _ => {
+                    return Err(error!(
+                        "la toma {toma} tiene varios muñecos; elige uno con --capa ({})",
+                        munecos.join(", ")
+                    ));
+                }
             }
         }
     };

@@ -23,15 +23,36 @@ pub struct CapaOra {
 
 /// Capas de un `.ora`, de la de arriba a la de abajo como en Krita, y el tamaño del lienzo.
 pub fn leer(datos: &[u8]) -> Result<(Vec<CapaOra>, [u32; 2])> {
-    let archivos = zip(datos)?;
-    let archivo = |nombre: &str| {
-        archivos
-            .iter()
-            .find(|(n, _)| n == nombre)
-            .map(|(_, d)| d.as_slice())
-            .ok_or_else(|| error!("el .ora no trae {nombre}"))
-    };
-    let xml = std::str::from_utf8(archivo("stack.xml")?).map_err(|_| error!("stack.xml no es UTF-8"))?;
+    let archivos = zip(datos, |_| true)?;
+    let (mut capas, fuentes, tamano) = indice(archivo(&archivos, "stack.xml")?)?;
+    for (c, src) in capas.iter_mut().zip(&fuentes) {
+        c.png = archivo(&archivos, src)?.to_vec();
+    }
+    Ok((capas, tamano))
+}
+
+/// El PNG de la capa con ese id (de `ids`), sin descomprimir las demás.
+pub fn png_de(datos: &[u8], id: &str) -> Result<Vec<u8>> {
+    let (capas, fuentes, _) = indice(archivo(&zip(datos, |n| n == "stack.xml")?, "stack.xml")?)?;
+    let i = ids(&capas)
+        .iter()
+        .position(|x| x == id)
+        .ok_or_else(|| error!("el .ora no tiene la capa «{id}»"))?;
+    Ok(archivo(&zip(datos, |n| n == fuentes[i])?, &fuentes[i])?.to_vec())
+}
+
+fn archivo<'a>(archivos: &'a [(String, Vec<u8>)], nombre: &str) -> Result<&'a [u8]> {
+    archivos
+        .iter()
+        .find(|(n, _)| n == nombre)
+        .map(|(_, d)| d.as_slice())
+        .ok_or_else(|| error!("el .ora no trae {nombre}"))
+}
+
+/// Lo que dice `stack.xml`: las capas todavía sin su PNG, el archivo que trae el de cada
+/// una y el tamaño del lienzo.
+fn indice(xml: &[u8]) -> Result<(Vec<CapaOra>, Vec<String>, [u32; 2])> {
+    let xml = std::str::from_utf8(xml).map_err(|_| error!("stack.xml no es UTF-8"))?;
     let imagen = etiquetas(xml, "image")
         .into_iter()
         .next()
@@ -45,6 +66,7 @@ pub fn leer(datos: &[u8]) -> Result<(Vec<CapaOra>, [u32; 2])> {
     // shortcut: los grupos (<stack> anidados) se aplanan en orden y sin su corrimiento;
     // Krita los exporta con x = y = 0. Revisar si un archivo real trae grupos movidos.
     let mut capas = Vec::new();
+    let mut fuentes = Vec::new();
     for attrs in etiquetas(xml, "layer") {
         let src = atributo(&attrs, "src").ok_or_else(|| error!("una capa sin src"))?;
         let entero = |k: &str| atributo(&attrs, k).map_or(Ok(0), |v| v.trim().parse::<i64>()).ok();
@@ -56,13 +78,14 @@ pub fn leer(datos: &[u8]) -> Result<(Vec<CapaOra>, [u32; 2])> {
             x,
             y,
             visible: atributo(&attrs, "visibility").is_none_or(|v| v != "hidden"),
-            png: archivo(&src)?.to_vec(),
+            png: Vec::new(),
         });
+        fuentes.push(src);
     }
     if capas.is_empty() {
         return Err(error!("el .ora no tiene capas"));
     }
-    Ok((capas, tamano))
+    Ok((capas, fuentes, tamano))
 }
 
 /// Las piezas de un muñeco a partir de las capas visibles (de arriba a abajo, como
@@ -266,8 +289,8 @@ pub fn escribir(tamano: [u32; 2], capas: &[CapaOra]) -> Vec<u8> {
 /// Tope por archivo descomprimido: un PNG de 8192² en RGBA cabe de sobra.
 const TOPE: usize = 512 << 20;
 
-/// Archivos de un zip por su directorio central: (nombre, contenido).
-fn zip(d: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
+/// Los archivos de un zip que `quiere` pide, por su directorio central: (nombre, contenido).
+fn zip(d: &[u8], quiere: impl Fn(&str) -> bool) -> Result<Vec<(String, Vec<u8>)>> {
     let u16_en = |i: usize| d.get(i..i + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize);
     let u32_en = |i: usize| {
         d.get(i..i + 4)
@@ -296,6 +319,9 @@ fn zip(d: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
         let local = u32_en(p + 42).ok_or_else(roto)?;
         let nombre = String::from_utf8_lossy(d.get(p + 46..p + 46 + ln).ok_or_else(roto)?).into_owned();
         p += 46 + ln + lx + lc;
+        if !quiere(&nombre) {
+            continue;
+        }
 
         if u32_en(local) != Some(0x0403_4b50) || tamano > TOPE {
             return Err(error!("{nombre}: encabezado inválido o demasiado grande"));
@@ -414,6 +440,21 @@ mod pruebas {
         let (leidas, tamano) = leer(&escribir([64, 32], &capas)).unwrap();
         assert_eq!(tamano, [64, 32]);
         assert_eq!(leidas, capas);
+    }
+
+    /// Por id, aunque dos capas se llamen igual o esté escondida; una que no está se nombra.
+    #[test]
+    fn png_de_una_capa() {
+        let capas = [("Pata", 1u8), ("pata", 2), ("cuerpo", 3)].map(|(nombre, v)| CapaOra {
+            visible: v != 3,
+            png: vec![v; 9],
+            ..capa(nombre)
+        });
+        let datos = escribir([8, 8], &capas);
+        for (id, v) in [("pata", 1u8), ("pata-2", 2), ("cuerpo", 3)] {
+            assert_eq!(png_de(&datos, id).unwrap(), vec![v; 9], "{id}");
+        }
+        assert!(png_de(&datos, "cola").unwrap_err().0.contains("«cola»"));
     }
 
     fn capa(nombre: &str) -> CapaOra {

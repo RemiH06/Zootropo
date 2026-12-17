@@ -1,0 +1,208 @@
+{
+  "version": 9,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 0,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "cola",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "cola",
+      "hash": "sha256:a36d204ebc7e965258321c0dd19f86ba9bc73f1352f9b6d67234bb3c1446ee5b"
+    },
+    {
+      "id": "cuerpo",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "cuerpo",
+      "hash": "sha256:42c69b6f7e7d17945e040e2b9b747c90e9881c038fc6ce4de51554b6f282eec3"
+    },
+    {
+      "id": "oreja-izquierda",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "oreja-izquierda",
+      "hash": "sha256:88b493fe5bfe2c91446d22c2e21d1523e6f85acce544d3593fa56272bd30c1a8"
+    },
+    {
+      "id": "oreja-derecha",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "oreja-derecha",
+      "hash": "sha256:743d238d98b0f7819bc26ee43b6588446d467f709ff0e152250493d9648d343b"
+    },
+    {
+      "id": "cabeza",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "cabeza",
+      "hash": "sha256:5e1491af79de74494813efe62c380c6c48353ae2dd8d6de5205cee83c7156c89"
+    },
+    {
+      "id": "detalle-ojos",
+      "ruta": "../../../../muestras/gato-piezas.ora",
+      "capa": "detalle-ojos",
+      "hash": "sha256:17a13211764eb463b114d352f6f0a031c7c5ee6982d0bf0f3f7e30b0133c18e8"
+    },
+    {
+      "id": "silueta",
+      "ruta": "../../../../muestras/silueta.png",
+      "hash": "sha256:06ceecd762ffd33eaf53b3cd3664104e5e9f058059e086a4502ce942a34f9b1e"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Escena 1",
+      "tomas": [
+        {
+          "id": "gato",
+          "duracion": 2.0,
+          "capas": [
+            {
+              "id": "fondo",
+              "tipo": "fourier",
+              "fuente": "silueta",
+              "parametros": {
+                "muestras": 256,
+                "terminos": 256,
+                "avance": 1.0,
+                "orden": "secuencial",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 1.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "vectorizacion": {
+                "modo": "regiones",
+                "colores": 6,
+                "umbral": 0.5,
+                "tolerancia": 1.0,
+                "area_minima": 16,
+                "omitir_fondo": true
+              },
+              "pistas": []
+            },
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": true,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "cola",
+                    "fuente": "cola",
+                    "padre": "cuerpo"
+                  },
+                  {
+                    "id": "cuerpo",
+                    "fuente": "cuerpo",
+                    "relieve": [
+                      {
+                        "x": 512.0,
+                        "y": 720.0,
+                        "altura": 60.0
+                      }
+                    ]
+                  },
+                  {
+                    "id": "oreja-izquierda",
+                    "fuente": "oreja-izquierda",
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "oreja-derecha",
+                    "fuente": "oreja-derecha",
+                    "padre": "cabeza"
+                  },
+                  {
+                    "id": "cabeza",
+                    "fuente": "cabeza",
+                    "padre": "cuerpo",
+                    "relieve": [
+                      {
+                        "x": 512.0,
+                        "y": 330.0,
+                        "altura": -25.0
+                      }
+                    ]
+                  },
+                  {
+                    "id": "detalle-ojos",
+                    "fuente": "detalle-ojos",
+                    "padre": "cabeza",
+                    "detalle": true
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -30.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.0,
+                      "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "cabeza",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -15.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 1.0,
+                      "valor": 15.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 2.0,
+                      "valor": -15.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
