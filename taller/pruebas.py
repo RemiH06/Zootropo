@@ -114,7 +114,8 @@ class Caminar(unittest.TestCase):
     def test_el_brazo_y_el_torso_siguen_la_lamina(self):
         """Con las pistas de Constantina rearmadas en el mundo: el torso no se mece con la
         pelvis, y el brazo suelto da los ángulos de la lámina, con el codo doblado de 25° a
-        50° y unos 20° de mecido del hombro al codo (la caminata a mano mecía 38°)."""
+        50° y de 20° a 35° de mecido del hombro al codo (la caminata a mano mecía 38° con el
+        codo casi estirado)."""
         from taller.figura import HOMBRO
         from taller.personajes import constantina as c
         caminata = c.CAMINATA
@@ -129,7 +130,19 @@ class Caminar(unittest.TestCase):
             self.assertAlmostEqual(a0 - (cadera + torso + brazo + antebrazo), mano, delta=0.01)
             self.assertTrue(25 < mano - hombro < 50)
             hombros.append(hombro)
-        self.assertTrue(15 < max(hombros) - min(hombros) < 25)
+        self.assertTrue(20 < max(hombros) - min(hombros) < 35)
+
+    def test_la_cadera_sube_y_baja_como_en_la_lamina(self):
+        """Lo más bajo, justo después de que entra un talón; lo más alto, a media pisada; y
+        menos vaivén que la cadera que solo seguía a las piernas (45 px, 7.5 cm)."""
+        caminata = Calco(DIBUJO, MUYBRIDGE, velocidad=0.78, balanceo=2.5)
+        n = 600
+        tabla = [caminata.cadera(j / n, None) for j in range(n)]
+        abajo = max(range(n), key=tabla.__getitem__) / n  # y crece hacia abajo
+        arriba = min(range(n), key=tabla.__getitem__) / n
+        self.assertLess(min(abajo % 0.5, 0.5 - abajo % 0.5), 0.1)
+        self.assertLess(abs(arriba % 0.5 - 0.3), 0.1)
+        self.assertLess(max(tabla) - min(tabla), 36)
 
     def test_la_prueba_ve_un_resbalon(self):
         """Con las medidas de otra figura, el pie de apoyo se mueve: si esto pasara, la
