@@ -1,5 +1,5 @@
 {
- "version": 8,
+ "version": 9,
  "fps": 24,
  "resolucion": [
   1920,
@@ -10,272 +10,326 @@
  "assets": [
   {
    "id": "caminante-antebrazo-lejano",
-   "ruta": "desierto.piezas/caminante-antebrazo-lejano.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "antebrazo-lejano",
    "hash": "sha256:23e3563555dda5a276f10fcf5c35264e743fa39aba0fb1111d03d2a1474e879a"
   },
   {
    "id": "caminante-brazo-lejano",
-   "ruta": "desierto.piezas/caminante-brazo-lejano.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "brazo-lejano",
    "hash": "sha256:22741c8707cc03a9b3927dc6d1b2d59ed70235918b567088ccc06d27b43c332c"
   },
   {
    "id": "caminante-pie-lejana",
-   "ruta": "desierto.piezas/caminante-pie-lejana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pie-lejana",
    "hash": "sha256:5271e4c9a4575835319acb8ae6355532cb1c53660f2f1e5e00048e38733e6a43"
   },
   {
    "id": "caminante-pantorrilla-lejana",
-   "ruta": "desierto.piezas/caminante-pantorrilla-lejana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pantorrilla-lejana",
    "hash": "sha256:236397c0178813ac888ac15bc7424961e0d76110b2f6b7d24b03c6a0a980cd35"
   },
   {
    "id": "caminante-muslo-lejana",
-   "ruta": "desierto.piezas/caminante-muslo-lejana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "muslo-lejana",
    "hash": "sha256:40cbf4667a4292ce744dcdb21400afe3ff5900b20c37065f5e47adacc7cd3d41"
   },
   {
    "id": "caminante-manto-2",
-   "ruta": "desierto.piezas/caminante-manto-2.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "manto-2",
    "hash": "sha256:eb296f17c1bdeeb694b5bcc775c5a662e0f578271739cb2b44d3012580c130e9"
   },
   {
    "id": "caminante-cuello",
-   "ruta": "desierto.piezas/caminante-cuello.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cuello",
    "hash": "sha256:a870a7529ae9acab02dae9fe68c1dfa30a5f541a62aaf342a97985dbb7d26f01"
   },
   {
    "id": "caminante-cola-venda-1",
-   "ruta": "desierto.piezas/caminante-cola-venda-1.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cola-venda-1",
    "hash": "sha256:a4050d0322563223f38863a98fac0f5398e13d893ba1af2cb07526fff1205d19"
   },
   {
    "id": "caminante-cola-venda-2",
-   "ruta": "desierto.piezas/caminante-cola-venda-2.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cola-venda-2",
    "hash": "sha256:4bbf04e1964622094cd0fe79fe82a6d2ce2ca07292bd200ab0f91d3635c91452"
   },
   {
    "id": "caminante-pelo-atras",
-   "ruta": "desierto.piezas/caminante-pelo-atras.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pelo-atras",
    "hash": "sha256:d76de4dbd7aa6ccd62442271041418e9b7c574b27f19fe3fef857b8e2c4d78d5"
   },
   {
    "id": "caminante-cabeza",
-   "ruta": "desierto.piezas/caminante-cabeza.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cabeza",
    "hash": "sha256:99f522107e523a1c51ed28fd1738b8c6416c8904d3b627f79a00f63287ecd05b"
   },
   {
    "id": "caminante-oreja",
-   "ruta": "desierto.piezas/caminante-oreja.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "oreja",
    "hash": "sha256:db928f1166a4bc91fce4b48b95381f2aaeffb5b91e4b614fd0fec837579b2a8a"
   },
   {
    "id": "caminante-arete",
-   "ruta": "desierto.piezas/caminante-arete.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "arete",
    "hash": "sha256:7e4fe5fb27ee30976c601f81c230912fae3c0835d452767eb3d84594c8186786"
   },
   {
    "id": "caminante-venda",
-   "ruta": "desierto.piezas/caminante-venda.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "venda",
    "hash": "sha256:25e275f122682ccce1b0f5477038769e42dd8ce4bae2470a274032f33f1373de"
   },
   {
    "id": "caminante-nudo",
-   "ruta": "desierto.piezas/caminante-nudo.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "nudo",
    "hash": "sha256:df8bd53199ab8386a851088db4b5eb642c10f5a192f5fcec65063f75d9c0194d"
   },
   {
    "id": "caminante-copete",
-   "ruta": "desierto.piezas/caminante-copete.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "copete",
    "hash": "sha256:e7a660cf41be8ade2fbdaf26dba4a85766a78c1721960e624cbc65ed3cfd6c4a"
   },
   {
    "id": "caminante-mechon-1",
-   "ruta": "desierto.piezas/caminante-mechon-1.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "mechon-1",
    "hash": "sha256:f9fa8f22a508efa413c9bfeb3451a92d20b028778bae229daa29fb217a60a4ff"
   },
   {
    "id": "caminante-mechon-2",
-   "ruta": "desierto.piezas/caminante-mechon-2.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "mechon-2",
    "hash": "sha256:ca10fb3dac73cda5789eb089c5a71f92b81bde81935cc1823b4220717fbe6cdd"
   },
   {
    "id": "caminante-mechon-3",
-   "ruta": "desierto.piezas/caminante-mechon-3.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "mechon-3",
    "hash": "sha256:853238ef24110445a8808205170f4ce3291e0bdf393ca8c257018c12de0b4393"
   },
   {
    "id": "caminante-mechon-4",
-   "ruta": "desierto.piezas/caminante-mechon-4.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "mechon-4",
    "hash": "sha256:e07d7d3182c79e2e85bd977009f8c073a9276f232c9700a21838b19c2e4e20b7"
   },
   {
    "id": "caminante-torso",
-   "ruta": "desierto.piezas/caminante-torso.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "torso",
    "hash": "sha256:204d158965d5704e132c3dba5cc30e19fb49274df1edf6f3248e9af15d2d028c"
   },
   {
    "id": "caminante-cadera",
-   "ruta": "desierto.piezas/caminante-cadera.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cadera",
    "hash": "sha256:8ab21d22b4ce62b2adcfc2ab690f0c1d4cfa2664175c0be8018b9d947e89205d"
   },
   {
    "id": "caminante-pie-cercana",
-   "ruta": "desierto.piezas/caminante-pie-cercana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pie-cercana",
    "hash": "sha256:6e0f61783c674f39caeec8d5e6ef0967dff274d9765a86e5350a351590343d23"
   },
   {
    "id": "caminante-pantorrilla-cercana",
-   "ruta": "desierto.piezas/caminante-pantorrilla-cercana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pantorrilla-cercana",
    "hash": "sha256:72d49a12839e0b16549ea90f2b798eef28898233aea2f7caf01d71413c88de15"
   },
   {
    "id": "caminante-muslo-cercana",
-   "ruta": "desierto.piezas/caminante-muslo-cercana.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "muslo-cercana",
    "hash": "sha256:dd1fec0a551b07a9f1f4989d59bed0035aaf8e1a65de60145829eb04d39599bb"
   },
   {
    "id": "caminante-faldon-atras",
-   "ruta": "desierto.piezas/caminante-faldon-atras.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "faldon-atras",
    "hash": "sha256:48c0686a7994434399e1143da2137f5dcb70ff422bd4a10ec4245bf097d531f9"
   },
   {
    "id": "caminante-faldon-frente",
-   "ruta": "desierto.piezas/caminante-faldon-frente.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "faldon-frente",
    "hash": "sha256:7f48ad4f18cec87357c6fa42afa0405febc8a7ff1d44ea6d63ff44d58bacf762"
   },
   {
    "id": "caminante-pluma-1",
-   "ruta": "desierto.piezas/caminante-pluma-1.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pluma-1",
    "hash": "sha256:b888f13bc9ca0c549f962a5b0bae9cbdb28b0d60e7ccd233f18778a64e18fa44"
   },
   {
    "id": "caminante-pluma-2",
-   "ruta": "desierto.piezas/caminante-pluma-2.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "pluma-2",
    "hash": "sha256:4e6b6b53501a83630b6d2b75eeaf46f769f6abe4d559c21655beb4ef865b959b"
   },
   {
    "id": "caminante-flauta",
-   "ruta": "desierto.piezas/caminante-flauta.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "flauta",
    "hash": "sha256:497032c7f88de64187cd2a92fad9965e44b0fa6b41ba30db7d3298794dd3666b"
   },
   {
    "id": "caminante-faja",
-   "ruta": "desierto.piezas/caminante-faja.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "faja",
    "hash": "sha256:78ca8c6d3a68f2f7e4b7a198ebab45b74ff68cb91c090e33a8800b46e7dda7ad"
   },
   {
    "id": "caminante-hoja",
-   "ruta": "desierto.piezas/caminante-hoja.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "hoja",
    "hash": "sha256:a2e2b52f00f63f3bd5dc23f21a18f64af12ea6351c32d6a6c9c04b2ce018ecd8"
   },
   {
    "id": "caminante-asta",
-   "ruta": "desierto.piezas/caminante-asta.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "asta",
    "hash": "sha256:8ce089a15dde220c45c5b48048b30857e9838fb32ab2725752787a2f3735e567"
   },
   {
    "id": "caminante-cadena",
-   "ruta": "desierto.piezas/caminante-cadena.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "cadena",
    "hash": "sha256:e8799ff92133555f4d441152fe2ef8e1349c5474b66d28bb013400e0acbb867e"
   },
   {
    "id": "caminante-antebrazo-cercano",
-   "ruta": "desierto.piezas/caminante-antebrazo-cercano.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "antebrazo-cercano",
    "hash": "sha256:1912fd29feec9a2ac80d245083726e95c8e6951edb0a20dd2a6ff080d64881d7"
   },
   {
    "id": "caminante-brazo-cercano",
-   "ruta": "desierto.piezas/caminante-brazo-cercano.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "brazo-cercano",
    "hash": "sha256:5e7791954d3dcd7d6304c69bcc42a951eef2b73b7ca9915cf0058bff1cede1c1"
   },
   {
    "id": "caminante-manto",
-   "ruta": "desierto.piezas/caminante-manto.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "manto",
    "hash": "sha256:74d90386eb3530ace1ce31490b6a7b1f50bd9b93de5e6a303fb005928d09a300"
   },
   {
    "id": "caminante-embozo",
-   "ruta": "desierto.piezas/caminante-embozo.png",
+   "ruta": "../../muestras/escena/constantina-cuerpo.ora",
+   "capa": "embozo",
    "hash": "sha256:434092d0439d51125f2d43fa3bb8df41e389da280c6bf50041a359e11f208302"
   },
   {
    "id": "constantina-cerca-asta",
-   "ruta": "desierto.piezas/constantina-cerca-asta.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "asta",
    "hash": "sha256:442bfee85c5ab1be4df57785abc71c1338c10dd55091514cc9750827a58fe47c"
   },
   {
    "id": "constantina-cerca-cuello",
-   "ruta": "desierto.piezas/constantina-cerca-cuello.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "cuello",
    "hash": "sha256:54941af22ee2a785ae93cafe905ec5a3e394373b55360025d224a333a8baaf64"
   },
   {
    "id": "constantina-cerca-cola-venda-1",
-   "ruta": "desierto.piezas/constantina-cerca-cola-venda-1.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "cola-venda-1",
    "hash": "sha256:f30163d89c640263136d4c9fc1b5615c76eacf9b1b92ec1b32bb6d28b2b5d4b9"
   },
   {
    "id": "constantina-cerca-cola-venda-2",
-   "ruta": "desierto.piezas/constantina-cerca-cola-venda-2.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "cola-venda-2",
    "hash": "sha256:0cdfbbeeff559e6e48cba7adc0de40dd4e4b56a95cb3d9fb4b0f780e1426d799"
   },
   {
    "id": "constantina-cerca-pelo-atras",
-   "ruta": "desierto.piezas/constantina-cerca-pelo-atras.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "pelo-atras",
    "hash": "sha256:be63589a07ef11795ce001174e42a7e0514d0ffe68ac4807da7612e6dee503e8"
   },
   {
    "id": "constantina-cerca-cabeza",
-   "ruta": "desierto.piezas/constantina-cerca-cabeza.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "cabeza",
    "hash": "sha256:9dc335dac4c4e72f96f6122dd42bceda91404d980df5d0780f47dc9c467f347e"
   },
   {
    "id": "constantina-cerca-oreja",
-   "ruta": "desierto.piezas/constantina-cerca-oreja.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "oreja",
    "hash": "sha256:e9c4855ab5c78ed4c76d492fdf4fc4d215016c81b0d9310616099f8a7d0b01b0"
   },
   {
    "id": "constantina-cerca-arete",
-   "ruta": "desierto.piezas/constantina-cerca-arete.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "arete",
    "hash": "sha256:a4b8486b7c23eb744a6544870c00196b01adc7c8131c1a8ad9ac1e07e9ffd17e"
   },
   {
    "id": "constantina-cerca-venda",
-   "ruta": "desierto.piezas/constantina-cerca-venda.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "venda",
    "hash": "sha256:35c61e368b1bb9c628f8c61fb807d79ae872aa59f4973f9c0f988f2e656eb3b7"
   },
   {
    "id": "constantina-cerca-nudo",
-   "ruta": "desierto.piezas/constantina-cerca-nudo.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "nudo",
    "hash": "sha256:80dec58efe7b22ae8eff61b1f2129afb30a339f821380ef370f339f8d0ce9e18"
   },
   {
    "id": "constantina-cerca-copete",
-   "ruta": "desierto.piezas/constantina-cerca-copete.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "copete",
    "hash": "sha256:59c32eb5802c3f9986f3d795bc390a24ef5869abc16c172984969d9b2d32d346"
   },
   {
    "id": "constantina-cerca-mechon-1",
-   "ruta": "desierto.piezas/constantina-cerca-mechon-1.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "mechon-1",
    "hash": "sha256:acb635785afc35ca12abc123238b4a6aee591c9a9fb65153c25ec9a22dd49ee6"
   },
   {
    "id": "constantina-cerca-mechon-2",
-   "ruta": "desierto.piezas/constantina-cerca-mechon-2.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "mechon-2",
    "hash": "sha256:02caa4b8453ad2f34094a77c38bf579320588a45bcada3f6ab6aa517bfbefd59"
   },
   {
    "id": "constantina-cerca-mechon-3",
-   "ruta": "desierto.piezas/constantina-cerca-mechon-3.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "mechon-3",
    "hash": "sha256:e6058e736762a427d29b04882d01407606ae902f82f7c308b32cdb9cf305b719"
   },
   {
    "id": "constantina-cerca-mechon-4",
-   "ruta": "desierto.piezas/constantina-cerca-mechon-4.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "mechon-4",
    "hash": "sha256:c7f18c6fee0941d5be48a65475c3b87988af6b60dd03f644d46bcc21759e0f41"
   },
   {
    "id": "constantina-cerca-embozo",
-   "ruta": "desierto.piezas/constantina-cerca-embozo.png",
+   "ruta": "../../muestras/escena/constantina-busto.ora",
+   "capa": "embozo",
    "hash": "sha256:89492d3748326f10a9058f6a76560c221b8d59985737505ea9309fb80a186dad"
   }
  ],

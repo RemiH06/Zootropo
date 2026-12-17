@@ -84,7 +84,7 @@ Si guardas cambios en el dibujo, el render se detiene hasta que uses `actualizar
 
 Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Con `"pinceladas": 1` además se pinta con trazos que siguen la forma y se mueven con ella (de 0.25, finas, a 4, gruesas; sin el campo, ninguna). Sin `acabado`, cada pieza se ilumina sola. `ejemplos/galeria/retrato.zoo.json` es el ejemplo más detallado (`muestras/galeria/retrato.py`).
 
-`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. Usa más cosas del formato:
+`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. El script guarda sus dibujos como `.ora` en `muestras/escena/`, que también abre Krita, y arma el proyecto. Usa más cosas del formato:
 
 - Capas `humo`: una columna de bocanadas que sube, se enrosca y se ilumina por tonos. Con `ritmo` bajo y `radio` grande sale el humo de una chimenea; al revés, el vapor de una taza. `cadencia` son los dibujos por segundo (12: a doses).
 - Pistas `visible` sobre un detalle: lo muestran o lo esconden. Dos dibujos de párpado bastan para un parpadeo, y seis bocas para una frase.

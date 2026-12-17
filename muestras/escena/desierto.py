@@ -12,13 +12,13 @@ se resuelven hacia él, así que los pies no patinan.
 """
 import json
 import math
-import shutil
 
 from actuar import bezier, pista
-from azotea import SALIDA, caja_de, capa, capa_volumen, humo
+from azotea import AQUI, SALIDA, caja_de, capa, capa_volumen, humo
 from constantina import CADERA, METRO, RODILLA, SUELO, TOBILLO, busto, cuerpo
 
 ANCHO, ALTO, FPS = 1920, 804, 24
+CUERPO, BUSTO = AQUI / "constantina-cuerpo.ora", AQUI / "constantina-busto.ora"
 CIELO = dict(arena="#d8674a", sombra="#3c1b2c", cielo="#7d9186", bruma="#e6c768", color_sol="#fff3b8", semilla=0)
 LUZ = dict(sombra="#8a5f6c", color_luz="#ffefb4", tinta="#140b10", bandas=4, brillo=False, borde=False, contorno=1.6, acabado="pintado", pinceladas=0.5)
 CINE = dict(resplandor=0.55, umbral=0.62, vineta=0.26, grano=0.028, contraste=0.2)
@@ -125,24 +125,24 @@ def poner(m, punto, px, en):
                 y=(en[1] - ALTO / 2 - (punto[1] - (y0 + y1) / 2) * px) / ALTO)
 
 
-def andante(ident, carpeta, assets, duracion, distancia, foco, camara_y, horizonte, x, inicio=0.0, luz=(80, 26), extra=(), viento=None):
+def andante(ident, assets, duracion, distancia, foco, camara_y, horizonte, x, inicio=0.0, luz=(80, 26), extra=(), viento=None):
     m = cuerpo(duracion)
     m.volumen = dict(LUZ, luz_azimut=luz[0], luz_altura=luz[1])
     m.pistas = caminar(m, duracion, inicio) + list(extra)
     px = foco * ALTO / distancia / METRO
     suelo = (horizonte + camara_y / distancia * foco) * ALTO
     p = poner(m, (CADERA[0], SUELO), px, (x, suelo))
-    return capa_volumen(m, ident, carpeta, assets, **p), p, px
+    return capa_volumen(m, ident, CUERPO, assets, **p), p, px
 
 
 def toma(ident, duracion, capas):
     return dict(id=ident, duracion=duracion, capas=capas, cine=CINE)
 
 
-def lejos(carpeta, assets):
+def lejos(assets):
     dura, d, foco, y, hor = 5.0, 18.0, 1.7, 2.1, 0.42
     xp = 700
-    figura, p, px = andante("caminante", carpeta, assets, dura, d, foco, y, hor, xp, 0.2)
+    figura, p, px = andante("caminante", assets, dura, d, foco, y, hor, xp, 0.2)
     metro = px * METRO
     # La cámara apenas la acompaña: ella avanza en el cuadro.
     va = 0.30
@@ -165,13 +165,13 @@ def cortar(pistas_, nombres, cuando):
         pistas_.append(pista("dobla", (0, 0), (cuando + 0.08, 0), (cuando + tarda, cae), pieza=nombre))
 
 
-def paso(carpeta, assets):
+def paso(assets):
     dura, d, foco, y, hor = 7.0, 4.9, 1.6, 0.95, 0.50
     corte = 5.4
     extra = []
     cortar(extra, [("cola-venda-1", -95, 1.0), ("cola-venda-2", -85, 0.9), ("manto", -50, 1.1), ("manto-2", -42, 1.2), ("faldon-atras", -26, 0.9),
                    ("faldon-frente", 0, 0.8), ("pluma-1", -40, 0.8), ("pluma-2", -36, 0.8)], corte)
-    figura, p, px = andante("constantina", carpeta, assets, dura, d, foco, y, hor, 860, 0.55, extra=extra)
+    figura, p, px = andante("constantina", assets, dura, d, foco, y, hor, 860, 0.55, extra=extra)
     comun = dict(horizonte=hor, sol_azimut=50, sol_altura=23, alto=15.0, largo=85.0, llano=26, viento=-3.2, niebla=230, ondas=0.7, reflejo=0.35)
     x0 = 40.0
     ella = x0 + (860 - ANCHO / 2) / (px * METRO)
@@ -183,7 +183,7 @@ def paso(carpeta, assets):
     ])
 
 
-def cerca(carpeta, assets):
+def cerca(assets):
     dura = 7.0
     vuelve = 3.6
     m = busto(dura)
@@ -207,7 +207,7 @@ def cerca(carpeta, assets):
     p = poner(m, (1700, 700), px, (1010, 392))
     p1 = poner(m, (1700, 700), px * 1.07, (1000, 396))  # un empujón de cámara apenas visible
     m.pistas += [pista(q, (0, p[q]), (dura, p1[q])) for q in ("escala", "x", "y")]
-    figura = capa_volumen(m, "constantina-cerca", carpeta, assets, **p)
+    figura = capa_volumen(m, "constantina-cerca", BUSTO, assets, **p)
     comun = dict(horizonte=0.66, sol_azimut=48, sol_altura=23, alto=15.0, largo=85.0, llano=26, niebla=230, ondas=0.6, reflejo=0.35)
     x0 = 52.0
     cam = [pista("x", (0, x0), (dura, x0 + 0.06))]
@@ -221,30 +221,15 @@ def cerca(carpeta, assets):
 
 
 def main():
-    carpeta = SALIDA / "desierto.piezas"
-    shutil.rmtree(carpeta, ignore_errors=True)
-    carpeta.mkdir(parents=True)
     assets, tomas = [], []
     for f in (lejos, paso, cerca):
-        tomas.append(f(carpeta, assets))
-    # `lejos` y `paso` usan los mismos dibujos: se guardan una vez.
-    unicos, cambia = {}, {}
-    for a in assets:
-        if a["hash"] in unicos:
-            cambia[a["id"]] = unicos[a["hash"]]["id"]
-            (SALIDA / a["ruta"]).unlink()
-        else:
-            unicos[a["hash"]] = a
-    for t in tomas:
-        for c in t["capas"]:
-            for q in c.get("volumen", {}).get("piezas", []):
-                q["fuente"] = cambia.get(q["fuente"], q["fuente"])
+        tomas.append(f(assets))
     # El humo sale de abajo del cuadro.
     tomas[2]["capas"][2]["parametros"].update(x=-0.3, y=0.5)
-    proyecto = dict(version=8, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=list(unicos.values()),
+    proyecto = dict(version=9, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
                     escenas=[dict(id="desierto", nombre="Páramo carmesí", tomas=tomas)])
     (SALIDA / "desierto.zoo.json").write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(unicos)} piezas, {sum(q.stat().st_size for q in carpeta.iterdir()) / 1e6:.1f} MB")
+    print(f"{len(assets)} piezas")
 
 
 if __name__ == "__main__":

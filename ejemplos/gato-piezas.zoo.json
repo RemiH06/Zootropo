@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 9,
   "fps": 24,
   "resolucion": [
     1920,
@@ -10,32 +10,38 @@
   "assets": [
     {
       "id": "cola",
-      "ruta": "gato-piezas.piezas/cola.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "cola",
       "hash": "sha256:a36d204ebc7e965258321c0dd19f86ba9bc73f1352f9b6d67234bb3c1446ee5b"
     },
     {
       "id": "cuerpo",
-      "ruta": "gato-piezas.piezas/cuerpo.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "cuerpo",
       "hash": "sha256:42c69b6f7e7d17945e040e2b9b747c90e9881c038fc6ce4de51554b6f282eec3"
     },
     {
       "id": "oreja-izquierda",
-      "ruta": "gato-piezas.piezas/oreja-izquierda.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "oreja-izquierda",
       "hash": "sha256:88b493fe5bfe2c91446d22c2e21d1523e6f85acce544d3593fa56272bd30c1a8"
     },
     {
       "id": "oreja-derecha",
-      "ruta": "gato-piezas.piezas/oreja-derecha.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "oreja-derecha",
       "hash": "sha256:743d238d98b0f7819bc26ee43b6588446d467f709ff0e152250493d9648d343b"
     },
     {
       "id": "cabeza",
-      "ruta": "gato-piezas.piezas/cabeza.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "cabeza",
       "hash": "sha256:5e1491af79de74494813efe62c380c6c48353ae2dd8d6de5205cee83c7156c89"
     },
     {
       "id": "detalle-ojos",
-      "ruta": "gato-piezas.piezas/detalle-ojos.png",
+      "ruta": "../muestras/gato-piezas.ora",
+      "capa": "detalle-ojos",
       "hash": "sha256:17a13211764eb463b114d352f6f0a031c7c5ee6982d0bf0f3f7e30b0133c18e8"
     }
   ],
@@ -78,9 +84,9 @@
                     "fuente": "cuerpo",
                     "relieve": [
                       {
-                        "x": 512,
-                        "y": 720,
-                        "altura": 60
+                        "x": 512.0,
+                        "y": 720.0,
+                        "altura": 60.0
                       }
                     ]
                   },
@@ -100,9 +106,9 @@
                     "padre": "cuerpo",
                     "relieve": [
                       {
-                        "x": 512,
-                        "y": 330,
-                        "altura": -25
+                        "x": 512.0,
+                        "y": 330.0,
+                        "altura": -25.0
                       }
                     ]
                   },

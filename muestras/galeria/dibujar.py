@@ -2,13 +2,13 @@
 escenas de `muestras/escena/`.
 
 Un `Motivo` se dibuja por capas (de abajo a arriba, sin línea en el borde) y dice cómo
-se infla cada pieza y qué se anima. `escribir` saca `<nombre>.ora`, como de Krita, y
-`ejemplos/galeria/<nombre>.zoo.json`, armado con `zootropo importar`.
+se infla cada pieza y qué se anima. `escribir_ora` guarda sus capas en un `.ora`, como de
+Krita. `escribir` hace el `.ora` y `ejemplos/galeria/<nombre>.zoo.json`, armado con
+`zootropo importar`.
 """
 import io
 import json
 import math
-import shutil
 import subprocess
 import zipfile
 from pathlib import Path
@@ -119,27 +119,40 @@ class Motivo:
         self.pistas.append({"parametro": parametro, **({"pieza": pieza} if pieza else {}), "keyframes": ks})
 
 
-def escribir(nombre, m):
-    ora = AQUI / f"{nombre}.ora"
-    xml = [f'<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.3" w="{m.ancho}" h="{m.alto}">\n <stack>']
-    archivos = []
-    for i, (capa, c) in enumerate(reversed(m.capas)):
+def recortar(m):
+    """(nombre, [x, y], PNG) de cada capa, de abajo a arriba y al tamaño del lienzo."""
+    salida = []
+    for nombre, c in m.capas:
         im = c.im.resize((m.ancho, m.alto), Image.LANCZOS)
         caja = im.getbbox()
+        if m.piezas.get(nombre.replace(" ", "-"), {}).get("completa"):
+            im, caja = im.convert("RGB"), (0, 0, m.ancho, m.alto)
         buf = io.BytesIO()
         im.crop(caja).save(buf, "PNG", optimize=True)
-        archivos.append((f"data/{i:02}.png", buf.getvalue()))
-        xml.append(f'  <layer name="{capa}" src="data/{i:02}.png" x="{caja[0]}" y="{caja[1]}" visibility="visible"/>')
+        salida.append((nombre, list(caja[:2]), buf.getvalue()))
+    return salida
+
+
+def escribir_ora(ora, m, capas):
+    """`capas`: las de `recortar`. En el archivo van de arriba a abajo, como en Krita."""
+    xml = [f'<?xml version="1.0" encoding="UTF-8"?>\n<image version="0.0.3" w="{m.ancho}" h="{m.alto}">\n <stack>']
+    archivos = []
+    for i, (nombre, (x, y), png) in enumerate(reversed(capas)):
+        archivos.append((f"data/{i:02}.png", png))
+        xml.append(f'  <layer name="{nombre}" src="data/{i:02}.png" x="{x}" y="{y}" visibility="visible"/>')
     fecha = (2026, 12, 15, 0, 0, 0)  # fija: el mismo dibujo da el mismo archivo
     with zipfile.ZipFile(ora, "w") as z:
         z.writestr(zipfile.ZipInfo("mimetype", fecha), "image/openraster")
         for n, datos in [("stack.xml", "\n".join(xml + [" </stack>\n</image>\n"]).encode())] + archivos:
             z.writestr(zipfile.ZipInfo(n, fecha), datos, zipfile.ZIP_DEFLATED)
 
+
+def escribir(nombre, m):
+    ora = AQUI / f"{nombre}.ora"
+    escribir_ora(ora, m, recortar(m))
     ruta = SALIDA / f"{nombre}.zoo.json"
     SALIDA.mkdir(parents=True, exist_ok=True)
     ruta.unlink(missing_ok=True)
-    shutil.rmtree(SALIDA / f"{nombre}.piezas", ignore_errors=True)
     subprocess.run([str(ZOOTROPO), "importar", str(ora), "-o", str(ruta), "--duracion", str(m.duracion)], check=True, stdout=subprocess.DEVNULL)
     p = json.loads(ruta.read_text(encoding="utf-8"))
     p["fondo"] = m.fondo

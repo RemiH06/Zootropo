@@ -8,18 +8,17 @@ que unos grados de `giro` dan el paralaje), el humo de la ciudad, el personaje (
     python muestras/escena/azotea.py
 """
 import hashlib
-import io
 import json
 import math
+import os
 import random
-import shutil
 import sys
 from pathlib import Path
 
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "galeria"))
-from dibujar import RAIZ, SS, Motivo, bloque, elipse, suave  # noqa: E402
+from dibujar import RAIZ, SS, Motivo, bloque, elipse, escribir_ora, recortar, suave  # noqa: E402
 from actuar import habla, mirada, parpadeo, pista, sustituir, valor  # noqa: E402
 from manos import manos_con_jarrito  # noqa: E402
 from retrato import mezcla, retrato, trazo, veladura  # noqa: E402
@@ -31,6 +30,7 @@ Z_JARRITO = 330
 SORBO = (2, -262)  # cuánto se mueve el jarrito para llegar a la boca
 Y_FRENTE = 0.31
 X_PERSONAJE = 0.16
+AQUI = Path(__file__).resolve().parent
 SALIDA = RAIZ / "ejemplos" / "escena"
 ANCHO, ALTO = 2400, 1350
 SOL = (560, 572)
@@ -364,26 +364,28 @@ def primer_plano():
 
 # --- Armado --------------------------------------------------------------------------
 
-def capa_volumen(m, ident, carpeta, assets, **parametros):
-    """Guarda las piezas de un motivo y devuelve su capa `volumen`."""
+def capa_volumen(m, ident, ora, assets, **parametros):
+    """Guarda el dibujo de un motivo en `ora` y devuelve su capa `volumen`. Si otra toma ya
+    lo guardó, usa sus assets: tiene que ser el mismo dibujo."""
     piezas, solida = [], None
     m.caja = caja_de(m)
-    for nombre, c in m.capas:
+    ruta = Path(os.path.relpath(ora, SALIDA)).as_posix()
+    ya = {a["capa"]: a for a in assets if a["ruta"] == ruta}
+    capas = recortar(m)
+    if not ya:
+        escribir_ora(ora, m, capas)
+    for nombre, origen, png in capas:
         detalle = nombre.startswith("detalle ")
-        corto = nombre.removeprefix("detalle ").replace(" ", "-")
-        im = c.im.resize((m.ancho, m.alto), Image.LANCZOS)
-        ajustes = dict(m.piezas.get(corto, {}))
-        if ajustes.get("completa"):
-            im = im.convert("RGB")
-            caja = (0, 0, m.ancho, m.alto)
+        en_ora = nombre.replace(" ", "-")  # el id que le da `ora::ids`
+        corto = en_ora.removeprefix("detalle-") if detalle else en_ora
+        suma = "sha256:" + hashlib.sha256(png).hexdigest()
+        if ya:
+            asset = ya[en_ora]
+            assert asset["hash"] == suma, f"{ident}: «{nombre}» no es el dibujo que ya está en {ruta}"
         else:
-            caja = im.getbbox()
-        buf = io.BytesIO()
-        im.crop(caja).save(buf, "PNG", optimize=True)
-        fuente = f"{ident}-{corto}"
-        (carpeta / f"{fuente}.png").write_bytes(buf.getvalue())
-        assets.append(dict(id=fuente, ruta=f"{carpeta.name}/{fuente}.png", hash="sha256:" + hashlib.sha256(buf.getvalue()).hexdigest()))
-        q = dict(id=corto, fuente=fuente, origen=list(caja[:2]), **ajustes)
+            asset = dict(id=f"{ident}-{corto}", ruta=ruta, capa=en_ora, hash=suma)
+            assets.append(asset)
+        q = dict(id=corto, fuente=asset["id"], origen=origen, **m.piezas.get(corto, {}))
         if detalle:
             q.update(detalle=True, padre=solida)
         else:
@@ -493,22 +495,19 @@ def personaje():
 
 
 def main():
-    carpeta = SALIDA / "azotea.piezas"
-    shutil.rmtree(carpeta, ignore_errors=True)
-    carpeta.mkdir(parents=True)
     assets = []
     f, p, g = fondo(), personaje(), primer_plano()
     # El plano medio de la caja de cada motivo, de la pieza más honda a la más cercana.
     cf, cg, cp = -420, 55, 120
-    capa_fondo = capa_volumen(f, "fondo", carpeta, assets)
-    capa_frente = capa_volumen(g, "primer-plano", carpeta, assets, y=Y_FRENTE)
+    capa_fondo = capa_volumen(f, "fondo", AQUI / "azotea-fondo.ora", assets)
+    capa_frente = capa_volumen(g, "primer-plano", AQUI / "azotea-primer-plano.ora", assets, y=Y_FRENTE)
     capas = [
         capa_fondo,
         humo("humo-lejano-1", seguir(f, (1290, 800), -500, cf), 0.22, "#ffbe8cd0", "#8a5a86", vida=9.0, ritmo=4.0, viento=-0.5, radio=0.05, semilla=5),
         humo("humo-lejano-2", seguir(f, (330, 790), -500, cf), 0.2, "#ffd09ad0", "#9a6080", vida=9.0, ritmo=4.0, viento=-0.45, radio=0.05, semilla=9),
         humo("humo-panaderia", seguir(f, (1068, 752), -120, cf), 0.62, "#ffc893", "#6d4a7c", vida=8.0, ritmo=3.2, viento=-0.5, radio=0.05,
              crecimiento=3.8, turbulencia=0.2, ancho=0.05, luz_altura=12, luz_azimut=-50, suavidad=0.22, semilla=2),
-        capa_volumen(p, "personaje", carpeta, assets, x=X_PERSONAJE),
+        capa_volumen(p, "personaje", AQUI / "azotea-personaje.ora", assets, x=X_PERSONAJE),
         capa_frente,
     ]
     for k, (dx, semilla) in enumerate(((-22, 3), (20, 8))):
@@ -520,10 +519,10 @@ def main():
         pistas.append(pista("color", *[(t, f"#fff0dc{a}") for t, a in ((0, "90"), (3.2, "90"), (4.2, "14"), (5.6, "14"), (7.0, "78"))]))
         capas.append(humo(f"vapor-manos-{k + 1}", pistas, 0.17, "#fff0dc90", "#b79bbd",
                           vida=2.0, ritmo=90.0, viento=-0.3, radio=0.034, crecimiento=2.6, ancho=0.0, turbulencia=0.2, suavidad=0.8, opacidad=0.5, semilla=semilla))
-    proyecto = dict(version=7, fps=24, resolucion=[1920, 1080], semilla=7, fondo="#25264f", assets=assets,
+    proyecto = dict(version=9, fps=24, resolucion=[1920, 1080], semilla=7, fondo="#25264f", assets=assets,
                     escenas=[dict(id="azotea", nombre="Azotea al atardecer", tomas=[dict(id="azotea-1", duracion=DURACION, capas=capas)])])
     (SALIDA / "azotea.zoo.json").write_text(json.dumps(proyecto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(assets)} piezas, {sum(q.stat().st_size for q in carpeta.iterdir()) / 1e6:.1f} MB")
+    print(f"{len(assets)} piezas")
 
 
 if __name__ == "__main__":
