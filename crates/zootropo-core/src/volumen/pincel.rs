@@ -9,9 +9,10 @@
 //!   cambia más que ella de ancho: los ojos y las líneas se quedan como se dibujaron.
 //! - Todo en orden fijo, sin funciones del sistema.
 
-use super::acabado::{Pintura, Zona, difuminar, escalon, ruido};
+use super::acabado::{Pintura, Zona, difuminar, escalon};
 use super::{MUESTREO, Pieza, Puesta};
 use crate::hilos;
+use crate::ruido::ruido;
 use std::sync::Arc;
 
 /// Ancho de cada brocha, en fracción del lado del muñeco.

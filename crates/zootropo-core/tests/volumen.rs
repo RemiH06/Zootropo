@@ -281,6 +281,40 @@ fn retocar_igual_que_preparar(base: ParametrosVolumen) {
     assert_eq!(r.dibujar(3).data(), nuevo.dibujar(3).data());
 }
 
+/// Todas las capas se revisan antes de tocar la primera: si la última falla, o pide
+/// preparar de nuevo, la primera tampoco cambia.
+#[test]
+fn si_una_capa_no_se_retoca_ninguna_cambia() {
+    let (mut p, assets) = proyecto(&volumen_json(&ParametrosVolumen::default()), GIRO);
+    let capas = &mut p.escenas[0].tomas[0].capas;
+    let mut otra = capas[0].clone();
+    otra.id = "otra".into();
+    capas.push(otra);
+    let mut r = Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap();
+    let antes = r.dibujar(3).data().to_vec();
+
+    let mut falla = p.clone();
+    let capas = &mut falla.escenas[0].tomas[0].capas;
+    capas[0].parametros.escala = 0.3;
+    capas[0].volumen.as_mut().unwrap().grosor = 0.5;
+    let mut pide = falla.clone();
+    falla.escenas[0].tomas[0].capas[1].volumen.as_mut().unwrap().piezas[0].relieve = vec![PuntoRelieve {
+        x: 1.0,
+        y: 1.0,
+        altura: 20.0,
+        radio: None,
+    }];
+    pide.escenas[0].tomas[0].capas[1].volumen.as_mut().unwrap().piezas[0].completa = true;
+
+    assert!(r.retocar(&falla, "t", AJUSTES).is_err());
+    assert_eq!(r.dibujar(3).data(), antes);
+    assert!(!r.retocar(&pide, "t", AJUSTES).unwrap());
+    assert_eq!(r.dibujar(3).data(), antes);
+    // Lo que se alcanzó a revisar no se cuela en el siguiente retoque.
+    assert!(r.retocar(&p, "t", AJUSTES).unwrap());
+    assert_eq!(r.dibujar(3).data(), antes);
+}
+
 /// Una figura más grande que el cuadro lo llena hasta la última columna, y donde el
 /// cuadro la corta no hay luz de borde.
 #[test]

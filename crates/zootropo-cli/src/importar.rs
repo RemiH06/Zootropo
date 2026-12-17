@@ -222,7 +222,7 @@ pub fn actualizar(proyecto: &mut Proyecto, toma: &str, capa: &str, nuevo: Import
     Ok(cambios)
 }
 
-fn fuentes(c: &zootropo_core::proyecto::Capa) -> Vec<String> {
+fn fuentes(c: &zootropo_core::capas::Capa) -> Vec<String> {
     let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|q| &q.fuente);
     std::iter::once(&c.fuente)
         .chain(&c.destinos)
@@ -307,8 +307,9 @@ fn hacia_adentro(x: i64, y: i64, ancho: i64, alto: i64, mascara: &[bool]) -> (i6
 #[cfg(test)]
 mod pruebas {
     use super::*;
+    use zootropo_core::capas::TipoCapa;
     use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
-    use zootropo_core::proyecto::{ParametrosVolumen, PuntoRelieve, TipoCapa};
+    use zootropo_core::proyecto::{ParametrosVolumen, PuntoRelieve};
 
     /// Un rectángulo opaco en un lienzo de 100 × 100.
     fn rect(x0: u32, y0: u32, x1: u32, y1: u32) -> Imagen {

@@ -2,7 +2,8 @@
 //! el cuadro ya compuesto. Sin él los pixeles no cambian.
 
 use crate::hilos;
-use crate::volumen::acabado::{difuminar, escalon, ruido};
+use crate::ruido::ruido;
+use crate::volumen::acabado::{difuminar, escalon};
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 

@@ -19,6 +19,7 @@ use crate::color::Rgba;
 use crate::contorno::Punto;
 use crate::proyecto::{Acabado, PuntoRelieve};
 use crate::raster::Imagen;
+use crate::ruido::ruido;
 use crate::{Result, error, hilos};
 use malla::Malla;
 use std::cell::OnceCell;
@@ -1120,8 +1121,8 @@ impl Lienzo {
                             let u = (b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0]) / grano;
                             let w = (b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1]) / grano;
                             // Manchas alargadas, como pasadas de pincel, más un grano fino.
-                            let r = 0.65 * acabado::ruido(u * 1.6 + w * 0.5, w * 0.6, id as u32)
-                                + 0.35 * acabado::ruido(u * 5.0, w * 3.0, id as u32 + 77);
+                            let r = 0.65 * ruido(u * 1.6 + w * 0.5, w * 0.6, id as u32)
+                                + 0.35 * ruido(u * 5.0, w * 3.0, id as u32 + 77);
                             let n = normalizar(nn);
                             let l = propia.local(i);
                             normal[l] = [n[0], n[1], n[2], r].map(acabado::a_i16);

@@ -9,10 +9,156 @@
 //! - Se dibuja a `cadencia` dibujos por segundo aunque el video lleve más cuadros: a 12
 //!   se mueve «a doses», como la animación a mano.
 
+use super::{Capa, Comun, Contexto, Cuadro, Preparada, TipoCapa};
 use crate::color::Rgba;
 use crate::hilos;
-use crate::proyecto::ParametrosHumo;
-use crate::volumen::acabado::{escalon, ruido};
+use crate::pistas::Parametro;
+use crate::ruido::ruido;
+use crate::volumen::acabado::escalon;
+use crate::{Result, error};
+use serde::{Deserialize, Serialize};
+use tiny_skia::Pixmap;
+
+/// Una columna de humo. Las medidas van en alturas de la columna (lo que sube una
+/// bocanada en su vida), así que cambiar `escala` no cambia su forma.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParametrosHumo {
+    /// Bocanadas por segundo: pocas y grandes hacen una columna; muchas y chicas, una hebra.
+    pub ritmo: f64,
+    /// Segundos que vive una bocanada.
+    pub vida: f64,
+    /// Radio al salir.
+    pub radio: f64,
+    /// Cuántas veces ese radio mide al final.
+    pub crecimiento: f64,
+    /// Ancho de la boca de donde sale.
+    pub ancho: f64,
+    /// Cuánto la corre el viento a la derecha (negativo: a la izquierda).
+    pub viento: f64,
+    /// Cuánto se enrosca.
+    pub turbulencia: f64,
+    /// Ancho de la orilla difusa de cada bocanada, en sus radios.
+    pub suavidad: f64,
+    pub opacidad: f64,
+    /// Dibujos por segundo: 12 es «a doses» en un video de 24.
+    pub cadencia: u32,
+    /// Hacia dónde está la luz, en grados, como en `volumen`.
+    pub luz_azimut: f64,
+    pub luz_altura: f64,
+    /// Color del lado sin luz.
+    pub sombra: String,
+    /// Dos columnas con distinta semilla no se mueven igual.
+    pub semilla: u32,
+}
+
+impl Default for ParametrosHumo {
+    fn default() -> Self {
+        ParametrosHumo {
+            ritmo: 7.0,
+            vida: 5.0,
+            radio: 0.04,
+            crecimiento: 4.0,
+            ancho: 0.02,
+            viento: 0.2,
+            turbulencia: 0.12,
+            suavidad: 0.35,
+            opacidad: 0.9,
+            cadencia: 12,
+            luz_azimut: -40.0,
+            luz_altura: 35.0,
+            sombra: "#6f6484".into(),
+            semilla: 0,
+        }
+    }
+}
+
+/// Más bocanadas vivas que esto tardan sin verse distinto.
+const MAX_BOCANADAS: f64 = 2000.0;
+
+impl ParametrosHumo {
+    pub fn validar(&self) -> Result<()> {
+        for (nombre, v, a, b) in [
+            ("ritmo", self.ritmo, 0.1, 240.0),
+            ("vida", self.vida, 0.1, 120.0),
+            ("radio", self.radio, 0.001, 1.0),
+            ("crecimiento", self.crecimiento, 0.1, 50.0),
+            ("ancho", self.ancho, 0.0, 10.0),
+            ("viento", self.viento, -10.0, 10.0),
+            ("turbulencia", self.turbulencia, 0.0, 10.0),
+            ("suavidad", self.suavidad, 0.0, 1.0),
+            ("opacidad", self.opacidad, 0.0, 1.0),
+        ] {
+            if !(a..=b).contains(&v) {
+                return Err(error!("humo: {nombre} = {v} fuera de {a} a {b}"));
+            }
+        }
+        if self.ritmo * self.vida > MAX_BOCANADAS {
+            return Err(error!(
+                "humo: ritmo × vida = {} bocanadas a la vez; el máximo es {MAX_BOCANADAS}",
+                self.ritmo * self.vida
+            ));
+        }
+        if !(1..=240).contains(&self.cadencia) {
+            return Err(error!("humo: cadencia = {} fuera de 1 a 240", self.cadencia));
+        }
+        if !(self.luz_azimut.is_finite() && self.luz_altura.is_finite()) {
+            return Err(error!("humo: los ángulos deben ser números finitos"));
+        }
+        Rgba::desde_hex(&self.sombra).map_err(|e| error!("humo: sombra: {e}"))?;
+        Ok(())
+    }
+}
+
+/// Una capa `humo` preparada: sus parámetros, con la semilla del proyecto ya mezclada.
+pub(super) struct Humo {
+    comun: Comun,
+    humo: ParametrosHumo,
+}
+
+impl Humo {
+    pub fn preparar(capa: &Capa, c: &Contexto) -> Result<Humo> {
+        let h = capa
+            .humo
+            .clone()
+            .ok_or_else(|| error!("capa {}: falta el bloque humo", capa.id))?;
+        Ok(Humo {
+            comun: Comun::de(capa)?,
+            humo: ParametrosHumo {
+                semilla: h.semilla ^ c.semilla as u32,
+                ..h
+            },
+        })
+    }
+}
+
+impl Preparada for Humo {
+    fn revisar(&mut self, capa: &Capa) -> Result<bool> {
+        Ok(capa.tipo == TipoCapa::Humo)
+    }
+
+    fn retocar(&mut self, capa: &Capa, c: &Contexto) -> Result<()> {
+        *self = Humo::preparar(capa, c)?;
+        Ok(())
+    }
+
+    fn dibujar(&mut self, cuadro: &Cuadro, lienzo: &mut Pixmap) {
+        let (capa, t) = (&self.comun, cuadro.t);
+        let [ancho, alto] = cuadro.lados();
+        let p = &capa.parametros;
+        let vista = Vista {
+            origen: [
+                ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
+                alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
+            ],
+            altura: capa.valor(Parametro::Escala, p.escala, t).max(1e-3) * ancho.min(alto),
+            color: capa.color(t),
+            sombra: Rgba::desde_hex(&self.humo.sombra).expect("color validado"),
+        };
+        let tam = cuadro.resolucion.map(|v| v as usize);
+        dibujar(&self.humo, &vista, t, tam, lienzo.data_mut());
+    }
+}
 
 /// Pasos con que se integra la vida de una bocanada.
 const PASOS: usize = 48;
@@ -26,7 +172,7 @@ const BULTOS: [f64; 2] = [0.34, 0.13];
 const SUAVIDAD: f32 = 0.09;
 
 /// Dónde y de qué color se ve el humo en un cuadro.
-pub struct Vista {
+struct Vista {
     /// De dónde sale, en pixeles.
     pub origen: [f64; 2],
     /// Lo que sube una bocanada en su vida, en pixeles.
@@ -116,7 +262,7 @@ fn bocanadas(p: &ParametrosHumo, v: &Vista, t: f64) -> Vec<Bocanada> {
 }
 
 /// Dibuja el humo del segundo `t` sobre `salida` (RGBA premultiplicado).
-pub fn dibujar(p: &ParametrosHumo, v: &Vista, t: f64, [ancho, alto]: [usize; 2], salida: &mut [u8]) {
+fn dibujar(p: &ParametrosHumo, v: &Vista, t: f64, [ancho, alto]: [usize; 2], salida: &mut [u8]) {
     let t = (t * p.cadencia as f64 + 1e-9).floor() / p.cadencia as f64;
     let todas = bocanadas(p, v, t);
     let luz = {

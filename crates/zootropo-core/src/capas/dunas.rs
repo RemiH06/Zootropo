@@ -10,11 +10,16 @@
 //!   a varias distancias, pegada al suelo.
 //! - Cada cuadro sale solo de su número.
 
+use super::{Capa, Comun, Contexto, Cuadro, Preparada, TipoCapa};
 use crate::color::Rgba;
 use crate::hilos;
-use crate::volumen::acabado::{difuminar, ruido};
+use crate::pistas::Parametro;
+use crate::proyecto::Toma;
+use crate::ruido::ruido;
+use crate::volumen::acabado::difuminar;
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
+use tiny_skia::Pixmap;
 
 /// Un desierto visto de frente. Las distancias van en metros y los ángulos en grados. De
 /// `parametros`, la capa usa `x` (metros que la cámara está corrida a la derecha), `y`
@@ -103,7 +108,8 @@ impl Default for ParametrosDunas {
 }
 
 impl ParametrosDunas {
-    pub fn validar(&self) -> Result<()> {
+    /// `toma`: la de la capa, donde debe estar su figura.
+    pub fn validar(&self, toma: &Toma) -> Result<()> {
         for (nombre, v, a, b) in [
             ("horizonte", self.horizonte, -1.0, 2.0),
             ("alto", self.alto, 0.0, 500.0),
@@ -142,7 +148,68 @@ impl ParametrosDunas {
         for c in [&self.arena, &self.sombra, &self.cielo, &self.bruma, &self.color_sol] {
             Rgba::desde_hex(c).map_err(|e| error!("dunas: {e}"))?;
         }
+        if let Some(f) = &self.figura
+            && !toma.capas.iter().any(|q| q.id == *f && q.tipo == TipoCapa::Volumen)
+        {
+            return Err(error!("la figura «{f}» no es una capa volumen de la toma"));
+        }
         Ok(())
+    }
+}
+
+/// Una capa `dunas` preparada.
+pub(super) struct Dunas {
+    comun: Comun,
+    /// Con la semilla del proyecto ya mezclada.
+    dunas: ParametrosDunas,
+    /// Cuál de las capas de la toma le da sombra.
+    figura: Option<usize>,
+}
+
+impl Dunas {
+    pub fn preparar(capa: &Capa, c: &Contexto) -> Result<Dunas> {
+        let mut d = capa
+            .dunas
+            .clone()
+            .ok_or_else(|| error!("capa {}: falta el bloque dunas", capa.id))?;
+        d.semilla ^= c.semilla as u32;
+        let figura = d
+            .figura
+            .as_ref()
+            .and_then(|f| c.toma.capas.iter().position(|c| c.id == *f));
+        Ok(Dunas {
+            comun: Comun::de(capa)?,
+            dunas: d,
+            figura,
+        })
+    }
+}
+
+impl Preparada for Dunas {
+    fn revisar(&mut self, capa: &Capa) -> Result<bool> {
+        Ok(capa.tipo == TipoCapa::Dunas)
+    }
+
+    fn retocar(&mut self, capa: &Capa, c: &Contexto) -> Result<()> {
+        *self = Dunas::preparar(capa, c)?;
+        Ok(())
+    }
+
+    fn figura(&self) -> Option<usize> {
+        self.figura
+    }
+
+    fn dibujar(&mut self, cuadro: &Cuadro, lienzo: &mut Pixmap) {
+        let (capa, t) = (&self.comun, cuadro.t);
+        let p = &capa.parametros;
+        let vista = Vista {
+            x: capa.valor(Parametro::X, p.x, t),
+            y: capa.valor(Parametro::Y, p.y, t).max(0.05),
+            foco: capa.valor(Parametro::Escala, p.escala, t).max(0.05),
+            t,
+        };
+        let tam = cuadro.resolucion.map(|v| v as usize);
+        dibujar(&self.dunas, &vista, cuadro.figura, tam, lienzo.data_mut());
     }
 }
 
@@ -159,7 +226,7 @@ const PLANOS: [f64; 9] = [160.0, 80.0, 42.0, 24.0, 14.0, 8.5, 5.6, 3.6, 2.3];
 const TONOS: f64 = 5.0;
 
 /// La cámara en un cuadro.
-pub struct Vista {
+struct Vista {
     /// Metros que está corrida a la derecha y altura sobre el suelo.
     pub x: f64,
     pub y: f64,
@@ -437,7 +504,7 @@ impl Escena<'_> {
 
 /// Dibuja el desierto, o solo la arena del aire entre `desde` y `hasta`, sobre `salida`
 /// (RGBA premultiplicado). `figura`: los pixeles de la capa que le da sombra.
-pub fn dibujar(p: &ParametrosDunas, v: &Vista, figura: Option<&[u8]>, [ancho, alto]: [usize; 2], salida: &mut [u8]) {
+fn dibujar(p: &ParametrosDunas, v: &Vista, figura: Option<&[u8]>, [ancho, alto]: [usize; 2], salida: &mut [u8]) {
     let color = |c: &String| {
         let q = Rgba::desde_hex(c).expect("color validado").0;
         [0, 1, 2].map(|k| q[k] as f64)

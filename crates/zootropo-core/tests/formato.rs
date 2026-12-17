@@ -5,8 +5,9 @@
 //! tiene lo que trajeron las versiones 5 a 8 (volumen, humo, dunas y cine); el de la 9, piezas leídas de un `.ora`.
 
 use std::path::Path;
+use zootropo_core::capas::TipoCapa;
 use zootropo_core::pistas::Curva;
-use zootropo_core::proyecto::{Asset, Orden, Proyecto, TipoCapa, VERSION};
+use zootropo_core::proyecto::{Asset, Orden, Proyecto, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const FIJO_V9: &str = include_str!("fixtures/v9.zoo.json");

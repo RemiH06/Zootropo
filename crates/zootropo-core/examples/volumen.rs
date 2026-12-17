@@ -8,7 +8,8 @@
 use std::path::Path;
 use std::time::Instant;
 use tiny_skia::{Pixmap, PixmapPaint, Transform};
-use zootropo_core::proyecto::{ParametrosVolumen, Proyecto, TipoCapa};
+use zootropo_core::capas::TipoCapa;
+use zootropo_core::proyecto::{ParametrosVolumen, Proyecto};
 use zootropo_core::render::{Ajustes, Renderizador};
 
 const CELDA: u32 = 360;

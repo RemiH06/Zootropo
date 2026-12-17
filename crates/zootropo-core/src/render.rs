@@ -6,17 +6,15 @@
 //! renderizar en cualquier orden o repartir en lotes, y la memoria no crece con la
 //! duración (RNF-10).
 
+use crate::capas::{self, Capa, Comun, Contexto, Cuadro, Preparada, TipoCapa};
 use crate::cine::{self, ParametrosCine};
 use crate::color::Rgba;
 use crate::contorno::{self, Figura, Punto};
-use crate::dunas::{self, ParametrosDunas};
 use crate::fourier::Espectro;
-use crate::humo;
 use crate::morph::{self, Lado};
 use crate::pistas::{Parametro, Pista};
 use crate::proyecto::{
-    Capa, Orden, ParametrosFourier, ParametrosHumo, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, TipoCapa, Toma,
-    validar_resolucion,
+    Orden, ParametrosFourier, ParametrosVolumen, Perfil, PiezaVolumen, Proyecto, validar_resolucion,
 };
 use crate::raster::{Formato, Imagen};
 use crate::vectorizar::{self, ParametrosVectorizacion};
@@ -149,12 +147,10 @@ impl Geometria {
     }
 }
 
-struct CapaPreparada {
+/// Una capa fourier, morph o volumen lista para dibujar.
+pub(crate) struct CapaPreparada {
     geometria: Geometria,
-    parametros: ParametrosFourier,
-    /// `parametros.color` ya leído: el color cuando no hay pista de color.
-    color: Rgba,
-    pistas: Vec<Pista>,
+    comun: Comun,
     /// Capa fourier: una sola lista de figuras. Morph: una por transición entre formas
     /// seguidas.
     transiciones: Vec<Vec<FiguraPreparada>>,
@@ -168,10 +164,10 @@ struct CapaPreparada {
     color_epiciclos: Rgba,
     /// Solo en capas `volumen`.
     volumen: Option<Box<VolumenPreparado>>,
-    /// Solo en capas `humo`: sus parámetros, con la semilla del proyecto ya mezclada.
-    humo: Option<ParametrosHumo>,
-    /// Solo en capas `dunas`: igual, y cuál de las capas le da sombra.
-    dunas: Option<(ParametrosDunas, Option<usize>)>,
+    /// Lo que `revisar` armó y `retocar` pone en su lugar.
+    rearmado: Option<(Geometria, (Vec<String>, Muneco))>,
+    /// Búfer de la cadena de epiciclos.
+    cadena: Vec<Punto>,
 }
 
 /// Imágenes ya preparadas, por asset y si cuentan completas.
@@ -343,37 +339,6 @@ impl VolumenPreparado {
     fn redimensionar(&mut self, [ancho, alto]: [u32; 2]) {
         self.lienzo = Lienzo::new(ancho, alto);
         self.capa = Pixmap::new(ancho, alto).expect("resolución validada");
-    }
-}
-
-impl CapaPreparada {
-    fn valor(&self, parametro: Parametro, fijo: f64, t: f64) -> f64 {
-        self.pistas
-            .iter()
-            .find(|p| p.parametro == parametro && p.pieza.is_none())
-            .map_or(fijo, |p| p.valor(t))
-    }
-
-    fn color(&self, t: f64) -> Rgba {
-        self.pistas
-            .iter()
-            .find(|p| p.parametro == Parametro::Color && p.pieza.is_none())
-            .map_or(self.color, |p| p.color(t))
-    }
-
-    /// Toma lo que solo se usa al dibujar de `capa` (misma geometría).
-    fn retocar(&mut self, capa: &Capa) -> Result<()> {
-        self.color = Rgba::desde_hex(&capa.parametros.color)?;
-        self.color_epiciclos = Rgba::desde_hex(&capa.parametros.color_epiciclos)?;
-        self.parametros = capa.parametros.clone();
-        self.pistas = capa.pistas.clone();
-        if let (Some(v), Some(p)) = (self.volumen.as_deref_mut(), &capa.volumen) {
-            v.sombra = Rgba::desde_hex(&p.sombra)?;
-            v.tinta = Rgba::desde_hex(&p.tinta)?;
-            v.color_luz = p.color_luz.as_deref().map(Rgba::desde_hex).transpose()?;
-            v.parametros = p.clone();
-        }
-        Ok(())
     }
 }
 
@@ -573,14 +538,293 @@ fn preparar_morph(capa: &Capa, assets: &[(&str, &[u8])]) -> Result<Vec<Vec<Figur
         .collect())
 }
 
+impl CapaPreparada {
+    pub fn preparar(capa: &Capa, c: &Contexto, assets: &BTreeMap<String, Vec<u8>>) -> Result<Self> {
+        let contenido = |id: &String| {
+            assets
+                .get(id)
+                .map(Vec::as_slice)
+                .ok_or_else(|| error!("falta el contenido del asset {id}"))
+        };
+        let mut volumen = None;
+        let (transiciones, centro, lado) = match capa.tipo {
+            TipoCapa::Fourier => {
+                let (figuras, centro, lado) = preparar_fourier(capa, contenido(&capa.fuente)?)?;
+                (vec![figuras], centro, lado)
+            }
+            TipoCapa::Morph => {
+                let datos = std::iter::once(&capa.fuente)
+                    .chain(&capa.destinos)
+                    .map(|id| contenido(id).map(|d| (id.as_str(), d)))
+                    .collect::<Result<Vec<_>>>()?;
+                let transiciones = preparar_morph(capa, &datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
+                (transiciones, [0.0, 0.0], 1.0)
+            }
+            TipoCapa::Volumen => {
+                let p = capa
+                    .volumen
+                    .as_ref()
+                    .ok_or_else(|| error!("capa {}: falta el bloque volumen", capa.id))?;
+                let v =
+                    VolumenPreparado::nuevo(p, contenido, c.resolucion).map_err(|e| error!("capa {}: {e}", capa.id))?;
+                let lado = v.muneco.lado;
+                volumen = Some(Box::new(v));
+                (vec![Vec::new()], [0.0, 0.0], lado)
+            }
+            _ => unreachable!("las demás se preparan en su módulo"),
+        };
+        let mut preparada = CapaPreparada {
+            geometria: Geometria::de(capa),
+            comun: Comun::de(capa)?,
+            transiciones,
+            morph: capa.tipo == TipoCapa::Morph,
+            actual: None,
+            centro,
+            lado,
+            color_epiciclos: Rgba([0; 4]),
+            volumen,
+            rearmado: None,
+            cadena: Vec::new(),
+        };
+        preparada.retocar(capa, c)?;
+        Ok(preparada)
+    }
+}
+
+impl Preparada for CapaPreparada {
+    /// En una capa `volumen` con las mismas imágenes, rearma el muñeco con las mallas que
+    /// ya tiene.
+    fn revisar(&mut self, capa: &Capa) -> Result<bool> {
+        self.rearmado = None;
+        let geometria = Geometria::de(capa);
+        if geometria == self.geometria {
+            return Ok(true);
+        }
+        match (&capa.volumen, &self.volumen) {
+            (Some(nuevo), Some(v))
+                if capa.tipo == self.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&clave(q))) =>
+            {
+                let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", capa.id))?;
+                self.rearmado = Some((geometria, armado));
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    }
+
+    /// Toma lo que solo se usa al dibujar de `capa`, y el muñeco rearmado si lo hay.
+    fn retocar(&mut self, capa: &Capa, c: &Contexto) -> Result<()> {
+        if let (Some((geometria, (ids, muneco))), Some(v)) = (self.rearmado.take(), self.volumen.as_deref_mut()) {
+            self.lado = muneco.lado;
+            self.geometria = geometria;
+            v.poses = vec![[0.0; 5]; ids.len()];
+            v.ids = ids;
+            v.muneco = muneco;
+            v.detalles = detalles_quietos(capa.volumen.as_ref().expect("geometría de volumen"));
+        }
+        self.comun = Comun::de(capa)?;
+        self.color_epiciclos = Rgba::desde_hex(&capa.parametros.color_epiciclos)?;
+        if let (Some(v), Some(p)) = (self.volumen.as_deref_mut(), &capa.volumen) {
+            v.sombra = Rgba::desde_hex(&p.sombra)?;
+            v.tinta = Rgba::desde_hex(&p.tinta)?;
+            v.color_luz = p.color_luz.as_deref().map(Rgba::desde_hex).transpose()?;
+            v.parametros = p.clone();
+            if [v.capa.width(), v.capa.height()] != c.resolucion {
+                v.redimensionar(c.resolucion);
+            }
+        }
+        Ok(())
+    }
+
+    fn adelantar(&mut self, cuadro: &Cuadro) {
+        if self.volumen.is_some() {
+            dibujar_volumen(self, cuadro);
+        }
+    }
+
+    fn silueta(&self) -> Option<&[u8]> {
+        self.volumen.as_ref().map(|v| v.capa.data())
+    }
+
+    fn dibujar(&mut self, cuadro: &Cuadro, lienzo: &mut Pixmap) {
+        if let Some(v) = &self.volumen {
+            lienzo.draw_pixmap(
+                0,
+                0,
+                v.capa.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+            return;
+        }
+        let (capa, t, unidad) = (self, cuadro.t, cuadro.unidad);
+        let [ancho, alto] = cuadro.lados();
+        // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto
+        // del camino de la forma 1 a la 2. En un entero se usa la transición que sale
+        // de esa forma; la que llega a ella da lo mismo (salen alineadas en cadena).
+        let (j, u) = if capa.morph {
+            let ultima = capa.transiciones.len();
+            let forma = capa
+                .comun
+                .valor(Parametro::Forma, capa.comun.parametros.forma, t)
+                .clamp(0.0, ultima as f64);
+            let j = (forma.floor() as usize).min(ultima - 1);
+            (j, forma - j as f64)
+        } else {
+            (0, 0.0)
+        };
+        if capa.morph && capa.actual != Some((j, u)) {
+            for figura in &mut capa.transiciones[j] {
+                figura.mezclar(u);
+            }
+            capa.actual = Some((j, u));
+        }
+        let p = &capa.comun.parametros;
+        let terminos = capa.comun.valor(Parametro::Terminos, p.terminos as f64, t);
+        let avance = capa.comun.valor(Parametro::Avance, p.avance, t).clamp(0.0, 1.0);
+        let grosor = capa.comun.valor(Parametro::Grosor, p.grosor, t).max(0.0) * unidad;
+        let escala = capa.comun.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
+        let relleno = capa.comun.valor(Parametro::Relleno, p.relleno, t).clamp(0.0, 1.0);
+        let secuencial = p.orden == Orden::Secuencial;
+        let (centro, color_epiciclos, con_epiciclos) = (capa.centro, capa.color_epiciclos, p.epiciclos);
+        let base = capa.comun.color(t);
+        let destino = [
+            ancho / 2.0 + capa.comun.valor(Parametro::X, p.x, t) * ancho,
+            alto / 2.0 + capa.comun.valor(Parametro::Y, p.y, t) * alto,
+        ];
+        // En grados y a favor de las manecillas: con y hacia abajo, es el giro positivo.
+        let (sen, cos) = libm::sincos(capa.comun.valor(Parametro::Rotacion, p.rotacion, t).to_radians());
+        // Con giro 0 (sen = 0, cos = 1) da los mismos bits que sin giro.
+        let a_pixel = |q: Punto| -> (f32, f32) {
+            let (dx, dy) = (q[0] - centro[0], q[1] - centro[1]);
+            (
+                (destino[0] + escala * (dx * cos - dy * sen)) as f32,
+                (destino[1] + escala * (dx * sen + dy * cos)) as f32,
+            )
+        };
+        // Fracción propia de un contorno: en secuencial, cuánto de su tramo ya pasó.
+        let propio = |c: &ContornoPreparado| {
+            if !secuencial {
+                avance
+            } else if avance >= c.fin {
+                1.0
+            } else {
+                ((avance - c.inicio) / (c.fin - c.inicio)).clamp(0.0, 1.0)
+            }
+        };
+
+        for figura in &mut capa.transiciones[j] {
+            let color = if capa.morph {
+                let [a, b] = figura.originales.map(|o| color_de(p, o, base));
+                a.mezclar(b, u)
+            } else {
+                color_de(p, figura.originales[0], base)
+            };
+
+            // Relleno debajo de los trazos; en secuencial, solo cuando la figura ya está completa.
+            let completa = !secuencial || figura.contornos.iter().all(|c| propio(c) >= 1.0);
+            if relleno > 0.0 && completa {
+                let mut pb = PathBuilder::new();
+                for c in figura.contornos.iter_mut().filter(|c| c.cerrado) {
+                    let k = (terminos.round() as usize).clamp(1, c.espectro.n());
+                    let forma = c.forma(k);
+                    let (x, y) = a_pixel(forma[0]);
+                    pb.move_to(x, y);
+                    for q in &forma[1..] {
+                        let (x, y) = a_pixel(*q);
+                        pb.line_to(x, y);
+                    }
+                    pb.close();
+                }
+                if let Some(path) = pb.finish() {
+                    let presencia = figura.contornos.iter().map(|c| c.presencia).fold(0.0, f64::max);
+                    let mut c = color;
+                    c.0[3] = (c.0[3] as f64 * relleno * presencia).round() as u8;
+                    lienzo.fill_path(&path, &pintura(c), FillRule::EvenOdd, Transform::identity(), None);
+                }
+            }
+
+            for c in &mut figura.contornos {
+                let fraccion = propio(c);
+                if (secuencial && fraccion <= 0.0) || c.presencia <= 0.0 {
+                    continue;
+                }
+                let (color, color_epiciclos) = (atenuar(color, c.presencia), atenuar(color_epiciclos, c.presencia));
+                // En secuencial, un contorno abierto termina a la mitad de su ida y vuelta.
+                let avance = if secuencial && !c.cerrado {
+                    fraccion / 2.0
+                } else {
+                    fraccion
+                };
+                // En secuencial, los ya terminados no muestran epiciclos ni punta.
+                let activo = !secuencial || fraccion < 1.0;
+                let n = c.espectro.n();
+                let k = (terminos.round() as usize).clamp(1, n);
+                c.espectro.cadena(k, avance, &mut capa.cadena);
+                let punta = *capa.cadena.last().unwrap();
+                let forma = c.forma(k);
+
+                // Trazo: muestras ya recorridas y, al final, la punta exacta de la cadena.
+                if avance > 0.0 {
+                    let hasta = ((avance * n as f64).floor() as usize).min(n);
+                    let mut pb = PathBuilder::new();
+                    let (x, y) = a_pixel(forma[0]);
+                    pb.move_to(x, y);
+                    for m in 1..=hasta {
+                        let (x, y) = a_pixel(forma[m % n]);
+                        pb.line_to(x, y);
+                    }
+                    let (x, y) = a_pixel(punta);
+                    pb.line_to(x, y);
+                    trazar(lienzo, pb, color, grosor);
+                }
+                if !activo {
+                    continue;
+                }
+
+                if con_epiciclos && k > 1 {
+                    let mut circulos = PathBuilder::new();
+                    let mut brazos = PathBuilder::new();
+                    let (x, y) = a_pixel(capa.cadena[0]);
+                    brazos.move_to(x, y);
+                    for j in 1..k {
+                        let r = c.espectro.radio(j) * escala;
+                        let (cx, cy) = a_pixel(capa.cadena[j - 1]);
+                        if r >= RADIO_MINIMO_PX {
+                            circulos.push_circle(cx, cy, r as f32);
+                        }
+                        let (x, y) = a_pixel(capa.cadena[j]);
+                        brazos.line_to(x, y);
+                    }
+                    trazar(lienzo, circulos, color_epiciclos, unidad);
+                    trazar(lienzo, brazos, color_epiciclos, unidad);
+                }
+
+                // Punto en la punta que dibuja.
+                let (x, y) = a_pixel(punta);
+                let radio_punta = (grosor * 0.6 + 1.5 * unidad) as f32;
+                if let Some(circulo) = PathBuilder::from_circle(x, y, radio_punta) {
+                    lienzo.fill_path(
+                        &circulo,
+                        &pintura(color),
+                        FillRule::Winding,
+                        Transform::identity(),
+                        None,
+                    );
+                }
+            }
+        }
+    }
+}
+
 pub struct Renderizador {
     ajustes: Ajustes,
     cuadros: u64,
     fondo: Rgba,
     transparente: bool,
-    capas: Vec<CapaPreparada>,
+    capas: Vec<Box<dyn Preparada>>,
     pixmap: Pixmap,
-    cadena: Vec<Punto>,
     cine: Option<ParametrosCine>,
 }
 
@@ -595,61 +839,16 @@ impl Renderizador {
     ) -> Result<Self> {
         validar_ajustes(ajustes)?;
         let toma = proyecto.toma(toma_id)?;
-        let mut capas = Vec::new();
-        for capa in &toma.capas {
-            let contenido = |id: &String| {
-                assets
-                    .get(id)
-                    .map(Vec::as_slice)
-                    .ok_or_else(|| error!("falta el contenido del asset {id}"))
-            };
-            let mut volumen = None;
-            let (transiciones, centro, lado) = match capa.tipo {
-                TipoCapa::Fourier => {
-                    let (figuras, centro, lado) = preparar_fourier(capa, contenido(&capa.fuente)?)?;
-                    (vec![figuras], centro, lado)
-                }
-                TipoCapa::Morph => {
-                    let datos = std::iter::once(&capa.fuente)
-                        .chain(&capa.destinos)
-                        .map(|id| contenido(id).map(|d| (id.as_str(), d)))
-                        .collect::<Result<Vec<_>>>()?;
-                    let transiciones = preparar_morph(capa, &datos).map_err(|e| error!("capa {}: {e}", capa.id))?;
-                    (transiciones, [0.0, 0.0], 1.0)
-                }
-                TipoCapa::Volumen => {
-                    let p = capa
-                        .volumen
-                        .as_ref()
-                        .ok_or_else(|| error!("capa {}: falta el bloque volumen", capa.id))?;
-                    let v = VolumenPreparado::nuevo(p, contenido, ajustes.resolucion)
-                        .map_err(|e| error!("capa {}: {e}", capa.id))?;
-                    let lado = v.muneco.lado;
-                    volumen = Some(Box::new(v));
-                    (vec![Vec::new()], [0.0, 0.0], lado)
-                }
-                TipoCapa::Humo | TipoCapa::Dunas => (vec![Vec::new()], [0.0, 0.0], 1.0),
-            };
-            let mut preparada = CapaPreparada {
-                geometria: Geometria::de(capa),
-                parametros: capa.parametros.clone(),
-                color: Rgba([0; 4]),
-                pistas: Vec::new(),
-                transiciones,
-                morph: capa.tipo == TipoCapa::Morph,
-                actual: None,
-                centro,
-                lado,
-                color_epiciclos: Rgba([0; 4]),
-                volumen,
-                humo: None,
-                dunas: None,
-            };
-            preparada.retocar(capa)?;
-            preparada.humo = humo_de(capa, proyecto);
-            preparada.dunas = dunas_de(capa, toma, proyecto);
-            capas.push(preparada);
-        }
+        let contexto = Contexto {
+            toma,
+            semilla: proyecto.semilla,
+            resolucion: ajustes.resolucion,
+        };
+        let capas = toma
+            .capas
+            .iter()
+            .map(|capa| capas::preparar(capa, &contexto, assets))
+            .collect::<Result<_>>()?;
         let [ancho, alto] = ajustes.resolucion;
         Ok(Renderizador {
             ajustes,
@@ -658,7 +857,6 @@ impl Renderizador {
             transparente: false,
             capas,
             pixmap: Pixmap::new(ancho, alto).expect("resolución validada"),
-            cadena: Vec::new(),
             cine: toma.cine.clone(),
         })
     }
@@ -678,45 +876,25 @@ impl Renderizador {
         if toma.capas.len() != self.capas.len() {
             return Ok(false);
         }
-        // Los muñecos que cambiaron se rearman antes de tocar nada: si uno falla (un
-        // punto de altura fuera de su pieza), el renderizador sigue como estaba.
-        let mut rearmados = Vec::with_capacity(toma.capas.len());
-        for (c, p) in toma.capas.iter().zip(&self.capas) {
-            let geometria = Geometria::de(c);
-            if geometria == p.geometria {
-                rearmados.push(None);
-                continue;
-            }
-            match (&c.volumen, &p.volumen) {
-                (Some(nuevo), Some(v))
-                    if c.tipo == p.geometria.tipo && nuevo.piezas.iter().all(|q| v.bases.contains_key(&clave(q))) =>
-                {
-                    let armado = armar(nuevo, &v.bases).map_err(|e| error!("capa {}: {e}", c.id))?;
-                    rearmados.push(Some((geometria, armado)));
-                }
-                _ => return Ok(false),
+        // Todas se revisan antes de tocar la primera: si una falla (un punto de altura fuera
+        // de su pieza), el renderizador sigue como estaba.
+        for (capa, preparada) in toma.capas.iter().zip(&mut self.capas) {
+            if !preparada.revisar(capa)? {
+                return Ok(false);
             }
         }
         let fondo = Rgba::desde_hex(&proyecto.fondo)?;
-        for ((capa, preparada), rearmado) in toma.capas.iter().zip(&mut self.capas).zip(rearmados) {
-            if let (Some((geometria, (ids, muneco))), Some(v)) = (rearmado, preparada.volumen.as_deref_mut()) {
-                preparada.lado = muneco.lado;
-                preparada.geometria = geometria;
-                v.poses = vec![[0.0; 5]; ids.len()];
-                v.ids = ids;
-                v.muneco = muneco;
-                v.detalles = detalles_quietos(capa.volumen.as_ref().expect("geometría de volumen"));
-            }
-            preparada.retocar(capa)?;
-            preparada.humo = humo_de(capa, proyecto);
-            preparada.dunas = dunas_de(capa, toma, proyecto);
+        let contexto = Contexto {
+            toma,
+            semilla: proyecto.semilla,
+            resolucion: ajustes.resolucion,
+        };
+        for (capa, preparada) in toma.capas.iter().zip(&mut self.capas) {
+            preparada.retocar(capa, &contexto)?;
         }
         if ajustes.resolucion != self.ajustes.resolucion {
             let [ancho, alto] = ajustes.resolucion;
             self.pixmap = Pixmap::new(ancho, alto).expect("resolución validada");
-            for v in self.capas.iter_mut().filter_map(|c| c.volumen.as_deref_mut()) {
-                v.redimensionar(ajustes.resolucion);
-            }
         }
         self.ajustes = ajustes;
         self.cuadros = (toma.duracion * ajustes.fps as f64).round() as u64;
@@ -744,216 +922,33 @@ impl Renderizador {
     /// puede mandar tal cual a ffmpeg. Con `transparente`, hay que pasarlo a directo.
     pub fn dibujar(&mut self, i: u64) -> &Pixmap {
         let t = i as f64 / self.ajustes.fps as f64;
-        let [ancho, alto] = self.ajustes.resolucion.map(f64::from);
-        let unidad = alto / ALTO_REFERENCIA;
+        let unidad = self.ajustes.resolucion[1] as f64 / ALTO_REFERENCIA;
         if self.transparente {
             self.pixmap.fill(tiny_skia::Color::TRANSPARENT);
         } else {
             self.pixmap.fill(self.fondo.a_skia());
         }
 
-        // Las figuras van antes que nada: las dunas necesitan su silueta para la sombra.
-        for capa in self.capas.iter_mut().filter(|c| c.volumen.is_some()) {
-            dibujar_volumen(capa, t, [ancho, alto], unidad);
+        let cuadro = Cuadro {
+            t,
+            resolucion: self.ajustes.resolucion,
+            unidad,
+            figura: None,
+        };
+        // Lo que otra capa necesita va antes que nada: la silueta que da sombra.
+        for capa in &mut self.capas {
+            capa.adelantar(&cuadro);
         }
         for n in 0..self.capas.len() {
-            let capa = &self.capas[n];
-            if let Some(v) = &capa.volumen {
-                self.pixmap.draw_pixmap(
-                    0,
-                    0,
-                    v.capa.as_ref(),
-                    &PixmapPaint::default(),
-                    Transform::identity(),
-                    None,
-                );
-                continue;
-            }
-            if let Some((d, figura)) = &capa.dunas {
-                let p = &capa.parametros;
-                let vista = dunas::Vista {
-                    x: capa.valor(Parametro::X, p.x, t),
-                    y: capa.valor(Parametro::Y, p.y, t).max(0.05),
-                    foco: capa.valor(Parametro::Escala, p.escala, t).max(0.05),
-                    t,
+            if let Some(i) = self.capas[n].figura() {
+                let [capa, otra] = self.capas.get_disjoint_mut([n, i]).expect("una capa y otra");
+                let cuadro = Cuadro {
+                    figura: otra.silueta(),
+                    ..cuadro
                 };
-                let figura = figura
-                    .and_then(|i| self.capas[i].volumen.as_ref())
-                    .map(|v| v.capa.data());
-                let tam = self.ajustes.resolucion.map(|v| v as usize);
-                dunas::dibujar(d, &vista, figura, tam, self.pixmap.data_mut());
-                continue;
-            }
-            let capa = &mut self.capas[n];
-            if let Some(h) = &capa.humo {
-                let p = &capa.parametros;
-                let vista = humo::Vista {
-                    origen: [
-                        ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
-                        alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
-                    ],
-                    altura: capa.valor(Parametro::Escala, p.escala, t).max(1e-3) * ancho.min(alto),
-                    color: capa.color(t),
-                    sombra: Rgba::desde_hex(&h.sombra).expect("color validado"),
-                };
-                let tam = self.ajustes.resolucion.map(|v| v as usize);
-                humo::dibujar(h, &vista, t, tam, self.pixmap.data_mut());
-                continue;
-            }
-            // En morph, `forma` elige la transición y cuánto de ella: 1.25 es un cuarto
-            // del camino de la forma 1 a la 2. En un entero se usa la transición que sale
-            // de esa forma; la que llega a ella da lo mismo (salen alineadas en cadena).
-            let (j, u) = if capa.morph {
-                let ultima = capa.transiciones.len();
-                let forma = capa
-                    .valor(Parametro::Forma, capa.parametros.forma, t)
-                    .clamp(0.0, ultima as f64);
-                let j = (forma.floor() as usize).min(ultima - 1);
-                (j, forma - j as f64)
+                capa.dibujar(&cuadro, &mut self.pixmap);
             } else {
-                (0, 0.0)
-            };
-            if capa.morph && capa.actual != Some((j, u)) {
-                for figura in &mut capa.transiciones[j] {
-                    figura.mezclar(u);
-                }
-                capa.actual = Some((j, u));
-            }
-            let p = &capa.parametros;
-            let terminos = capa.valor(Parametro::Terminos, p.terminos as f64, t);
-            let avance = capa.valor(Parametro::Avance, p.avance, t).clamp(0.0, 1.0);
-            let grosor = capa.valor(Parametro::Grosor, p.grosor, t).max(0.0) * unidad;
-            let escala = capa.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
-            let relleno = capa.valor(Parametro::Relleno, p.relleno, t).clamp(0.0, 1.0);
-            let secuencial = p.orden == Orden::Secuencial;
-            let (centro, color_epiciclos, con_epiciclos) = (capa.centro, capa.color_epiciclos, p.epiciclos);
-            let base = capa.color(t);
-            let destino = [
-                ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
-                alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
-            ];
-            // En grados y a favor de las manecillas: con y hacia abajo, es el giro positivo.
-            let (sen, cos) = libm::sincos(capa.valor(Parametro::Rotacion, p.rotacion, t).to_radians());
-            // Con giro 0 (sen = 0, cos = 1) da los mismos bits que sin giro.
-            let a_pixel = |q: Punto| -> (f32, f32) {
-                let (dx, dy) = (q[0] - centro[0], q[1] - centro[1]);
-                (
-                    (destino[0] + escala * (dx * cos - dy * sen)) as f32,
-                    (destino[1] + escala * (dx * sen + dy * cos)) as f32,
-                )
-            };
-            // Fracción propia de un contorno: en secuencial, cuánto de su tramo ya pasó.
-            let propio = |c: &ContornoPreparado| {
-                if !secuencial {
-                    avance
-                } else if avance >= c.fin {
-                    1.0
-                } else {
-                    ((avance - c.inicio) / (c.fin - c.inicio)).clamp(0.0, 1.0)
-                }
-            };
-
-            for figura in &mut capa.transiciones[j] {
-                let color = if capa.morph {
-                    let [a, b] = figura.originales.map(|o| color_de(p, o, base));
-                    a.mezclar(b, u)
-                } else {
-                    color_de(p, figura.originales[0], base)
-                };
-
-                // Relleno debajo de los trazos; en secuencial, solo cuando la figura ya está completa.
-                let completa = !secuencial || figura.contornos.iter().all(|c| propio(c) >= 1.0);
-                if relleno > 0.0 && completa {
-                    let mut pb = PathBuilder::new();
-                    for c in figura.contornos.iter_mut().filter(|c| c.cerrado) {
-                        let k = (terminos.round() as usize).clamp(1, c.espectro.n());
-                        let forma = c.forma(k);
-                        let (x, y) = a_pixel(forma[0]);
-                        pb.move_to(x, y);
-                        for q in &forma[1..] {
-                            let (x, y) = a_pixel(*q);
-                            pb.line_to(x, y);
-                        }
-                        pb.close();
-                    }
-                    if let Some(path) = pb.finish() {
-                        let presencia = figura.contornos.iter().map(|c| c.presencia).fold(0.0, f64::max);
-                        let mut c = color;
-                        c.0[3] = (c.0[3] as f64 * relleno * presencia).round() as u8;
-                        self.pixmap
-                            .fill_path(&path, &pintura(c), FillRule::EvenOdd, Transform::identity(), None);
-                    }
-                }
-
-                for c in &mut figura.contornos {
-                    let fraccion = propio(c);
-                    if (secuencial && fraccion <= 0.0) || c.presencia <= 0.0 {
-                        continue;
-                    }
-                    let (color, color_epiciclos) = (atenuar(color, c.presencia), atenuar(color_epiciclos, c.presencia));
-                    // En secuencial, un contorno abierto termina a la mitad de su ida y vuelta.
-                    let avance = if secuencial && !c.cerrado {
-                        fraccion / 2.0
-                    } else {
-                        fraccion
-                    };
-                    // En secuencial, los ya terminados no muestran epiciclos ni punta.
-                    let activo = !secuencial || fraccion < 1.0;
-                    let n = c.espectro.n();
-                    let k = (terminos.round() as usize).clamp(1, n);
-                    c.espectro.cadena(k, avance, &mut self.cadena);
-                    let punta = *self.cadena.last().unwrap();
-                    let forma = c.forma(k);
-
-                    // Trazo: muestras ya recorridas y, al final, la punta exacta de la cadena.
-                    if avance > 0.0 {
-                        let hasta = ((avance * n as f64).floor() as usize).min(n);
-                        let mut pb = PathBuilder::new();
-                        let (x, y) = a_pixel(forma[0]);
-                        pb.move_to(x, y);
-                        for m in 1..=hasta {
-                            let (x, y) = a_pixel(forma[m % n]);
-                            pb.line_to(x, y);
-                        }
-                        let (x, y) = a_pixel(punta);
-                        pb.line_to(x, y);
-                        trazar(&mut self.pixmap, pb, color, grosor);
-                    }
-                    if !activo {
-                        continue;
-                    }
-
-                    if con_epiciclos && k > 1 {
-                        let mut circulos = PathBuilder::new();
-                        let mut brazos = PathBuilder::new();
-                        let (x, y) = a_pixel(self.cadena[0]);
-                        brazos.move_to(x, y);
-                        for j in 1..k {
-                            let r = c.espectro.radio(j) * escala;
-                            let (cx, cy) = a_pixel(self.cadena[j - 1]);
-                            if r >= RADIO_MINIMO_PX {
-                                circulos.push_circle(cx, cy, r as f32);
-                            }
-                            let (x, y) = a_pixel(self.cadena[j]);
-                            brazos.line_to(x, y);
-                        }
-                        trazar(&mut self.pixmap, circulos, color_epiciclos, unidad);
-                        trazar(&mut self.pixmap, brazos, color_epiciclos, unidad);
-                    }
-
-                    // Punto en la punta que dibuja.
-                    let (x, y) = a_pixel(punta);
-                    let radio_punta = (grosor * 0.6 + 1.5 * unidad) as f32;
-                    if let Some(circulo) = PathBuilder::from_circle(x, y, radio_punta) {
-                        self.pixmap.fill_path(
-                            &circulo,
-                            &pintura(color),
-                            FillRule::Winding,
-                            Transform::identity(),
-                            None,
-                        );
-                    }
-                }
+                self.capas[n].dibujar(&cuadro, &mut self.pixmap);
             }
         }
         if let Some(c) = self.cine.as_ref().filter(|_| !self.transparente) {
@@ -964,51 +959,41 @@ impl Renderizador {
     }
 }
 
-fn humo_de(capa: &Capa, proyecto: &Proyecto) -> Option<ParametrosHumo> {
-    capa.humo.clone().map(|h| ParametrosHumo {
-        semilla: h.semilla ^ proyecto.semilla as u32,
-        ..h
-    })
-}
-
-fn dunas_de(capa: &Capa, toma: &Toma, proyecto: &Proyecto) -> Option<(ParametrosDunas, Option<usize>)> {
-    let mut d = capa.dunas.clone()?;
-    d.semilla ^= proyecto.semilla as u32;
-    let figura = d
-        .figura
-        .as_ref()
-        .and_then(|f| toma.capas.iter().position(|c| c.id == *f));
-    Some((d, figura))
-}
-
 /// Dibuja una capa `volumen` en su propio pixmap.
-fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], unidad: f64) {
-    let p = &capa.parametros;
-    let base = capa.color(t);
-    let escala = capa.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
+fn dibujar_volumen(capa: &mut CapaPreparada, cuadro: &Cuadro) {
+    let (t, unidad) = (cuadro.t, cuadro.unidad);
+    let [ancho, alto] = cuadro.lados();
+    let p = &capa.comun.parametros;
+    let base = capa.comun.color(t);
+    let escala = capa.comun.valor(Parametro::Escala, p.escala, t).max(0.0) * ancho.min(alto) / capa.lado;
     let centro = [
-        ancho / 2.0 + capa.valor(Parametro::X, p.x, t) * ancho,
-        alto / 2.0 + capa.valor(Parametro::Y, p.y, t) * alto,
+        ancho / 2.0 + capa.comun.valor(Parametro::X, p.x, t) * ancho,
+        alto / 2.0 + capa.comun.valor(Parametro::Y, p.y, t) * alto,
     ];
     let colores_originales = p.colores_originales;
     let pv = &capa.volumen.as_ref().unwrap().parametros;
     let (bandas, brillo, borde, contorno) = (pv.bandas, pv.brillo, pv.borde, pv.contorno);
     let (acabado, pinceladas) = (pv.acabado, pv.pinceladas);
     let vista = Vista {
-        giro: capa.valor(Parametro::Giro, pv.giro, t),
-        inclinacion: capa.valor(Parametro::Inclinacion, pv.inclinacion, t),
+        giro: capa.comun.valor(Parametro::Giro, pv.giro, t),
+        inclinacion: capa.comun.valor(Parametro::Inclinacion, pv.inclinacion, t),
         escala,
         centro,
     };
     let luz = [
-        capa.valor(Parametro::LuzAzimut, pv.luz_azimut, t),
-        capa.valor(Parametro::LuzAltura, pv.luz_altura, t),
+        capa.comun.valor(Parametro::LuzAzimut, pv.luz_azimut, t),
+        capa.comun.valor(Parametro::LuzAltura, pv.luz_altura, t),
     ];
     let v = capa.volumen.as_deref_mut().unwrap();
-    v.mostrar(&capa.pistas, t);
+    v.mostrar(&capa.comun.pistas, t);
     for (pose, id) in v.poses.iter_mut().zip(&v.ids) {
         *pose = [0.0; 5];
-        for p in capa.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
+        for p in capa
+            .comun
+            .pistas
+            .iter()
+            .filter(|p| p.pieza.as_deref() == Some(id.as_str()))
+        {
             let k = match p.parametro {
                 Parametro::Giro => 0,
                 Parametro::Inclinacion => 1,
@@ -1028,7 +1013,7 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
     } = &mut *v;
     for (pieza, id) in muneco.piezas.iter_mut().zip(ids.iter()) {
         let valor = |q: Parametro, fijo: f64| {
-            let mut suyas = capa.pistas.iter().filter(|p| p.parametro == q);
+            let mut suyas = capa.comun.pistas.iter().filter(|p| p.parametro == q);
             suyas
                 .find(|p| p.pieza.as_deref() == Some(id.as_str()))
                 .map_or(fijo, |p| p.valor(t))

@@ -98,7 +98,7 @@ fn el_humo_no_depende_del_orden_y_se_retoca() {
 #[test]
 fn validacion_del_humo() {
     let (p, _) = proyecto(HUMO);
-    let con = |f: &dyn Fn(&mut zootropo_core::proyecto::Capa)| {
+    let con = |f: &dyn Fn(&mut zootropo_core::capas::Capa)| {
         let mut q = p.clone();
         f(&mut q.escenas[0].tomas[0].capas[0]);
         q.validar()

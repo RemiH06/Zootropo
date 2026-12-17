@@ -2,19 +2,19 @@
 //!
 //! No depende de interfaz, de ffmpeg ni de la red (RNF-09). El CLI y el editor lo usan igual.
 
+pub mod capas;
 pub mod cine;
 pub mod color;
 pub mod contorno;
-pub mod dunas;
 pub mod fourier;
 mod hilos;
-pub mod humo;
 pub mod morph;
 pub mod ora;
 pub mod pistas;
 pub mod proyecto;
 pub mod raster;
 pub mod render;
+mod ruido;
 pub mod vectorizar;
 pub mod volumen;
 

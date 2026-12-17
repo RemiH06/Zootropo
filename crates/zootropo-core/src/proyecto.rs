@@ -4,11 +4,11 @@
 //! la representación más corta que se lee de vuelta igual, así que guardar, abrir y
 //! volver a guardar da el mismo archivo byte a byte (RF-11).
 
+use crate::capas::Capa;
 use crate::cine::ParametrosCine;
 use crate::color::Rgba;
-use crate::dunas::ParametrosDunas;
 use crate::ora;
-use crate::pistas::{Parametro, Pista};
+use crate::pistas::Pista;
 use crate::vectorizar::ParametrosVectorizacion;
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
@@ -50,8 +50,8 @@ pub struct Proyecto {
     pub fps: u32,
     /// [ancho, alto] en pixeles.
     pub resolucion: [u32; 2],
-    /// Se mezcla (XOR) con la semilla de cada capa `humo` y `dunas`: el mismo número da
-    /// el mismo resultado. Las demás capas no la usan.
+    /// Se mezcla (XOR) con la semilla de cada capa dibujada por fórmula (`crate::capas`): el
+    /// mismo número da el mismo resultado. Las demás capas no la usan.
     pub semilla: u64,
     /// Color de fondo, opaco.
     pub fondo: String,
@@ -95,26 +95,6 @@ pub struct Toma {
     pub cine: Option<ParametrosCine>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum TipoCapa {
-    /// Contornos de un asset dibujados con epiciclos.
-    Fourier,
-    /// Igual, pero la forma se transforma de `fuente` a cada asset de `destinos`, en
-    /// orden, según el parámetro `forma`.
-    Morph,
-    /// La silueta de un asset PNG o JPG inflada como pieza con volumen y dibujada en
-    /// 3D (v2). De `parametros` usa `escala`, `x`, `y`, `color` y
-    /// `colores_originales`; lo demás va en `volumen`.
-    Volumen,
-    /// Una columna de humo o vapor dibujada por fórmula. De `parametros` usa `x` e `y`
-    /// (de dónde sale), `escala` (cuánto sube, en fracción del lado menor del cuadro) y
-    /// `color` (el de la luz; su alfa, la opacidad); lo demás va en `humo`.
-    Humo,
-    /// Un desierto con su cielo, dibujado por fórmula (ver `ParametrosDunas`).
-    Dunas,
-}
-
 /// Cómo se reparte el avance entre los contornos de una capa.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -125,39 +105,6 @@ pub enum Orden {
     /// Uno tras otro, en el orden de la fuente; cada uno recibe una parte del avance
     /// proporcional a su largo. Solo el que se está dibujando muestra epiciclos.
     Secuencial,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Capa {
-    pub id: String,
-    pub tipo: TipoCapa,
-    /// Id del asset del que salen los contornos. Vacío (y se omite) en una capa
-    /// `volumen`, que lleva un asset por pieza, y en una `humo`, que no usa ninguno.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub fuente: String,
-    /// Solo en `morph`: assets a los que se transforma la fuente, en orden. Un asset
-    /// puede repetirse (ir y volver).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub destinos: Vec<String>,
-    /// En una capa `volumen` puede omitirse: toma los valores por omisión.
-    #[serde(default)]
-    pub parametros: ParametrosFourier,
-    /// Cómo pasar un asset PNG o JPG a contornos. Obligatorio en esos assets y
-    /// prohibido en una capa solo de SVG. En `morph` aplica a todos sus raster.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub vectorizacion: Option<ParametrosVectorizacion>,
-    /// Obligatorio en las capas `volumen` y prohibido en las demás.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub volumen: Option<ParametrosVolumen>,
-    /// Obligatorio en las capas `humo` y prohibido en las demás.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub humo: Option<ParametrosHumo>,
-    /// Obligatorio en las capas `dunas` y prohibido en las demás.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dunas: Option<ParametrosDunas>,
-    /// Lo que una pista anima reemplaza al valor fijo de `parametros`.
-    pub pistas: Vec<Pista>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -202,97 +149,6 @@ pub struct ParametrosFourier {
     /// Se omite en 0.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub rotacion: f64,
-}
-
-/// Una columna de humo (ver `crate::humo`). Las medidas van en alturas de la columna (lo
-/// que sube una bocanada en su vida), así que cambiar `escala` no cambia su forma.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ParametrosHumo {
-    /// Bocanadas por segundo: pocas y grandes hacen una columna; muchas y chicas, una hebra.
-    pub ritmo: f64,
-    /// Segundos que vive una bocanada.
-    pub vida: f64,
-    /// Radio al salir.
-    pub radio: f64,
-    /// Cuántas veces ese radio mide al final.
-    pub crecimiento: f64,
-    /// Ancho de la boca de donde sale.
-    pub ancho: f64,
-    /// Cuánto la corre el viento a la derecha (negativo: a la izquierda).
-    pub viento: f64,
-    /// Cuánto se enrosca.
-    pub turbulencia: f64,
-    /// Ancho de la orilla difusa de cada bocanada, en sus radios.
-    pub suavidad: f64,
-    pub opacidad: f64,
-    /// Dibujos por segundo: 12 es «a doses» en un video de 24.
-    pub cadencia: u32,
-    /// Hacia dónde está la luz, en grados, como en `volumen`.
-    pub luz_azimut: f64,
-    pub luz_altura: f64,
-    /// Color del lado sin luz.
-    pub sombra: String,
-    /// Dos columnas con distinta semilla no se mueven igual.
-    pub semilla: u32,
-}
-
-impl Default for ParametrosHumo {
-    fn default() -> Self {
-        ParametrosHumo {
-            ritmo: 7.0,
-            vida: 5.0,
-            radio: 0.04,
-            crecimiento: 4.0,
-            ancho: 0.02,
-            viento: 0.2,
-            turbulencia: 0.12,
-            suavidad: 0.35,
-            opacidad: 0.9,
-            cadencia: 12,
-            luz_azimut: -40.0,
-            luz_altura: 35.0,
-            sombra: "#6f6484".into(),
-            semilla: 0,
-        }
-    }
-}
-
-/// Más bocanadas vivas que esto tardan sin verse distinto.
-const MAX_BOCANADAS: f64 = 2000.0;
-
-impl ParametrosHumo {
-    pub fn validar(&self) -> Result<()> {
-        for (nombre, v, a, b) in [
-            ("ritmo", self.ritmo, 0.1, 240.0),
-            ("vida", self.vida, 0.1, 120.0),
-            ("radio", self.radio, 0.001, 1.0),
-            ("crecimiento", self.crecimiento, 0.1, 50.0),
-            ("ancho", self.ancho, 0.0, 10.0),
-            ("viento", self.viento, -10.0, 10.0),
-            ("turbulencia", self.turbulencia, 0.0, 10.0),
-            ("suavidad", self.suavidad, 0.0, 1.0),
-            ("opacidad", self.opacidad, 0.0, 1.0),
-        ] {
-            if !(a..=b).contains(&v) {
-                return Err(error!("humo: {nombre} = {v} fuera de {a} a {b}"));
-            }
-        }
-        if self.ritmo * self.vida > MAX_BOCANADAS {
-            return Err(error!(
-                "humo: ritmo × vida = {} bocanadas a la vez; el máximo es {MAX_BOCANADAS}",
-                self.ritmo * self.vida
-            ));
-        }
-        if !(1..=240).contains(&self.cadencia) {
-            return Err(error!("humo: cadencia = {} fuera de 1 a 240", self.cadencia));
-        }
-        if !(self.luz_azimut.is_finite() && self.luz_altura.is_finite()) {
-            return Err(error!("humo: los ángulos deben ser números finitos"));
-        }
-        Rgba::desde_hex(&self.sombra).map_err(|e| error!("humo: sombra: {e}"))?;
-        Ok(())
-    }
 }
 
 /// Cómo se ilumina un muñeco.
@@ -758,18 +614,7 @@ impl Proyecto {
                 tomas: vec![Toma {
                     id: "toma-1".into(),
                     duracion,
-                    capas: vec![Capa {
-                        id: "capa-1".into(),
-                        tipo: TipoCapa::Fourier,
-                        fuente: asset.id.clone(),
-                        destinos: Vec::new(),
-                        parametros,
-                        vectorizacion,
-                        volumen: None,
-                        humo: None,
-                        dunas: None,
-                        pistas,
-                    }],
+                    capas: vec![Capa::fourier("capa-1", &asset.id, parametros, vectorizacion, pistas)],
                     cine: None,
                 }],
             }],
@@ -829,160 +674,7 @@ impl Proyecto {
                     if !ids_capas.insert(c.id.as_str()) {
                         return Err(error!("toma {}: capa repetida {}", t.id, c.id));
                     }
-                    let volumen = c.tipo == TipoCapa::Volumen;
-                    let humo = c.tipo == TipoCapa::Humo;
-                    let dunas = c.tipo == TipoCapa::Dunas;
-                    if (volumen || humo || dunas) != c.fuente.is_empty() {
-                        return Err(error!(
-                            "capa {}: {}",
-                            c.id,
-                            match c.tipo {
-                                TipoCapa::Volumen => "una capa volumen no lleva fuente: cada pieza tiene la suya",
-                                TipoCapa::Humo | TipoCapa::Dunas => "una capa humo o dunas no lleva fuente",
-                                _ => "falta la fuente",
-                            }
-                        ));
-                    }
-                    match (&c.humo, humo) {
-                        (Some(h), true) => h.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
-                        (None, true) => return Err(error!("capa {}: una capa humo necesita el bloque «humo»", c.id)),
-                        (Some(_), false) => return Err(error!("capa {}: «humo» solo aplica a capas humo", c.id)),
-                        (None, false) => {}
-                    }
-                    match (&c.dunas, dunas) {
-                        (Some(d), true) => {
-                            d.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
-                            if let Some(f) = &d.figura
-                                && !t.capas.iter().any(|q| q.id == *f && q.tipo == TipoCapa::Volumen)
-                            {
-                                return Err(error!(
-                                    "capa {}: la figura «{f}» no es una capa volumen de la toma",
-                                    c.id
-                                ));
-                            }
-                        }
-                        (None, true) => return Err(error!("capa {}: una capa dunas necesita el bloque «dunas»", c.id)),
-                        (Some(_), false) => return Err(error!("capa {}: «dunas» solo aplica a capas dunas", c.id)),
-                        (None, false) => {}
-                    }
-                    let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
-                    for fuente in std::iter::once(&c.fuente)
-                        .filter(|f| !f.is_empty())
-                        .chain(&c.destinos)
-                        .chain(piezas)
-                    {
-                        if !ids_assets.contains(fuente.as_str()) {
-                            return Err(error!("capa {}: no existe el asset «{fuente}»", c.id));
-                        }
-                    }
-                    c.parametros.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
-                    let morph = c.tipo == TipoCapa::Morph;
-                    if morph && c.destinos.is_empty() {
-                        return Err(error!("capa {}: una capa morph necesita al menos un destino", c.id));
-                    }
-                    if !morph && !c.destinos.is_empty() {
-                        return Err(error!("capa {}: «destinos» solo aplica a capas morph", c.id));
-                    }
-                    if c.parametros.forma > c.destinos.len() as f64 {
-                        return Err(error!(
-                            "capa {}: forma = {} pasa del último destino ({})",
-                            c.id,
-                            c.parametros.forma,
-                            c.destinos.len()
-                        ));
-                    }
-                    if !morph && c.pistas.iter().any(|p| p.parametro == Parametro::Forma) {
-                        return Err(error!("capa {}: la pista de forma solo aplica a capas morph", c.id));
-                    }
-                    match (&c.volumen, volumen) {
-                        (Some(v), true) => v.validar().map_err(|e| error!("capa {}: {e}", c.id))?,
-                        (None, true) => {
-                            return Err(error!("capa {}: una capa volumen necesita el bloque «volumen»", c.id));
-                        }
-                        (Some(_), false) => return Err(error!("capa {}: «volumen» solo aplica a capas volumen", c.id)),
-                        (None, false) => {}
-                    }
-                    if (volumen || humo || dunas) && c.vectorizacion.is_some() {
-                        return Err(error!("capa {}: una capa volumen, humo o dunas no se vectoriza", c.id));
-                    }
-                    for p in &c.pistas {
-                        let visible = p.parametro == Parametro::Visible;
-                        let tela = matches!(p.parametro, Parametro::Onda | Parametro::Dobla);
-                        let mueve = matches!(p.parametro, Parametro::MueveX | Parametro::MueveY);
-                        let Some(id) = &p.pieza else {
-                            if visible || mueve || tela {
-                                return Err(error!(
-                                    "capa {}: la pista de {:?} necesita en «pieza» lo que anima",
-                                    c.id, p.parametro
-                                ));
-                            }
-                            continue;
-                        };
-                        let pieza = c.volumen.iter().flat_map(|v| &v.piezas).find(|q| &q.id == id);
-                        if visible {
-                            if !matches!(pieza, Some(q) if q.detalle) {
-                                return Err(error!(
-                                    "capa {}: la pista visible anima «{id}», que no es un detalle",
-                                    c.id
-                                ));
-                            }
-                            continue;
-                        }
-                        if tela && pieza.is_some_and(|q| q.onda.is_none() || q.detalle) {
-                            return Err(error!("capa {}: la pieza «{id}» no tiene «onda» que animar", c.id));
-                        }
-                        if (mueve || tela) && pieza.is_some() {
-                            continue;
-                        }
-                        if !matches!(pieza, Some(q) if !q.detalle) {
-                            return Err(error!(
-                                "capa {}: la pista de {:?} anima la pieza «{id}», que no existe o es un detalle",
-                                c.id, p.parametro
-                            ));
-                        }
-                        if !matches!(
-                            p.parametro,
-                            Parametro::Giro | Parametro::Inclinacion | Parametro::Rotacion
-                        ) {
-                            return Err(error!(
-                                "capa {}: una pieza solo anima giro, inclinacion, rotacion, mueve_x o mueve_y, no {:?}",
-                                c.id, p.parametro
-                            ));
-                        }
-                    }
-                    if let Some(p) = c.pistas.iter().filter(|p| p.pieza.is_none()).find(|p| {
-                        p.parametro.es_de_volumen() != volumen
-                            && !matches!(
-                                p.parametro,
-                                Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color
-                            )
-                    }) {
-                        let cual = if volumen { "una capa volumen" } else { "capas volumen" };
-                        return Err(error!("capa {}: la pista {:?} no aplica a {cual}", c.id, p.parametro));
-                    }
-                    if (humo || dunas)
-                        && let Some(p) = c.pistas.iter().find(|p| {
-                            !matches!(
-                                p.parametro,
-                                Parametro::X | Parametro::Y | Parametro::Escala | Parametro::Color
-                            )
-                        })
-                    {
-                        return Err(error!(
-                            "capa {}: la pista {:?} no aplica a una capa humo o dunas",
-                            c.id, p.parametro
-                        ));
-                    }
-                    if let Some(v) = &c.vectorizacion {
-                        v.validar().map_err(|e| error!("capa {}: vectorizacion: {e}", c.id))?;
-                    }
-                    let mut animados = HashSet::new();
-                    for p in &c.pistas {
-                        p.validar().map_err(|e| error!("capa {}: {e}", c.id))?;
-                        if !animados.insert((p.parametro, p.pieza.clone())) {
-                            return Err(error!("capa {}: dos pistas para {:?}", c.id, p.parametro));
-                        }
-                    }
+                    c.validar(t, &ids_assets)?;
                 }
             }
         }
