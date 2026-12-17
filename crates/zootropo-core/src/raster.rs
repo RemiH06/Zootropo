@@ -222,10 +222,10 @@ mod pruebas {
     #[test]
     fn orientacion_exif() {
         // TIFF little endian con un IFD0 de una entrada: Orientation = 6.
-        let mut exif = b"II*     ".to_vec();
+        let mut exif = b"II*\0\x08\0\0\0\x01\0".to_vec();
         exif.extend([0x12, 0x01, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0]);
         assert_eq!(orientacion(&exif), 6);
-        assert_eq!(orientacion(b"MM *"), 1);
+        assert_eq!(orientacion(b"MM\0*"), 1);
         assert_eq!(orientacion(b"basura"), 1);
 
         // 3 × 2: a b c / d e f.

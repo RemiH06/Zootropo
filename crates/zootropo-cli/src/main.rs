@@ -74,7 +74,8 @@ USO
           { \"proyecto\": \"escenas.zoo.json\", \"toma\": \"morph\",
             \"salida\": \"salidas/morph.mp4\" } ] }
       Cada trabajo acepta también \"cuadros\", \"resolucion\" ([ancho, alto]),
-      \"fps\" y \"transparente\" (true o false); \"toma\" se omite si el proyecto tiene una sola. Las rutas son
+      \"fps\", \"transparente\" (true o false) y \"sha256\" (el hash esperado: si sale
+      otro, la toma falla); \"toma\" se omite si el proyecto tiene una sola. Las rutas son
       relativas al lote. Si una toma falla, se anota y siguen las demás; al
       final el código de salida dice si alguna falló. --reporte guarda en JSON
       el hash, los cuadros y los segundos de cada toma.
@@ -563,13 +564,13 @@ fn lote_cmd(args: &[String]) -> Result<()> {
         });
         eprintln!();
         let toma = r.toma.as_deref().unwrap_or("?");
-        match (&r.sha256, &r.error) {
-            (Some(hash), _) => println!(
+        match (&r.error, &r.sha256) {
+            (None, Some(hash)) => println!(
                 "ok {toma}: {} cuadros en {:.1} s, sha256 {hash}",
                 r.cuadros.unwrap_or(0),
                 r.segundos
             ),
-            (None, e) => println!("falló {} {toma}: {}", r.proyecto, e.as_deref().unwrap_or("?")),
+            (e, _) => println!("falló {} {toma}: {}", r.proyecto, e.as_deref().unwrap_or("?")),
         }
         resultados.push(r);
     }

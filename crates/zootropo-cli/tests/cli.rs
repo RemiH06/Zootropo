@@ -498,6 +498,33 @@ fn lote_de_escenas_reporta_la_que_falla() {
     std::fs::remove_dir_all(&c).unwrap();
 }
 
+/// Con `sha256` en el trabajo, una toma que dibuja otra cosa falla y dice los dos hashes.
+#[test]
+fn lote_compara_con_el_hash_esperado() {
+    let c = carpeta_escenas("esperado");
+    let lote = c.join("ejemplos/escenas.lote.json");
+    let correr = |sha256: &str| {
+        let trabajo = format!(
+            r#"{{ "proyecto": "escenas.zoo.json", "toma": "morph", "resolucion": [160, 90], "fps": 2{sha256} }}"#
+        );
+        std::fs::write(&lote, format!(r#"{{ "version": 1, "trabajos": [{trabajo}] }}"#)).unwrap();
+        zootropo(&["lote", lote.to_str().unwrap()])
+    };
+    let sin_esperado = texto(&correr(""));
+    let bueno = sin_esperado.split("sha256 ").nth(1).unwrap()[..64].to_string();
+    let otro = "0".repeat(64);
+
+    let o = correr(&format!(r#", "sha256": "{bueno}""#));
+    assert!(o.status.success(), "{}", texto(&o));
+
+    let o = correr(&format!(r#", "sha256": "{otro}""#));
+    assert!(!o.status.success());
+    for dice in ["falló escenas.zoo.json morph", &otro, &bueno] {
+        assert!(texto(&o).contains(dice), "falta {dice} en:\n{}", texto(&o));
+    }
+    std::fs::remove_dir_all(&c).unwrap();
+}
+
 /// RNF-02 en una sola máquina: el paquete de `--empacar` se corre en otra carpeta y
 /// da los mismos hashes que el original.
 #[test]

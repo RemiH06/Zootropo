@@ -1058,7 +1058,6 @@ fn dibujar_volumen(capa: &mut CapaPreparada, t: f64, [ancho, alto]: [f64; 2], un
         .dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());
 }
 
-/// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).
 fn validar_ajustes(ajustes: Ajustes) -> Result<()> {
     validar_resolucion(ajustes.resolucion)?;
     if !(1..=240).contains(&ajustes.fps) {
@@ -1067,6 +1066,7 @@ fn validar_ajustes(ajustes: Ajustes) -> Result<()> {
     Ok(())
 }
 
+/// Color con su alfa multiplicado por `f` (en morph, lo que se desvanece).
 fn atenuar(color: Rgba, f: f64) -> Rgba {
     if f >= 1.0 {
         return color;

@@ -1,0 +1,458 @@
+{
+  "version": 8,
+  "fps": 24,
+  "resolucion": [
+    1920,
+    1080
+  ],
+  "semilla": 7,
+  "fondo": "#16141c",
+  "assets": [
+    {
+      "id": "silueta",
+      "ruta": "../../../../muestras/silueta.png",
+      "hash": "sha256:06ceecd762ffd33eaf53b3cd3664104e5e9f058059e086a4502ce942a34f9b1e"
+    },
+    {
+      "id": "logo",
+      "ruta": "../../../../muestras/logo.png",
+      "hash": "sha256:1cee8cffed62e0cca0c93cb8ea84eadf1c5d7832c801c7e6e3ba141bb096974c"
+    }
+  ],
+  "escenas": [
+    {
+      "id": "escena-1",
+      "nombre": "Desierto",
+      "tomas": [
+        {
+          "id": "desierto",
+          "duracion": 4.0,
+          "capas": [
+            {
+              "id": "arena",
+              "tipo": "dunas",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 1.6,
+                "color": "#f2ead8",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": false,
+                "color_epiciclos": "#8f88b880",
+                "x": 2.0,
+                "y": 1.4
+              },
+              "dunas": {
+                "terreno": true,
+                "horizonte": 0.5,
+                "alto": 15.0,
+                "largo": 85.0,
+                "llano": 26.0,
+                "cresta": [
+                  [
+                    -20.0,
+                    30.0,
+                    1.0
+                  ],
+                  [
+                    0.0,
+                    28.0,
+                    3.0
+                  ],
+                  [
+                    20.0,
+                    32.0,
+                    1.5
+                  ]
+                ],
+                "huellas": [
+                  [
+                    1.0,
+                    4.8,
+                    0.0
+                  ],
+                  [
+                    1.6,
+                    5.0,
+                    1.5
+                  ]
+                ],
+                "ondas": 0.7,
+                "sol_azimut": 50.0,
+                "sol_altura": 23.0,
+                "sol_radio": 0.02,
+                "arena": "#d8674a",
+                "sombra": "#3c1b2c",
+                "cielo": "#7d9186",
+                "bruma": "#e6c768",
+                "color_sol": "#fff3b8",
+                "reflejo": 0.35,
+                "niebla": 230.0,
+                "polvo": 0.55,
+                "viento": -3.2,
+                "desde": 4.9,
+                "hasta": 1000.0,
+                "desenfoque": 0.0,
+                "figura": "muneco",
+                "distancia": 4.9,
+                "semilla": 3
+              },
+              "pistas": [
+                {
+                  "parametro": "x",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 2.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 3.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.7,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": false,
+                "color_epiciclos": "#8f88b880",
+                "x": -0.1,
+                "y": 0.05
+              },
+              "volumen": {
+                "giro": 0.0,
+                "inclinacion": 5.0,
+                "piezas": [
+                  {
+                    "id": "tela",
+                    "fuente": "logo",
+                    "origen": [
+                      500.0,
+                      500.0
+                    ],
+                    "padre": "cuerpo",
+                    "pivote": [
+                      560.0,
+                      700.0
+                    ],
+                    "perfil": "lamina",
+                    "radio": 8.0,
+                    "onda": {
+                      "direccion": 20.0,
+                      "amplitud": 60.0,
+                      "largo": 320.0,
+                      "velocidad": 1.0,
+                      "fase": 0.25
+                    }
+                  },
+                  {
+                    "id": "cuerpo",
+                    "fuente": "silueta",
+                    "relieve": [
+                      {
+                        "x": 512.0,
+                        "y": 720.0,
+                        "altura": 60.0
+                      },
+                      {
+                        "x": 512.0,
+                        "y": 330.0,
+                        "altura": -20.0,
+                        "radio": 90.0
+                      }
+                    ]
+                  },
+                  {
+                    "id": "placa",
+                    "fuente": "logo",
+                    "origen": [
+                      250.0,
+                      420.0
+                    ],
+                    "grosor": 0.8,
+                    "profundidad": 150.0,
+                    "padre": "cuerpo",
+                    "perfil": "bisel",
+                    "radio": 16.0
+                  },
+                  {
+                    "id": "marca",
+                    "fuente": "logo",
+                    "origen": [
+                      256.0,
+                      256.0
+                    ],
+                    "padre": "cuerpo",
+                    "detalle": true
+                  },
+                  {
+                    "id": "brillo",
+                    "fuente": "logo",
+                    "origen": [
+                      280.0,
+                      270.0
+                    ],
+                    "padre": "cuerpo",
+                    "detalle": true,
+                    "recorte": "marca"
+                  }
+                ],
+                "grosor": 0.9,
+                "luz_azimut": 60.0,
+                "luz_altura": 24.0,
+                "bandas": 4,
+                "brillo": false,
+                "borde": true,
+                "contorno": 1.6,
+                "sombra": "#8a5f6c",
+                "tinta": "#140b10",
+                "acabado": "pintado",
+                "pinceladas": 0.5,
+                "color_luz": "#ffefb4"
+              },
+              "pistas": [
+                {
+                  "parametro": "giro",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": -25.0,
+                      "curva": "ease-in-out"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 25.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "luz_azimut",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 60.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 20.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "rotacion",
+                  "pieza": "placa",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "ease-out"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 15.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "mueve_x",
+                  "pieza": "brillo",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 20.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "mueve_y",
+                  "pieza": "placa",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": -30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "visible",
+                  "pieza": "brillo",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 1.0,
+                      "curva": "escalon"
+                    },
+                    {
+                      "t": 3.0,
+                      "valor": 0.0,
+                      "curva": "escalon"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "onda",
+                  "pieza": "tela",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.5,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 1.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                },
+                {
+                  "parametro": "dobla",
+                  "pieza": "tela",
+                  "keyframes": [
+                    {
+                      "t": 0.0,
+                      "valor": 0.0,
+                      "curva": "lineal"
+                    },
+                    {
+                      "t": 4.0,
+                      "valor": 30.0,
+                      "curva": "lineal"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "vapor",
+              "tipo": "humo",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.5,
+                "color": "#f2ead8c0",
+                "colores_originales": false,
+                "relleno": 0.0,
+                "epiciclos": false,
+                "color_epiciclos": "#8f88b880",
+                "x": 0.25,
+                "y": 0.3
+              },
+              "humo": {
+                "ritmo": 7.0,
+                "vida": 3.0,
+                "radio": 0.04,
+                "crecimiento": 4.0,
+                "ancho": 0.02,
+                "viento": 0.2,
+                "turbulencia": 0.12,
+                "suavidad": 0.35,
+                "opacidad": 0.9,
+                "cadencia": 12,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "sombra": "#6f6484",
+                "semilla": 1
+              },
+              "pistas": []
+            }
+          ],
+          "cine": {
+            "resplandor": 0.5,
+            "umbral": 0.7,
+            "vineta": 0.35,
+            "grano": 0.03,
+            "contraste": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "escena-2",
+      "nombre": "Fondo completo",
+      "tomas": [
+        {
+          "id": "vinilo",
+          "duracion": 2.0,
+          "capas": [
+            {
+              "id": "muneco",
+              "tipo": "volumen",
+              "parametros": {
+                "muestras": 1024,
+                "terminos": 1024,
+                "avance": 1.0,
+                "orden": "simultaneo",
+                "grosor": 4.0,
+                "escala": 0.8,
+                "color": "#f2ead8",
+                "colores_originales": true,
+                "relleno": 0.0,
+                "epiciclos": false,
+                "color_epiciclos": "#8f88b880"
+              },
+              "volumen": {
+                "giro": 10.0,
+                "inclinacion": 0.0,
+                "piezas": [
+                  {
+                    "id": "fondo",
+                    "fuente": "silueta",
+                    "completa": true
+                  }
+                ],
+                "grosor": 1.0,
+                "luz_azimut": -40.0,
+                "luz_altura": 35.0,
+                "bandas": 3,
+                "brillo": true,
+                "borde": true,
+                "contorno": 3.0,
+                "sombra": "#585080",
+                "tinta": "#100e14"
+              },
+              "pistas": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

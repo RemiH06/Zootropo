@@ -174,7 +174,7 @@ Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 d
 }
 ```
 
-Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; `salida`, `cuadros`, `resolucion`, `fps` y `transparente` (`true` o `false`) funcionan como en `render`. Si una toma falla, el error se anota y siguen las demás; al final, el código de salida dice si alguna falló.
+Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; `salida`, `cuadros`, `resolucion`, `fps` y `transparente` (`true` o `false`) funcionan como en `render`. Con `sha256`, la toma falla si sus cuadros no dan ese hash; así, `ejemplos/control.lote.json` comprueba que un cambio en el código no movió ni un pixel. Si una toma falla, el error se anota y siguen las demás; al final, el código de salida dice si alguna falló.
 
 - `--reporte <reporte.json>` guarda por toma si salió, el error, los cuadros, la resolución, los fps, el SHA-256 y los segundos que tardó.
 - `--empacar <carpeta>` no renderiza: copia el lote, sus proyectos y sus assets a la carpeta con la misma disposición (verificando cada hash) e imprime dónde quedó el lote dentro. Las rutas del lote deben ser relativas.

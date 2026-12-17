@@ -53,6 +53,9 @@ pub struct Trabajo {
     /// Sin fondo, con alfa (como `--transparente` de `render`).
     #[serde(default)]
     pub transparente: bool,
+    /// SHA-256 que deben dar los cuadros; si sale otro, el trabajo falla.
+    #[serde(default)]
+    pub sha256: Option<String>,
 }
 
 /// Lo que pasó con un trabajo. `segundos` es lo único que cambia entre corridas.
@@ -144,11 +147,16 @@ impl Trabajo {
             total = n;
             progreso(i, n);
         })?;
-        r.ok = true;
         r.cuadros = Some(total);
         r.resolucion = Some(ajustes.resolucion);
         r.fps = Some(ajustes.fps);
-        r.sha256 = Some(hash);
+        r.sha256 = Some(hash.clone());
+        if let Some(esperado) = self.sha256.as_ref().filter(|e| **e != hash) {
+            return Err(error!(
+                "los cuadros cambiaron\n  esperado: {esperado}\n  obtenido: {hash}"
+            ));
+        }
+        r.ok = true;
         Ok(())
     }
 }

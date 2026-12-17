@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "trabajos": [
+    {
+      "proyecto": "morph.zoo.json",
+      "toma": "toma-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "d0c40c6e5a172d9f11fbcc2aa7262bb6b27f7a64c07205ed6e249f373ecdbfd3"
+    },
+    {
+      "proyecto": "gato-piezas.zoo.json",
+      "toma": "toma-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "f51b6a6231431e4ef33e06f49b7ec5698cf2e2212a92ac4123ffda5d60b18c4c"
+    },
+    {
+      "proyecto": "remi.zoo.json",
+      "toma": "toma-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "1e2e266858eb618bf3bb3a1e48fc9d3df196de78bcc24781c8ad4ba9d0f43bce"
+    },
+    {
+      "proyecto": "volumen.zoo.json",
+      "toma": "toma-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "c831b05e9f8c6f3961493e0406862364b550e2ef08d8e4e331ce12e88fc382cd"
+    },
+    {
+      "proyecto": "galeria/retrato.zoo.json",
+      "toma": "toma-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "6f31f0317901476628f1c3cef449a46fac63f09ef26b7494d2538b667f6f4d7e"
+    },
+    {
+      "proyecto": "escena/azotea.zoo.json",
+      "toma": "azotea-1",
+      "resolucion": [480, 270],
+      "fps": 2,
+      "sha256": "0e72cc6930f918d00d8fb2cb8d84e64b7d7d63aca61df4f024a3d74b07b76f51"
+    },
+    {
+      "proyecto": "escena/desierto.zoo.json",
+      "toma": "lejos",
+      "resolucion": [480, 202],
+      "fps": 1,
+      "sha256": "a6d40afbf285a36abe2ec5d75a5f1cada1c55c0a815f00a2b24aed595f3c9ccb"
+    },
+    {
+      "proyecto": "escena/desierto.zoo.json",
+      "toma": "paso",
+      "resolucion": [480, 202],
+      "fps": 1,
+      "sha256": "2b058ac89fbc9860db73218af4fcfa8f399c77c6c39721c2427ed0bd915f1073"
+    },
+    {
+      "proyecto": "escena/desierto.zoo.json",
+      "toma": "cerca",
+      "resolucion": [480, 202],
+      "fps": 1,
+      "sha256": "46ab3d24a400279a70b32c9c20e22e7b8acb3e92b1e2a2118f7dd37c4fc76836"
+    }
+  ]
+}

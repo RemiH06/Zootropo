@@ -47,8 +47,8 @@ pub struct Proyecto {
     pub fps: u32,
     /// [ancho, alto] en pixeles.
     pub resolucion: [u32; 2],
-    /// Reservada para efectos con ruido: el mismo número da el mismo resultado.
-    /// Nada de la iteración 1 la usa.
+    /// Se mezcla (XOR) con la semilla de cada capa `humo` y `dunas`: el mismo número da
+    /// el mismo resultado. Las demás capas no la usan.
     pub semilla: u64,
     /// Color de fondo, opaco.
     pub fondo: String,
@@ -367,12 +367,12 @@ pub struct PiezaVolumen {
     /// que de frente se vea el dibujo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profundidad: Option<f64>,
-    /// Pieza a la que va unida. En un detalle, la pieza sobre la que se pega.
-    // shortcut: fuera de los detalles, `padre` y `pivote` se validan y se guardan pero
-    // el render no los usa todavía; el cosido y el giro por pieza son la iteración V2.3.
+    /// Pieza a la que va cosida: toma su profundidad si no trae una propia y sigue sus
+    /// movimientos. En un detalle, la pieza sobre la que se pega.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub padre: Option<String>,
-    /// Punto del lienzo sobre el que gira la pieza.
+    /// Punto del lienzo sobre el que gira la pieza. Sin él, el centro de lo que comparte
+    /// con su padre, o el de su caja.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pivote: Option<[f64; 2]>,
     /// No se infla: su dibujo se pega a la superficie del padre (ojos, boca, líneas).

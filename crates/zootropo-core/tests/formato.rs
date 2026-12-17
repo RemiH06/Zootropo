@@ -1,13 +1,15 @@
 //! Pruebas del formato de proyecto con archivos fijos de cada versión.
 //!
-//! `fixtures/v1.zoo.json` a `v4.zoo.json` no se regeneran: si una
-//! versión futura del formato deja de abrirlos, la prueba falla (RNF-08).
+//! `fixtures/v1.zoo.json` a `v4.zoo.json` y `v8.zoo.json` no se regeneran: si una
+//! versión futura del formato deja de abrirlos, la prueba falla (RNF-08). El de la 8
+//! tiene lo que trajeron las versiones 5 a 8 (volumen, humo, dunas y cine).
 
 use std::path::Path;
 use zootropo_core::pistas::Curva;
 use zootropo_core::proyecto::{Orden, Proyecto, TipoCapa, VERSION};
 use zootropo_core::render::{Ajustes, Renderizador};
 
+const FIJO_V8: &str = include_str!("fixtures/v8.zoo.json");
 const FIJO: &str = include_str!("fixtures/v4.zoo.json");
 const FIJO_V3: &str = include_str!("fixtures/v3.zoo.json");
 const FIJO_V2: &str = include_str!("fixtures/v2.zoo.json");
@@ -55,6 +57,32 @@ fn v3_abre_y_se_migra() {
     assert_eq!(v3.escenas[..], v4.escenas[..4]);
     assert_eq!(v3.assets, v4.assets);
     assert_eq!(v3.a_json(), FIJO_V3.replacen("\"version\": 3", "\"version\": 8", 1));
+}
+
+/// RNF-08: uno de la versión 8 abre, se guarda igual salvo el número de versión y cada
+/// toma se dibuja y se mueve.
+#[test]
+fn v8_abre_se_guarda_igual_y_se_dibuja() {
+    let v8 = Proyecto::desde_json(FIJO_V8).unwrap();
+    let assets = v8.leer_assets(&carpeta_fijos()).unwrap();
+    let ajustes = Ajustes {
+        resolucion: [160, 90],
+        fps: 2,
+    };
+    let cuadros = |toma: &str| {
+        let mut r = Renderizador::preparar(&v8, toma, &assets, ajustes).unwrap();
+        (0..r.cuadros())
+            .map(|i| zootropo_core::sha256(r.dibujar(i).data()))
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(v8.version, VERSION);
+    let version = format!("\"version\": {VERSION}");
+    assert_eq!(v8.a_json(), FIJO_V8.replacen("\"version\": 8", &version, 1));
+    let desierto = cuadros("desierto");
+    assert_eq!(desierto.len(), 8);
+    assert!(desierto.windows(2).all(|par| par[0] != par[1]));
+    assert_eq!(cuadros("vinilo").len(), 4);
 }
 
 /// RF-10 en una toma: las curvas se validan al abrir y una bezier fuera de rango se rechaza.
