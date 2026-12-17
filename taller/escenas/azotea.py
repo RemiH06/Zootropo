@@ -14,10 +14,11 @@ import random
 from PIL import Image
 
 from taller.actuacion import habla, mirada, parpadeo, pista, sustituir, valor
-from taller.lienzo import SS, Motivo, bloque, elipse, suave
+from taller.lienzo import SS, Motivo, bloque, elipse, espejo, suave
+from taller.manos import sostener
 from taller.paleta import mezcla, tono
-from taller.personajes.manos import manos_con_jarrito
-from taller.personajes.retrato import retrato
+from taller.personajes.retrato import EJE, PIEL, SOMBRA_PIEL, manga, retrato
+from taller.personajes.retrato import TINTA as TINTA_PIEL
 from taller.pincel import trazo
 from taller.proyecto import EJEMPLOS, MUESTRAS, caja_de, capa_volumen, humo, seguir
 
@@ -352,6 +353,35 @@ def primer_plano():
 
 
 # --- Armado --------------------------------------------------------------------------
+
+def jarrito(m, profundidad):
+    """El jarrito de barro, cosido al torso: lo que ella tiene en las manos."""
+    barro, crema, azul = "#b9583a", "#f3dcae", "#34606a"
+    x, y = EJE, 1400
+    c = m.pieza("jarrito", profundidad=profundidad, grosor=0.8, padre="torso", pivote=[EJE, 1300])
+    lado = [(x, y), (x + 92, y - 14), (x + 128, y - 110), (x + 108, y - 206), (x + 100, y - 240), (x + 110, y - 270)]
+    perfil = suave(lado, 10, cerrada=False)
+    c.forma(perfil + espejo(perfil, EJE), barro)
+    c.velo([(x - 60, y - 250), (x - 20, y - 250), (x - 34, y - 20), (x - 80, y - 20)], "#e58a5a", 0.6, 16)
+    c.velo([(x + 60, y - 250), (x + 130, y - 250), (x + 130, y), (x + 50, y)], "#7c3328", 0.55, 20)
+    c.forma(elipse(x, y - 268, 109, 24), "#d9794e").forma(elipse(x, y - 265, 94, 17), "#4a2119").forma(elipse(x, y - 260, 84, 12), "#6e3420")
+    c.velo(elipse(x - 28, y - 262, 34, 5), "#c98a5a", 0.7, 4)
+    def rayas():
+        for dy in (-226, -42):
+            c.linea(suave([(x - 125, y + dy - 8), (x, y + dy + 12), (x + 125, y + dy - 8)], cerrada=False), 6, crema)
+    c.dentro(rayas)
+    for k in range(11):
+        a = math.pi * k / 10
+        px, py = x - 118 * math.cos(a), y - 130 + 10 * math.sin(a)
+        c.forma(elipse(px, py, 4 + 10 * math.sin(a), 17), crema).forma(elipse(px, py, 1.5 + 5 * math.sin(a), 8), azul)
+
+
+def manos_con_jarrito(m, profundidad):
+    """Dorso, cuatro dedos y manga por lado; todo cosido al jarrito: al moverlo se mueve
+    el grupo."""
+    jarrito(m, profundidad)
+    sostener(m, EJE, "jarrito", (PIEL, SOMBRA_PIEL, TINTA_PIEL), ("#7a2f45", "#9c3f55", "#f0b3b4"), manga, anillo=("anular", "#8a5a26", "#e6b862"))
+
 
 def personaje():
     """Mira la ciudad, baja la vista al jarrito, da un sorbo, voltea a ver a quien mira y

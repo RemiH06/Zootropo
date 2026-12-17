@@ -1,5 +1,5 @@
-"""Pinceles sobre una capa: trazo con cuerpo, parche de piel y mechón. La veladura es
-`Capa.velo`."""
+"""Pinceles sobre una capa: trazo con cuerpo, parche de piel y dos pinceles de pelo
+(`mechon`, con hebras, y `mechones`, en bloques). La veladura es `Capa.velo`."""
 import math
 
 from PIL import ImageChops
@@ -50,3 +50,17 @@ def mechon(capa, puntos, ancho, tonos, azar, hebras=9):
         if len(q) > 2:
             tono = mezcla(medio, claro, azar.uniform(0.25, 1)) if azar.random() < 0.55 else mezcla(medio, oscuro, azar.uniform(0.4, 1))
             trazo(capa, q, azar.uniform(1.6, 4.5), tono, pasos=6)
+
+
+def mechones(capa, lista, tonos, azar):
+    """Pelo en bloques con punta, no hebra por hebra: cada uno con su lado claro.
+    `lista`: (puntos, ancho) de cada bloque."""
+    oscuro, medio, claro = tonos
+    perfil = lambda t: min(1, 0.5 + 2.4 * t) * (1 - t ** 2.1)
+    for puntos, ancho in lista:
+        trazo(capa, puntos, ancho + 9, oscuro, perfil)
+        trazo(capa, puntos, ancho, medio, perfil)
+        for k in range(3):
+            d = azar.uniform(-0.3, 0.3) * ancho
+            q = [(x + d * (1 - i / len(puntos)), y + d * 0.5) for i, (x, y) in enumerate(puntos)]
+            trazo(capa, q, azar.uniform(4, 10), mezcla(medio, claro, azar.uniform(0.3, 1)), pasos=8)

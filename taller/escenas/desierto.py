@@ -5,109 +5,23 @@
 3. `cerca`: sin viento no «ve». El pelo le cae sobre la venda; el viento vuelve, del
    otro lado, y ella voltea hacia él.
 
-La caminata sale de dónde pisa cada pie: el apoyo no se mueve en el mundo y las piernas
-se resuelven hacia él, así que los pies no patinan.
+La caminata es `CAMINATA` de Constantina (`taller.movimiento`): los pies no patinan.
 
     python -m taller.escenas.desierto
 """
 import json
 import math
 
-from taller.actuacion import bezier, pista
-from taller.personajes.constantina import CADERA, METRO, RODILLA, SUELO, TOBILLO, busto, cuerpo
+from taller.actuacion import pista
+from taller.personajes.constantina import CAMINATA, MEDIDAS, busto, caminar, cuerpo
 from taller.proyecto import EJEMPLOS, MUESTRAS, capa, capa_volumen, humo, poner
 
 ANCHO, ALTO, FPS = 1920, 804, 24
 CUERPO, BUSTO = MUESTRAS / "escena" / "constantina-cuerpo.ora", MUESTRAS / "escena" / "constantina-busto.ora"
 CIELO = dict(arena="#d8674a", sombra="#3c1b2c", cielo="#7d9186", bruma="#e6c768", color_sol="#fff3b8", semilla=0)
+VEL, METRO = CAMINATA.velocidad, MEDIDAS.metro
 LUZ = dict(sombra="#8a5f6c", color_luz="#ffefb4", tinta="#140b10", bandas=4, brillo=False, borde=False, contorno=1.6, acabado="pintado", pinceladas=0.5)
 CINE = dict(resplandor=0.55, umbral=0.62, vineta=0.26, grano=0.028, contraste=0.2)
-
-# --- Caminata ------------------------------------------------------------------------
-PASO_S, VEL = 1.12, 0.78  # segundos por ciclo y metros por segundo: cansada, constante
-ZANCADA = PASO_S * VEL * METRO
-APOYO = 0.62
-BOLA, TALON = (74, 44), (-28, 50)
-
-
-def rotar(p, grados):
-    s, c = math.sin(math.radians(grados)), math.cos(math.radians(grados))
-    return p[0] * c - p[1] * s, p[0] * s + p[1] * c
-
-
-def mezcla_suave(a, b, t):
-    return a + (b - a) * bezier(0.42, 0.58, min(1, max(0, t)))
-
-
-def pie(u):
-    """Tobillo (respecto a la cadera en reposo) e inclinación del pie en la fase `u`."""
-    plano = lambda u: (ZANCADA * (APOYO / 2 - u) - 14, TOBILLO[1])
-    if u < APOYO:
-        x, y = plano(u)
-        if u < 0.09:  # entra con el talón
-            g, eje = mezcla_suave(-17, 0, u / 0.09), TALON
-        else:
-            g, eje = mezcla_suave(0, 46, (u - 0.36) / (APOYO - 0.36)), BOLA
-        r = rotar(eje, g)
-        return x + eje[0] - r[0], y + eje[1] - r[1], g
-    (x0, y0, g0), (x1, y1, g1) = pie(APOYO - 1e-6), pie(0)
-    t = (u - APOYO) / (1 - APOYO)
-    s = bezier(0.36, 0.6, t)
-    alza = 62 * math.sin(math.pi * t ** 0.8)
-    return x0 + (x1 - x0) * s, y0 + (y1 - y0) * s - alza, g0 + (g1 - g0) * bezier(0.2, 0.7, t)
-
-
-def caminar(m, duracion, inicio=0.0):
-    """Pistas de las dos piernas, la cadera, el torso y el brazo suelto, cuadro a cuadro."""
-    l1, l2 = RODILLA[1] - CADERA[1], TOBILLO[1] - RODILLA[1]
-    k = {}
-
-    def pon(parametro, pieza, t, v):
-        k.setdefault((parametro, pieza), []).append((t, round(v, 3)))
-    for i in range(round(duracion * FPS) + 1):
-        t = i / FPS
-        fase = t / PASO_S + inicio
-        # Más baja con los dos pies en el suelo; el peso cae un poco después del contacto.
-        baja = 27 + 9 * math.cos(4 * math.pi * (fase - 0.07))
-        pon("mueve_y", "cadera", t, baja)
-        for lado, desfase, sube in (("cercana", 0.0, 0), ("lejana", 0.5, 13)):
-            x, y, g = pie((fase + desfase) % 1)
-            dx, dy = x, y - sube - CADERA[1] - baja
-            d = min(math.hypot(dx, dy), l1 + l2 - 0.5)
-            a = math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))
-            b = math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))
-            recto = math.atan2(dx, dy)  # de la vertical hacia el frente
-            muslo = -math.degrees(recto + a)
-            rodilla = 180 - math.degrees(b)
-            pon("rotacion", f"muslo-{lado}", t, muslo)
-            pon("rotacion", f"pantorrilla-{lado}", t, rodilla)
-            pon("rotacion", f"pie-{lado}", t, g - muslo - rodilla)
-        ida = math.sin(2 * math.pi * (fase - 0.02))
-        doble = math.sin(4 * math.pi * fase + 0.6)
-        pon("rotacion", "torso", t, 7.5 + 1.1 * doble)
-        pon("rotacion", "cuello", t, -1.5 - 0.6 * doble)
-        pon("rotacion", "cabeza", t, -2.5 - 0.9 * math.sin(4 * math.pi * fase + 0.1))
-        pon("rotacion", "brazo-lejano", t, -8 + 19 * ida)
-        pon("rotacion", "antebrazo-lejano", t, -20 - 9 * math.sin(2 * math.pi * (fase - 0.08)))
-        pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
-        pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
-    k[("rotacion", "hoja")] = k[("rotacion", "asta")]
-    return [pista(p, *v, pieza=q, curva="lineal") for (p, q), v in k.items()]
-
-
-def pisadas(x0, distancia, duracion, inicio=0.0, antes=40, foco_y=0.07):
-    """Huellas en el mundo: las de la caminata y las que ya venía dejando."""
-    salida = []
-    for lado, desfase in ((-foco_y, 0.0), (foco_y, 0.5)):
-        n0 = math.floor(inicio + desfase)
-        for n in range(n0 - antes, n0 + math.ceil(duracion / PASO_S) + 2):
-            t = (n - desfase - inicio) * PASO_S  # cuando ese pie toca
-            if t > duracion:
-                continue
-            x = x0 + VEL * t + (ZANCADA * APOYO / 2 + 10) / METRO
-            salida.append([round(x, 3), round(distancia + lado, 3), round(t + 0.14, 3)])
-    return salida
-
 
 # --- Tomas ---------------------------------------------------------------------------
 
@@ -118,10 +32,10 @@ def dunas(ident, pistas, x, y, foco, **d):
 def andante(ident, assets, duracion, distancia, foco, camara_y, horizonte, x, inicio=0.0, luz=(80, 26), extra=(), viento=None):
     m = cuerpo(duracion)
     m.volumen = dict(LUZ, luz_azimut=luz[0], luz_altura=luz[1])
-    m.pistas = caminar(m, duracion, inicio) + list(extra)
+    m.pistas = caminar(duracion, FPS, inicio) + list(extra)
     px = foco * ALTO / distancia / METRO
     suelo = (horizonte + camara_y / distancia * foco) * ALTO
-    p = poner(m, (CADERA[0], SUELO), px, (x, suelo), (ANCHO, ALTO))
+    p = poner(m, (MEDIDAS.cadera[0], MEDIDAS.suelo), px, (x, suelo), (ANCHO, ALTO))
     return capa_volumen(m, ident, CUERPO, assets, **p), p, px
 
 
@@ -142,7 +56,7 @@ def lejos(assets):
     comun = dict(horizonte=hor, sol_azimut=50, sol_altura=21, alto=15.0, largo=85.0, llano=30, polvo=0.5, viento=-4.0, niebla=240, ondas=0.6, reflejo=0.35)
     cam = [pista("x", (0, x0), (dura, x0 + va * dura), curva="lineal"), pista("y", (0, y), (dura, y))]
     return toma("lejos", dura, [
-        dunas("desierto", cam, x0, y, foco, **comun, figura="caminante", distancia=d, desde=d, huellas=pisadas(ella, d, dura, 0.2, antes=60)),
+        dunas("desierto", cam, x0, y, foco, **comun, figura="caminante", distancia=d, desde=d, huellas=CAMINATA.pisadas(ella, d, dura, 0.2, antes=60)),
         figura,
         dunas("arena-cerca", cam, x0, y, foco, **{**comun, "polvo": 0.6}, terreno=False, hasta=d),
     ])
@@ -167,7 +81,7 @@ def paso(assets):
     ella = x0 + (860 - ANCHO / 2) / (px * METRO)
     cam = [pista("x", (0, x0), (dura, x0 + VEL * dura), curva="lineal")]
     return toma("paso", dura, [
-        dunas("desierto", cam, x0, y, foco, **comun, polvo=0.55, figura="constantina", distancia=d, desde=d, huellas=pisadas(ella, d, dura, 0.55)),
+        dunas("desierto", cam, x0, y, foco, **comun, polvo=0.55, figura="constantina", distancia=d, desde=d, huellas=CAMINATA.pisadas(ella, d, dura, 0.55)),
         figura,
         dunas("arena-cerca", cam, x0, y, foco, **comun, polvo=0.5, terreno=False, hasta=d),
     ])

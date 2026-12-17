@@ -119,13 +119,15 @@ class Motivo:
 
 
 class Pluma:
-    """Una capa vista con su propia escala: el mismo dibujo sirve de lejos y de cerca."""
+    """Una capa vista con su propia escala: el mismo dibujo sirve de lejos y de cerca.
+    `ky` estira en vertical aparte (una pierna más larga); los gruesos siguen a `k`."""
 
-    def __init__(self, capa, k=1.0, ox=0.0, oy=0.0):
+    def __init__(self, capa, k=1.0, ox=0.0, oy=0.0, ky=None):
         self.capa, self.k, self.ox, self.oy = capa, k, ox, oy
+        self.ky = k if ky is None else ky
 
     def _a(self, puntos):
-        return [(self.ox + x * self.k, self.oy + y * self.k) for x, y in puntos]
+        return [(self.ox + x * self.k, self.oy + y * self.ky) for x, y in puntos]
 
     def forma(self, puntos, color):
         self.capa.forma(self._a(puntos), color)
@@ -142,3 +144,18 @@ class Pluma:
     def dentro(self, dibujar):
         self.capa.dentro(dibujar)
         return self
+
+
+def previa(m, ruta, fondo="#d8c070"):
+    """Las capas de un motivo apiladas como están en el dibujo, y al lado su silueta en
+    negro."""
+    im = Image.new("RGBA", m.capas[0][1].im.size, (0, 0, 0, 0))
+    for _, c in m.capas:
+        im.alpha_composite(c.im)
+    im = im.resize((m.ancho, m.alto), Image.LANCZOS)
+    negro = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    negro.putalpha(im.getchannel("A"))
+    hoja = Image.new("RGBA", (2 * m.ancho, m.alto), fondo)
+    hoja.alpha_composite(im)
+    hoja.alpha_composite(negro, (m.ancho, 0))
+    hoja.convert("RGB").save(ruta)

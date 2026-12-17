@@ -2,17 +2,25 @@
 en el pecho, ropa de mendiga, flauta travesera y guadaña de eslabones.
 
 Dos dibujos por código: `cuerpo`, de perfil y por articulaciones, para caminar, y
-`busto`, el mismo perfil de cerca. La cabeza es una sola función para los dos.
+`busto`, el mismo perfil de cerca. La cabeza es una sola función para los dos. Aquí va
+lo suyo: medidas, paleta, ropa, caminata y lo que solo ella tiene (perfil, marcas, venda,
+guadaña, flauta); el cuerpo, la cara, las manos y la ropa en general son de `taller`.
+
+    python -m taller.personajes.constantina busto salida.png
 """
 import math
 import random
 import sys
 
-from PIL import Image
-
-from taller.lienzo import Motivo, Pluma, elipse, suave
+from taller.actuacion import pista
+from taller.cara import de_perfil, oreja
+from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
+from taller.lienzo import Motivo, Pluma, elipse, previa, suave
+from taller.manos import mano_suelta, puno
+from taller.movimiento import Caminata
 from taller.paleta import mezcla
-from taller.pincel import trazo
+from taller.pincel import mechones, trazo
+from taller.ropa import arrugas, rasgado, tela, vendas
 
 TINTA = "#140b10"
 PIEL, PIEL_LUZ, PIEL_SOMBRA = "#7d4a30", "#b9744a", "#43221e"
@@ -22,72 +30,8 @@ TRAPO, TRAPO_LUZ, TRAPO_SOMBRA = "#6f5a4c", "#94785f", "#3d2f30"
 MANTO, MANTO_LUZ, MANTO_SOMBRA = "#25393d", "#41605f", "#131f26"
 HIERRO, FILO, HIERRO_SOMBRA = "#4a4a50", "#d9d6c4", "#222228"
 CITRINO = "#f0c52e"
-
-
-def miembro(c, nudos, color, pasos=14):
-    """Cuerpo de grueso variable por nudos (x, y, radio)."""
-    eje = suave([(x, y) for x, y, _ in nudos], pasos, cerrada=False)
-    r = [p[0] for p in suave([(q[2], 0) for q in nudos], pasos, cerrada=False)]
-    izq, der = [], []
-    for i, (x, y) in enumerate(eje):
-        a, b = eje[max(i - 1, 0)], eje[min(i + 1, len(eje) - 1)]
-        l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
-        nx, ny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
-        izq.append((x + nx * r[i], y + ny * r[i]))
-        der.append((x - nx * r[i], y - ny * r[i]))
-    c.forma(izq + der[::-1], color)
-    for p, q in ((eje[0], r[0]), (eje[-1], r[-1])):
-        c.forma(elipse(*p, q, q, 40), color)
-    return eje
-
-
-def rasgado(a, b, azar, hondo, n=9):
-    """Orilla rota de tela entre dos puntos: picos disparejos, no un zigzag."""
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    l = math.hypot(dx, dy) or 1
-    nx, ny = -dy / l, dx / l
-    salida = [a]
-    for i in range(1, n):
-        t = (i + azar.uniform(-0.32, 0.32)) / n
-        h = hondo * (azar.uniform(0.35, 1.0) if i % 2 else azar.uniform(-0.25, 0.2))
-        salida.append((a[0] + dx * t + nx * h, a[1] + dy * t + ny * h))
-    return salida + [b]
-
-
-def vendas(c, a, b, ancho, paso, azar, sesgo=0.35, tonos=(VENDA, VENDA_LUZ, VENDA_SOMBRA)):
-    """Vueltas de venda a lo largo de a-b: cada una pisa a la anterior y deja su sombra."""
-    base, luz, sombra = tonos
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    l = math.hypot(dx, dy)
-    ux, uy = dx / l, dy / l
-
-    def pintar():
-        s = -paso
-        while s < l + paso:
-            inclina = sesgo * ancho * azar.uniform(0.6, 1.3)
-            g = paso * azar.uniform(1.05, 1.4)
-            def p(u, v):
-                q = s + u + inclina * v
-                return (a[0] + ux * q - uy * ancho * v, a[1] + uy * q + ux * ancho * v)
-            comba = paso * 0.35
-            arriba = suave([p(0, -1.1), p(comba, 0), p(0, 1.1)], 8, cerrada=False)
-            abajo = suave([p(g, -1.1), p(g + comba, 0), p(g, 1.1)], 8, cerrada=False)
-            c.forma(arriba + abajo[::-1], mezcla(base, azar.choice([luz, sombra]), azar.uniform(0.0, 0.38)))
-            trazo(c, [p(g * 0.99, -1.1), p(g + comba, 0), p(g * 0.99, 1.1)], paso * 0.17, mezcla(sombra, TINTA, 0.25), lambda t: 1, pasos=8)
-            trazo(c, [p(g * 0.12, -0.9), p(comba + g * 0.12, 0), p(g * 0.12, 0.7)], paso * 0.09, luz, pasos=8)
-            s += paso * azar.uniform(0.75, 1.1)
-    c.dentro(pintar)
-
-
-def greca(c, puntos, color, n, azar, grueso):
-    """Arrugas sueltas dentro de una tela."""
-    xs, ys = [p[0] for p in puntos], [p[1] for p in puntos]
-    def pintar():
-        for _ in range(n):
-            x, y = azar.uniform(min(xs), max(xs)), azar.uniform(min(ys), max(ys))
-            d, g = azar.uniform(-0.5, 0.5), azar.uniform(0.5, 1) * grueso
-            trazo(c, [(x, y), (x + 4 * g * d, y + 5 * g), (x + 10 * g * d, y + 11 * g)], g, color, pasos=6)
-    c.dentro(pintar)
+PIELES, VENDAS = (PIEL, PIEL_LUZ, PIEL_SOMBRA), (VENDA, VENDA_LUZ, VENDA_SOMBRA)
+LABIOS = ("#6b2f2c", "#8f4a3f", "#d58d72")
 
 
 # --- Cabeza --------------------------------------------------------------------------
@@ -98,36 +42,11 @@ PERFIL = [(668, 150), (742, 235), (782, 330), (796, 398), (778, 448), (792, 490)
           (812, 898), (818, 936), (800, 976), (752, 1000), (690, 990), (600, 946), (500, 880), (430, 790), (400, 660)]
 
 
-def cara(c):
-    """Cráneo y perfil, con los planos que la luz de lado tiene que encontrar."""
-    c.forma(suave(PERFIL + [(330, 620), (210, 560), (160, 420), (190, 250), (300, 120), (480, 60)], 10), PIEL)
-    # Planos: sien, hueco de la mejilla, mandíbula, costado de la nariz.
-    c.velo([(430, 640), (640, 700), (700, 830), (600, 900), (440, 800)], PIEL_SOMBRA, 0.5, 34)
-    c.velo([(480, 860), (700, 950), (800, 960), (740, 1010), (580, 980), (440, 840)], PIEL_SOMBRA, 0.75, 20)
-    c.velo([(640, 560), (770, 560), (800, 620), (720, 668), (620, 630)], PIEL_LUZ, 0.75, 26)
-    c.velo([(776, 520), (826, 560), (872, 618), (846, 628), (800, 590)], PIEL_LUZ, 0.9, 8)
-    c.velo([(812, 880), (826, 930), (806, 968), (776, 940)], PIEL_LUZ, 0.6, 14)
-    c.velo([(764, 628), (800, 606), (836, 640), (820, 672), (780, 668)], PIEL_SOMBRA, 0.7, 8)
-    # Aleta, narina y surco.
-    trazo(c, [(792, 612), (772, 636), (780, 664), (806, 668)], 9, mezcla(PIEL_SOMBRA, TINTA, 0.3))
-    trazo(c, [(818, 662), (838, 656), (856, 660)], 11, TINTA)
-    trazo(c, [(762, 660), (744, 704), (742, 742)], 7, mezcla(PIEL, PIEL_SOMBRA, 0.75))
-    # Labios: llenos y cerrados, la comisura apenas hacia abajo.
-    c.dentro(lambda: c.forma(suave([(742, 778), (790, 742), (832, 716), (862, 730), (866, 762), (830, 777), (790, 776)]), "#6b2f2c"))
-    c.dentro(lambda: c.forma(suave([(746, 780), (796, 777), (832, 777), (862, 800), (858, 832), (826, 842), (784, 820)]), "#8f4a3f"))
-    c.velo(elipse(836, 808, 17, 9), "#d58d72", 0.8, 5)
-    trazo(c, [(734, 786), (768, 777), (806, 778), (842, 775)], 8, TINTA, lambda t: 0.5 + 0.5 * math.sin(math.pi * t))
-    trazo(c, [(776, 862), (800, 868), (814, 864)], 9, PIEL_SOMBRA)
-    # Las tres marcas de Amari asoman bajo la venda.
+def marcas(c):
+    """Las tres marcas de Amari asoman bajo la venda."""
     for k, (x, y, l) in enumerate(((690, 560, 92), (722, 560, 104), (752, 556, 74))):
         trazo(c, [(x, y), (x + 6, y + l * 0.5), (x - 4, y + l)], 10 - 2 * k % 3, "#c98a6a", lambda t: 1 - 0.8 * t)
         trazo(c, [(x + 7, y), (x + 13, y + l * 0.5), (x + 2, y + l)], 4, PIEL_SOMBRA, lambda t: 1 - 0.8 * t)
-
-
-def oreja(c):
-    c.forma(suave([(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)]), mezcla(PIEL, PIEL_LUZ, 0.25))
-    trazo(c, [(432, 590), (466, 552), (492, 572), (486, 625), (460, 668)], 9, PIEL_SOMBRA)
-    trazo(c, [(446, 620), (468, 606), (466, 640), (446, 672)], 11, mezcla(PIEL_SOMBRA, TINTA, 0.35))
 
 
 def venda_ojos(c, azar):
@@ -152,22 +71,9 @@ def venda_ojos(c, azar):
     c.velo(elipse(380, 500, 90, 40), "#7a5f4c", 0.4, 30)
 
 
-def mechones(c, lista, azar):
-    """Pelo en bloques con punta, no hebra por hebra: cada uno con su lado claro."""
-    oscuro, medio, claro = PELO
-    perfil = lambda t: min(1, 0.5 + 2.4 * t) * (1 - t ** 2.1)
-    for puntos, ancho in lista:
-        trazo(c, puntos, ancho + 9, oscuro, perfil)
-        trazo(c, puntos, ancho, medio, perfil)
-        for k in range(3):
-            d = azar.uniform(-0.3, 0.3) * ancho
-            q = [(x + d * (1 - i / len(puntos)), y + d * 0.5) for i, (x, y) in enumerate(puntos)]
-            trazo(c, q, azar.uniform(4, 10), mezcla(medio, claro, azar.uniform(0.3, 1)), pasos=8)
-
-
 def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
-    """Pelo de atrás, colas de la venda, cara, venda y mechones, en sus piezas."""
-    """`venda`: ancho de las colas; de lejos se exageran o no se leen."""
+    """Pelo de atrás, colas de la venda, cara, venda y mechones, en sus piezas.
+    `venda`: ancho de las colas; de lejos se exageran o no se leen."""
     azar = random.Random(31)
     p = lambda x, y: [round(ox + x * k, 2), round(oy + y * k, 2)]
 
@@ -195,13 +101,14 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
     c = pluma("pelo atras", padre="cabeza", grosor=0.6)
     c.forma(suave([(300, 90), (520, 40), (640, 120), (520, 400), (420, 640), (330, 740), (220, 720), (120, 580), (90, 400), (150, 210)]), PELO[1])
     mechones(c, [([(260, 380), (190, 560), (170, 700), (205, 800)], 92), ([(340, 460), (300, 640), (290, 760), (330, 846)], 84),
-                 ([(200, 300), (100, 440), (60, 570), (20, 640)], 88), ([(420, 520), (400, 660), (392, 750), (420, 806)], 60)], azar)
+                 ([(200, 300), (100, 440), (60, 570), (20, 640)], 88), ([(420, 520), (400, 660), (392, 750), (420, 806)], 60)], PELO, azar)
 
     c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
               relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
-    cara(c)
+    de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
+    marcas(c)
     c = pluma("oreja", padre="cabeza", perfil="bisel", radio=max(2, 16 * k))
-    oreja(c)
+    oreja(c, PIELES, TINTA)
     # El arete: lo único citrino que se le ve.
     c = pluma("arete", padre="oreja", grosor=0.9, pivote=p(442, 706))
     c.forma(elipse(442, 716, 9, 12), "#c9a24a").forma(suave([(442, 722), (466, 768), (460, 812), (442, 826), (424, 812), (418, 768)]), CITRINO)
@@ -219,43 +126,61 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
     mechones(c, [([(560, 130), (420, 60), (300, 10), (190, -50)], 96), ([(460, 110), (300, 70), (150, 70), (30, 20)], 104),
                  ([(380, 180), (210, 180), (80, 210), (-40, 190)], 100), ([(340, 280), (200, 320), (90, 390), (-10, 400)], 92),
                  ([(620, 140), (540, 60), (470, -20), (410, -90)], 70), ([(520, 250), (400, 330), (350, 440), (300, 560)], 78),
-                 ([(640, 210), (520, 240), (440, 330), (420, 450)], 66)], azar)
+                 ([(640, 210), (520, 240), (440, 330), (420, 450)], 66)], PELO, azar)
     # Los de enfrente van sueltos: con viento se van atrás, sin él caen sobre la venda.
     frente = [((690, 170), [(690, 170), (770, 270), (800, 400), (778, 540)], 74, 0.0), ((640, 140), [(640, 140), (716, 280), (724, 430), (690, 590)], 88, 0.35),
               ((560, 190), [(560, 190), (620, 330), (612, 470), (566, 620)], 84, 0.7), ((700, 200), [(700, 200), (800, 250), (862, 340), (880, 430)], 50, 0.55)]
     for i, (raiz, puntos, ancho, fase) in enumerate(frente):
         c = pluma(f"mechon {i + 1}", padre="cabeza", perfil="bisel", radio=max(2, 16 * k), pivote=p(*raiz), onda=onda(80, 34, 420, 1.5 + 0.17 * i, fase))
-        mechones(c, [(puntos, ancho)], azar)
+        mechones(c, [(puntos, ancho)], PELO, azar)
 
 
 # --- Cuerpo entero -------------------------------------------------------------------
-# 600 px son un metro. Suelo en y = 1550, cadera en (1000, 1022).
 
-METRO, SUELO = 600, 1550
-CADERA, RODILLA, TOBILLO = (1000, 1022), (1000, 1274), (1000, 1502)
-CINTURA, HOMBRO, CUELLO = (995, 905), (985, 740), (1003, 700)
 ANCHO, ALTO = 2100, 1700
+MEDIDAS = DIBUJO  # el cuerpo de `taller.figura` está dibujado en las suyas
+CAMINATA = Caminata(MEDIDAS, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))  # cansada, constante
 
 
-def pierna(m, lado, azar, sombra):
+def caminar(duracion, fps, inicio=0.0):
+    """Pistas de su caminata: las piernas y la cadera, y encima el torso que se inclina,
+    la cabeza, el brazo suelto y la guadaña que se mece, cuadro a cuadro."""
+    k = CAMINATA.claves(duracion, fps, inicio)
+
+    def pon(parametro, pieza, t, v):
+        k.setdefault((parametro, pieza), []).append((t, round(v, 3)))
+    for i in range(round(duracion * fps) + 1):
+        t = i / fps
+        fase = t / CAMINATA.ciclo + inicio
+        ida = math.sin(2 * math.pi * (fase - 0.02))
+        doble = math.sin(4 * math.pi * fase + 0.6)
+        pon("rotacion", "torso", t, 7.5 + 1.1 * doble)
+        pon("rotacion", "cuello", t, -1.5 - 0.6 * doble)
+        pon("rotacion", "cabeza", t, -2.5 - 0.9 * math.sin(4 * math.pi * fase + 0.1))
+        pon("rotacion", "brazo-lejano", t, -8 + 19 * ida)
+        pon("rotacion", "antebrazo-lejano", t, -20 - 9 * math.sin(2 * math.pi * (fase - 0.08)))
+        pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
+        pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
+    k[("rotacion", "hoja")] = k[("rotacion", "asta")]
+    return [pista(p, *v, pieza=q, curva="lineal") for (p, q), v in k.items()]
+
+
+def pierna(fig, lado, azar, sombra):
     """Pantalón roto a media pantorrilla, tobillo y pie vendados."""
     t = lambda c: mezcla(c, TINTA, sombra)
-    c = Pluma(m.pieza(f"pie {lado}", padre=f"pantorrilla-{lado}", grosor=0.8, pivote=list(TOBILLO)))
-    c.forma(suave([(976, 1480), (1022, 1478), (1040, 1506), (1084, 1520), (1112, 1538), (1108, 1552), (1040, 1556), (980, 1556), (962, 1536), (966, 1506)]), t(VENDA))
-    vendas(c, (970, 1500), (1104, 1544), 46, 17, azar, 0.25, tuple(t(x) for x in (VENDA, VENDA_LUZ, VENDA_SOMBRA)))
-    c = Pluma(m.pieza(f"pantorrilla {lado}", padre=f"muslo-{lado}", grosor=0.7, pivote=list(RODILLA)))
-    miembro(c, [(1000, 1270, 40), (994, 1350, 41), (999, 1440, 27), (1000, 1506, 25)], t(PIEL))
-    vendas(c, (998, 1410), (1000, 1520), 36, 19, azar, 0.4, tuple(t(x) for x in (VENDA, VENDA_LUZ, VENDA_SOMBRA)))
+    c = fig.pie(lado, t(VENDA))
+    vendas(c, (970, 1500), (1104, 1544), 46, 17, azar, 0.25, tuple(t(x) for x in VENDAS), TINTA)
+    c = fig.pantorrilla(lado, t(PIEL))
+    vendas(c, (998, 1410), (1000, 1520), 36, 19, azar, 0.4, tuple(t(x) for x in VENDAS), TINTA)
     borde = rasgado((1066, 1398), (930, 1412), azar, -44, 11)
     c.forma([(946, 1256), (1054, 1256), (1062, 1330)] + borde + [(936, 1330)], t(TRAPO))
     c.velo([(940, 1250), (975, 1250), (965, 1420), (930, 1420)], t(TRAPO_SOMBRA), 0.85, 14)
-    greca(c, [(950, 1270), (1050, 1390)], t(TRAPO_SOMBRA), 9, azar, 6)
-    greca(c, [(990, 1270), (1055, 1390)], t(TRAPO_LUZ), 5, azar, 5)
-    c = Pluma(m.pieza(f"muslo {lado}", padre="cadera", grosor=0.72, pivote=list(CADERA)))
-    miembro(c, [(1000, 1010, 70), (1002, 1120, 66), (1000, 1274, 54)], t(TRAPO))
+    arrugas(c, [(950, 1270), (1050, 1390)], t(TRAPO_SOMBRA), 9, azar, 6)
+    arrugas(c, [(990, 1270), (1055, 1390)], t(TRAPO_LUZ), 5, azar, 5)
+    c = fig.muslo(lado, t(TRAPO))
     c.velo([(930, 1000), (968, 1000), (966, 1300), (938, 1300)], t(TRAPO_SOMBRA), 0.8, 16)
-    greca(c, [(950, 1040), (1060, 1270)], t(TRAPO_SOMBRA), 12, azar, 7)
-    greca(c, [(1000, 1040), (1060, 1250)], t(TRAPO_LUZ), 6, azar, 6)
+    arrugas(c, [(950, 1040), (1060, 1270)], t(TRAPO_SOMBRA), 12, azar, 7)
+    arrugas(c, [(1000, 1040), (1060, 1250)], t(TRAPO_LUZ), 6, azar, 6)
     # Remiendo con puntadas.
     q = [(1004, 1170), (1048, 1162), (1052, 1216), (1010, 1226)]
     c.dentro(lambda: c.forma(q, t("#7f3f35")))
@@ -276,10 +201,10 @@ def en_asta(s, d=0.0):
     return (PUNO[0] + dx * s - dy / l * d * -1 * -1, PUNO[1] + dy * s + dx / l * d)
 
 
-def guadana(m, padre, azar):
+def guadana(fig, padre, azar):
     """Cuatro tramos de madera unidos por cadenas tensas; la cabeza es media luna, pico y
     lanza en una sola pieza de hierro."""
-    c = Pluma(m.pieza("hoja", padre=padre, perfil="bisel", radio=7, pivote=list(HOMBRO)))
+    c = fig.pieza("hoja", padre=padre, perfil="bisel", radio=7, pivote=HOMBRO)
     fuera = suave([en_asta(1.0, -8), en_asta(1.03, 120), en_asta(0.97, 260), en_asta(0.80, 372), en_asta(0.53, 432)], 14, cerrada=False)
     dentro = suave([en_asta(0.53, 432), en_asta(0.78, 330), en_asta(0.90, 225), en_asta(0.935, 110), en_asta(0.93, -8)], 14, cerrada=False)
     c.forma(fuera + dentro[1:], HIERRO)
@@ -294,7 +219,7 @@ def guadana(m, padre, azar):
     c.forma([en_asta(1.0, 3), en_asta(1.07, 4), en_asta(1.26, 0), en_asta(1.07, -22), en_asta(1.0, -12)], FILO)
     c.forma([en_asta(0.88, 17), en_asta(1.01, 20), en_asta(1.01, -20), en_asta(0.88, -17)], HIERRO_SOMBRA)
 
-    c = Pluma(m.pieza("asta", padre=padre, grosor=0.8, pivote=list(HOMBRO)))
+    c = fig.pieza("asta", padre=padre, grosor=0.8, pivote=HOMBRO)
     c.linea([en_asta(-0.06), en_asta(0.93)], 13, "#3c3a3e")  # alma de cadena, debajo
     cortes = [(-0.10, 0.17), (0.21, 0.45), (0.49, 0.69), (0.73, 0.92)]
     for a, b in cortes:
@@ -307,11 +232,11 @@ def guadana(m, padre, azar):
         for k in range(3):
             q = en_asta(b + (a - b) * (k + 0.5) / 3)
             c.linea([(q[0] - 6, q[1] - 3), (q[0] + 6, q[1] + 3)], 11 if k % 2 else 15, "#8c8a84")
-    vendas(c, en_asta(0.22), en_asta(0.34), 15, 13, azar, 0.5)
+    vendas(c, en_asta(0.22), en_asta(0.34), 15, 13, azar, 0.5, VENDAS, TINTA)
 
 
-def cadena(m, nombre, padre, x, y, n, azar):
-    c = Pluma(m.pieza(nombre, padre=padre, perfil="bisel", radio=4, pivote=[x, y], onda=dict(direccion=90, amplitud=14, largo=260, velocidad=0.8, fase=0.2)))
+def cadena(fig, nombre, padre, x, y, n):
+    c = fig.pieza(nombre, padre=padre, perfil="bisel", radio=4, pivote=[x, y], onda=dict(direccion=90, amplitud=14, largo=260, velocidad=0.8, fase=0.2))
     for k in range(n):
         q = y + k * 17
         if k % 2:
@@ -324,82 +249,54 @@ def cadena(m, nombre, padre, x, y, n, azar):
     c.forma([(x, q), (x + 12, q), (x + 9, q + 40), (x, q + 62)], "#8d8b86")
 
 
-def tela(m, nombre, padre, raiz, puntos, tonos, onda, azar, orilla, **extra):
-    """Trapo suelto: `puntos` va de la raíz a la punta por un lado; la orilla, rota."""
-    base, luz, sombra = tonos
-    c = Pluma(m.pieza(nombre, padre=padre, perfil="lamina", radio=5, pivote=list(raiz), onda=onda, **extra))
-    a, b = puntos
-    final = rasgado(a[-1], b[-1], azar, orilla, 9)
-    c.forma(suave(a, 10, cerrada=False) + final[1:-1] + suave(b, 10, cerrada=False)[::-1], base)
-    n = 7
-    for i in range(1, n):
-        t = i / n
-        q = [(p[0] + (r[0] - p[0]) * t, p[1] + (r[1] - p[1]) * t) for p, r in zip(a, b)]
-        c.dentro(lambda q=q, i=i: trazo(c, q, azar.uniform(7, 30), mezcla(base, azar.choice((sombra, sombra, luz)), azar.uniform(0.35, 1)), pasos=10))
-    return c
-
-
-def brazo(m, lado, azar, sombra, codo, mano, padre="torso"):
+def brazo(fig, lado, azar, sombra, codo, mano):
+    """Antebrazo vendado; el lejano cuelga suelto y el cercano cierra el puño en el asta."""
     t = lambda c: mezcla(c, TINTA, sombra)
-    tonos = tuple(t(x) for x in (VENDA, VENDA_LUZ, VENDA_SOMBRA))
-    c = Pluma(m.pieza(f"antebrazo {lado}", padre=f"brazo-{lado}", grosor=0.75, pivote=list(codo)))
-    dx, dy = mano[0] - codo[0], mano[1] - codo[1]
-    en = lambda s: (codo[0] + dx * s, codo[1] + dy * s)
-    miembro(c, [(*codo, 25), (*en(0.3), 27), (*en(0.85), 17), (*en(1.0), 16)], t(PIEL))
-    vendas(c, en(0.2), en(0.98), 30, 17, azar, 0.5, tonos)
-    if lado == "lejano":  # mano suelta, a medio cerrar
-        c.forma(suave([(mano[0] - 17, mano[1] - 4), (mano[0] + 16, mano[1] - 6), (mano[0] + 24, mano[1] + 24), (mano[0] + 18, mano[1] + 56), (mano[0] + 2, mano[1] + 64),
-                       (mano[0] - 12, mano[1] + 44)]), t(PIEL))
-        for k in range(3):
-            trazo(c, [(mano[0] - 2 + 8 * k, mano[1] + 24), (mano[0] + 1 + 8 * k, mano[1] + 42), (mano[0] - 2 + 7 * k, mano[1] + 58)], 3, t(PIEL_SOMBRA))
+    tonos = tuple(t(x) for x in VENDAS)
+    c, en = fig.antebrazo(lado, codo, mano, t(PIEL))
+    vendas(c, en(0.2), en(0.98), 30, 17, azar, 0.5, tonos, TINTA)
+    if lado == "lejano":
+        mano_suelta(c, mano, t(PIEL), t(PIEL_SOMBRA))
     else:  # el puño cierra sobre el asta
-        for k in range(4):
-            q = en_asta(0.005 + 0.027 * k, -2)
-            miembro(c, [(q[0] + 6, q[1] - 17, 10), (q[0] + 2, q[1] + 2, 11), (q[0] - 4, q[1] + 18, 9)], t(mezcla(PIEL, PIEL_LUZ, 0.15 * k)))
-            trazo(c, [(q[0] - 5, q[1] - 14), (q[0] - 8, q[1] + 3), (q[0] - 13, q[1] + 16)], 3, t(PIEL_SOMBRA))
-    c = Pluma(m.pieza(f"brazo {lado}", padre=padre, grosor=0.75, pivote=list(HOMBRO)))
-    h = HOMBRO
-    miembro(c, [(h[0], h[1] + 4, 33), ((h[0] * 0.5 + codo[0] * 0.5), (h[1] + codo[1]) / 2, 28), (*codo, 25)], t(PIEL))
-    c.velo([(h[0] - 40, h[1]), (h[0] - 12, h[1]), (codo[0] - 8, codo[1] + 20), (codo[0] - 40, codo[1] + 10)], t(PIEL_SOMBRA), 0.7, 10)
+        puno(c, [en_asta(0.005 + 0.027 * k, -2) for k in range(4)], [t(mezcla(PIEL, PIEL_LUZ, 0.15 * k)) for k in range(4)], t(PIEL_SOMBRA))
+    fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA))
 
 
 def cuerpo(duracion):
     m = Motivo(ANCHO, ALTO, duracion)
+    fig = Figura(m, MEDIDAS)
+    pieza = fig.pieza
     azar = random.Random(8)
-    brazo(m, "lejano", azar, 0.35, (968, 892), (990, 1022))
-    pierna(m, "lejana", azar, 0.32)
+    brazo(fig, "lejano", azar, 0.35, (968, 892), (990, 1022))
+    pierna(fig, "lejana", azar, 0.32)
     # El manto: vuela desde los hombros y se deshace en tiras.
-    tela(m, "manto 2", "torso", (985, 720), ([(990, 706), (880, 730), (740, 800), (590, 850)], [(975, 800), (900, 900), (800, 1010), (690, 1080)]),
+    tela(pieza, "manto 2", "torso", (985, 720), ([(990, 706), (880, 730), (740, 800), (590, 850)], [(975, 800), (900, 900), (800, 1010), (690, 1080)]),
          tuple(mezcla(x, TINTA, 0.3) for x in (MANTO, MANTO_LUZ, MANTO_SOMBRA)), dict(direccion=152, amplitud=46, largo=420, velocidad=0.8, fase=0.5), azar, 110)
-    c = Pluma(m.pieza("cuello", padre="torso", grosor=0.75, pivote=[998, 730]))
-    miembro(c, [(1004, 640, 25), (1003, 690, 26), (996, 752, 34)], PIEL)
-    c.velo([(990, 630), (1040, 640), (1034, 676), (1000, 690)], PIEL_SOMBRA, 0.85, 8)
-    cabeza(m, 0.176, 922, 512, "cuello", list(CUELLO), venda=1.5)
+    fig.cuello(PIEL, PIEL_SOMBRA)
+    cabeza(m, 0.176, 922 + fig.dx, 512 + fig.dy, "cuello", fig.punto(CUELLO), venda=1.5)
 
-    c = Pluma(m.pieza("torso", padre="cadera", grosor=0.75, pivote=list(CINTURA)))
-    c.forma(suave([(975, 706), (1022, 722), (1052, 770), (1054, 820), (1040, 872), (1046, 930), (1000, 946), (950, 930), (944, 880), (930, 810), (934, 745)]), VENDA)
-    vendas(c, (992, 716), (996, 940), 76, 25, azar, 0.3)
+    c = fig.torso(VENDA)
+    vendas(c, (992, 716), (996, 940), 76, 25, azar, 0.3, VENDAS, TINTA)
     c.velo([(925, 720), (965, 720), (968, 940), (938, 940)], VENDA_SOMBRA, 0.75, 16)
 
-    c = Pluma(m.pieza("cadera", grosor=0.75))
-    c.forma(suave([(944, 902), (1050, 900), (1066, 960), (1072, 1030), (1050, 1080), (1000, 1094), (946, 1080), (926, 1030), (930, 950)]), TRAPO)
+    c = fig.cadera(TRAPO)
     c.velo([(920, 920), (962, 920), (960, 1090), (928, 1080)], TRAPO_SOMBRA, 0.8, 14)
-    greca(c, [(940, 930), (1060, 1060)], TRAPO_SOMBRA, 9, azar, 7)
-    pierna(m, "cercana", azar, 0.0)
+    arrugas(c, [(940, 930), (1060, 1060)], TRAPO_SOMBRA, 9, azar, 7)
+    pierna(fig, "cercana", azar, 0.0)
 
     # Faldones rotos sobre la cadera, la faja y lo que cuelga.
-    tela(m, "faldon atras", "cadera", (955, 925), ([(930, 918), (880, 1010), (830, 1130), (770, 1230)], [(1010, 930), (990, 1050), (950, 1190), (900, 1300)]),
+    tela(pieza, "faldon atras", "cadera", (955, 925), ([(930, 918), (880, 1010), (830, 1130), (770, 1230)], [(1010, 930), (990, 1050), (950, 1190), (900, 1300)]),
          (mezcla(MANTO, TRAPO, 0.35), MANTO_LUZ, MANTO_SOMBRA), dict(direccion=112, amplitud=38, largo=330, velocidad=1.0, fase=0.15), azar, 80)
-    tela(m, "faldon frente", "cadera", (1030, 925), ([(985, 925), (985, 1010), (990, 1090), (985, 1160)], [(1062, 922), (1076, 1010), (1080, 1090), (1070, 1150)]),
+    tela(pieza, "faldon frente", "cadera", (1030, 925), ([(985, 925), (985, 1010), (990, 1090), (985, 1160)], [(1062, 922), (1076, 1010), (1080, 1090), (1070, 1150)]),
          (mezcla(MANTO, TRAPO, 0.2), MANTO_LUZ, MANTO_SOMBRA), dict(direccion=92, amplitud=22, largo=260, velocidad=1.1, fase=0.6), azar, 56)
     for i, (x, y, l, dy) in enumerate(((800, 985, 190, 60), (812, 990, 150, 90))):  # plumas de quetzal
-        c = Pluma(m.pieza(f"pluma {i + 1}", padre="flauta", perfil="lamina", radio=3, pivote=[x, y - 28], onda=dict(direccion=140, amplitud=20, largo=200, velocidad=1.4, fase=0.3 * i)))
+        c = pieza(f"pluma {i + 1}", padre="flauta", perfil="lamina", radio=3, pivote=[x, y - 28], onda=dict(direccion=140, amplitud=20, largo=200, velocidad=1.4, fase=0.3 * i))
         eje = [(x, y - 28), (x - l * 0.45, y + dy * 0.4), (x - l, y + dy * 1.6)]
         trazo(c, eje, 26, ("#0f6b4f", "#148a73")[i], lambda t: 0.25 + 0.9 * math.sin(math.pi * min(1, t * 1.05)) ** 0.7)
         trazo(c, eje, 9, ("#37c489", "#4ed6b0")[i], lambda t: 1 - t)
     # La flauta, metida en la faja.
     a, b = (790, 946), (1128, 968)
-    c = Pluma(m.pieza("flauta", padre="cadera", grosor=0.9, pivote=[1000, 950]))
+    c = pieza("flauta", padre="cadera", grosor=0.9, pivote=[1000, 950])
     c.linea([a, b], 19, "#8f8a6a")
     en = lambda s, d=0: (a[0] + (b[0] - a[0]) * s + 0.065 * d, a[1] + (b[1] - a[1]) * s - d)
     c.linea([en(0.02, 4), en(0.98, 4)], 5, "#f3e9c0")
@@ -408,17 +305,17 @@ def cuerpo(duracion):
     for k in range(7):
         c.linea([en(0.1 + 0.055 * k, 8), en(0.125 + 0.055 * k, 8)], 11, "#d8cfa4")
     c.linea([en(0.84, 9), en(0.90, 9)], 12, "#d8cfa4")
-    c = Pluma(m.pieza("faja", padre="cadera", grosor=0.6))
+    c = pieza("faja", padre="cadera", grosor=0.6)
     c.forma(suave([(934, 896), (1000, 910), (1054, 894), (1066, 930), (1062, 966), (1000, 984), (930, 968), (926, 930)]), "#7f3f35")
-    vendas(c, (996, 892), (998, 984), 76, 21, azar, 0.2, ("#7f3f35", "#b0634c", "#47211f"))
+    vendas(c, (996, 892), (998, 984), 76, 21, azar, 0.2, ("#7f3f35", "#b0634c", "#47211f"), TINTA)
 
-    guadana(m, "torso", azar)
-    cadena(m, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6, azar)
-    brazo(m, "cercano", azar, 0.0, (1030, 880), (1150, 852))
+    guadana(fig, "torso", azar)
+    cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
+    brazo(fig, "cercano", azar, 0.0, (1030, 880), (1150, 852))
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
-    tela(m, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
+    tela(pieza, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)
-    c = Pluma(m.pieza("embozo", padre="torso", grosor=0.7))
+    c = pieza("embozo", padre="torso", grosor=0.7)
     c.forma(suave([(950, 690), (1000, 674), (1046, 682), (1062, 716), (1044, 762), (1010, 792), (966, 806), (930, 780), (924, 728)]), MANTO)
     for q, tono in (([(940, 712), (1000, 726), (1052, 700)], MANTO_LUZ), ([(932, 744), (990, 762), (1048, 736)], MANTO_SOMBRA), ([(938, 772), (985, 786), (1030, 764)], MANTO_LUZ),
                     ([(952, 694), (1000, 704), (1044, 688)], MANTO_SOMBRA)):
@@ -462,20 +359,6 @@ def busto(duracion):
         x, y = azar.uniform(960, 2050), azar.uniform(1180, 1680)
         c.dentro(lambda: c.linea([(x, y), (x + azar.uniform(10, 34), y + azar.uniform(-6, 6))], 3, mezcla(MANTO_LUZ, "#c0704f", azar.uniform(0, 0.8))))
     return m
-
-
-def previa(m, ruta, fondo="#d8c070"):
-    """Las capas apiladas como están en el dibujo, y su silueta en negro."""
-    im = Image.new("RGBA", m.capas[0][1].im.size, (0, 0, 0, 0))
-    for _, c in m.capas:
-        im.alpha_composite(c.im)
-    im = im.resize((m.ancho, m.alto), Image.LANCZOS)
-    negro = Image.new("RGBA", im.size, (0, 0, 0, 255))
-    negro.putalpha(im.getchannel("A"))
-    hoja = Image.new("RGBA", (2 * m.ancho, m.alto), fondo)
-    hoja.alpha_composite(im)
-    hoja.alpha_composite(negro, (m.ancho, 0))
-    hoja.convert("RGB").save(ruta)
 
 
 if __name__ == "__main__":
