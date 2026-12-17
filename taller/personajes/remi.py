@@ -6,17 +6,18 @@ abiertas, van como polígonos trazados a mano sobre el boceto. Cada pieza se ens
 para cubrir la línea y encimarse con sus vecinas; las líneas de la cara quedan como
 detalles. Sale `personaje.ora`, de la capa de arriba a la de abajo como en Krita.
 
-    python muestras/remi/colorear.py
+    python -m taller.personajes.remi
 """
 import io
 import zipfile
-from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
-AQUI = Path(__file__).parent
+from taller.proyecto import MUESTRAS
+
+AQUI = MUESTRAS / "remi"
 linea = np.array(Image.open(AQUI / "boceto.png"))[..., 3]
 H, W = linea.shape
 tinta = linea > 100

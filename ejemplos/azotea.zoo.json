@@ -10,331 +10,331 @@
   "assets": [
     {
       "id": "fondo-cielo",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "cielo",
       "hash": "sha256:17972644832fb125a2efcd717e9c1f3222ad85b2c08ecfcbe85d3a35109fda75"
     },
     {
       "id": "fondo-sierra-lejana",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "sierra-lejana",
       "hash": "sha256:a1d992b2de8efb6b55806813168b198a9fb72022aff7523d81a895a95b3b0961"
     },
     {
       "id": "fondo-sierra-cercana",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "sierra-cercana",
       "hash": "sha256:8ac7b8e627b17eda95a3ba3939d261ac1c4c7edc8dc45c2cf904d11e3ecb16d9"
     },
     {
       "id": "fondo-ciudad-lejana",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "ciudad-lejana",
       "hash": "sha256:1a6694a1ec76517fca60018e3d14b68a2e5125323a89152232dc4d472265b5f5"
     },
     {
       "id": "fondo-templo",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "templo",
       "hash": "sha256:02a1a8989976ac6be618aec84b8a582f15ea0b8960972426e04b5c35cc33c66a"
     },
     {
       "id": "fondo-ciudad-media",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "ciudad-media",
       "hash": "sha256:a5e58b4a5a83b56971f5206ad10b1ba817cd6829a3bb5359f1ec65acad20db43"
     },
     {
       "id": "fondo-panaderia",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "panaderia",
       "hash": "sha256:f3b78e1de2756843329c3a283d9f64735ab0e273d518eea7988e7462eaa777d6"
     },
     {
       "id": "fondo-azotea-vecina",
-      "ruta": "../../muestras/escena/azotea-fondo.ora",
+      "ruta": "../muestras/escena/azotea-fondo.ora",
       "capa": "azotea-vecina",
       "hash": "sha256:8d17a882e7ee734ff5e318e9c7c1ea368f6f8e8b98f2a9eb610031035e709916"
     },
     {
       "id": "primer-plano-maguey-atras",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "maguey-atras",
       "hash": "sha256:a61766c42cf3dd5f2d97a0bd824bcf8028387a966e1422901fd01cc2f2225b30"
     },
     {
       "id": "primer-plano-maguey",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "maguey",
       "hash": "sha256:30ea3f627939e4900a69b6918d9965c8c0793c9b6969490a2485830a96bbfbdb"
     },
     {
       "id": "primer-plano-pretil",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "pretil",
       "hash": "sha256:34022156549a6b7a2e0de134814ce903b83e3bca00f851ecb8baca9c49798429"
     },
     {
       "id": "primer-plano-remate",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "remate",
       "hash": "sha256:7b5de18771ad0e0510f9727cd42ac08bd0c6ea457da4c711dd8cb1c1302f1c95"
     },
     {
       "id": "primer-plano-maceta",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "maceta",
       "hash": "sha256:b5aa5fe4498d69dae6349d2c21ea85e82bdaf3d26fb7df6f48342c0a45b89062"
     },
     {
       "id": "primer-plano-asa",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "asa",
       "hash": "sha256:d729f26826e7996f79a1e64681b57d6fdefadddaa71d5a816f1c89d422e0292d"
     },
     {
       "id": "primer-plano-jarrito",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "jarrito",
       "hash": "sha256:04f6d22e3ec44627e772588eb04f3749f65e09cb6388c86fb76f230238b411bb"
     },
     {
       "id": "primer-plano-maceta-azul",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "maceta-azul",
       "hash": "sha256:ae853fb77483415a05717405b48725dfde65bce6c29c33b744de319606cd4685"
     },
     {
       "id": "primer-plano-helecho",
-      "ruta": "../../muestras/escena/azotea-primer-plano.ora",
+      "ruta": "../muestras/escena/azotea-primer-plano.ora",
       "capa": "helecho",
       "hash": "sha256:28b4c582e5b863d76f13ad6bae85b60760252ef18bdd9e5d1913a0b42376a90f"
     },
     {
       "id": "personaje-cabello-atras",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "cabello-atras",
       "hash": "sha256:c58914186edd2bab408f9f23975113f08693ed0be8641344ef02cd18686fd8a5"
     },
     {
       "id": "personaje-cuello",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "cuello",
       "hash": "sha256:837fa6b7195de0fc568f4ba25b330410fc00c1dd53ef802d4701ea7f0ca43e74"
     },
     {
       "id": "personaje-torso",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "torso",
       "hash": "sha256:89a4740d86decc074d9f81a28f7ce8da559ff1e7becc20d3aa788541ae2e5814"
     },
     {
       "id": "personaje-solapa-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "solapa-izquierda",
       "hash": "sha256:bed012ebd4bfaedcfa440b16120990cf59900ef15b48fca0df4f38f38c790804"
     },
     {
       "id": "personaje-solapa-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "solapa-derecha",
       "hash": "sha256:db4d780e1ae094b63fcbca5d37528878b7519200445774c11c24a07b5305fe10"
     },
     {
       "id": "personaje-cabeza",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "cabeza",
       "hash": "sha256:3da8dc7541669c93bc54478e11683bf250c7d3e15d03a73e006a6bc91457b855"
     },
     {
       "id": "personaje-ojos",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-ojos",
       "hash": "sha256:2db8d522cc71053fbd55a64051f77fff27532699edc5ffcbc87356578d87c9c2"
     },
     {
       "id": "personaje-iris",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-iris",
       "hash": "sha256:21d66dcf8651fdafedd188ad48257170f6e23b2e504c8648f7043b173b3e2457"
     },
     {
       "id": "personaje-parpados",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-parpados",
       "hash": "sha256:12079e359781e07a8446a9db0b98f0d2e449840e71e7ff0a70a35656065af438"
     },
     {
       "id": "personaje-cejas",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-cejas",
       "hash": "sha256:8409b5e069f81ad36be2a70a694aa8e4fffc79b7a701e0a4a748b227c9661502"
     },
     {
       "id": "personaje-parpado-medio",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-parpado-medio",
       "hash": "sha256:ea8312b2d7473ebf0b7b83c98f6b90916d86810c71ed77fc0262236c2197e4f2"
     },
     {
       "id": "personaje-parpado-cerrado",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-parpado-cerrado",
       "hash": "sha256:c7e37d8f4aabcfde40b59a0066610df65a58460b106e72be53fced1ece1a2b66"
     },
     {
       "id": "personaje-boca-sonrisa",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-sonrisa",
       "hash": "sha256:a7718b6c221bb3c7f1bd56bfdaa0ea83afc7b3e509a1125b799c3032959f5762"
     },
     {
       "id": "personaje-boca-n",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-n",
       "hash": "sha256:75ee70062b1039b5a2967b06ee1417fcda6415d6be06fb892ef7d9dccc70bf64"
     },
     {
       "id": "personaje-boca-a",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-a",
       "hash": "sha256:d345699bc2f6f0ae3b9b499c2b7030a557c0e9210f9a204ca294d4f7096f628e"
     },
     {
       "id": "personaje-boca-e",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-e",
       "hash": "sha256:897a4e46f51d16a0e1e8299e61bd7d8d923d0dea28541f63b14d6a0cf381f92b"
     },
     {
       "id": "personaje-boca-o",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-o",
       "hash": "sha256:346f796058db59fdff328cfcad31c950295431b8bbf62a59be78d8171ae82f1e"
     },
     {
       "id": "personaje-boca-u",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "detalle-boca-u",
       "hash": "sha256:dbffad7a99464e453fa6dfc243c6f516addc47940c76f1dfbc9520a6137f8955"
     },
     {
       "id": "personaje-arete-izquierdo",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "arete-izquierdo",
       "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
     },
     {
       "id": "personaje-arete-derecho",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "arete-derecho",
       "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
     },
     {
       "id": "personaje-cabello-izquierdo",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "cabello-izquierdo",
       "hash": "sha256:e4f5eefbc70c648748dd1f2f8e57ddedde02a91c3604820842aa84f087c2bb2b"
     },
     {
       "id": "personaje-cabello-derecho",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "cabello-derecho",
       "hash": "sha256:f8f7133625f42e95d5749d73b2be653e6e280ee9fc0948c2f8dc7904efafbf0b"
     },
     {
       "id": "personaje-flequillo",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "flequillo",
       "hash": "sha256:a5808292bbbd405125c607ddd1e79f96c843b64f61d9c6bfe83fe41c3eaa6447"
     },
     {
       "id": "personaje-jarrito",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "jarrito",
       "hash": "sha256:dc8cc5225b99be42a847b689a455f6a14ad4352623212278d6d9cbc3d96e4d55"
     },
     {
       "id": "personaje-mano-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "mano-izquierda",
       "hash": "sha256:a54e088c8ccebe2888fd6a6d6b142827c5321a8a7909ae48d567de14c0f1dbb8"
     },
     {
       "id": "personaje-menique-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "menique-izquierda",
       "hash": "sha256:c4bda6a46ef26ce5098df80d5ab2eb31889596444f1d121b8b1a7a1a29780f80"
     },
     {
       "id": "personaje-anular-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "anular-izquierda",
       "hash": "sha256:d41c7f085ed96d9bb4f64ee4ff0d4536eb473dca34b93084223f4db9a08a71a4"
     },
     {
       "id": "personaje-medio-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "medio-izquierda",
       "hash": "sha256:7754b22bddc1548250f2830d58682606f5c35b7731ceb5845057a1c1a1a50a96"
     },
     {
       "id": "personaje-indice-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "indice-izquierda",
       "hash": "sha256:c7d01a8f6fde91a439e032a0354f3ea3bc346bf9536d329d0a8bd9e1aa729764"
     },
     {
       "id": "personaje-manga-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "manga-izquierda",
       "hash": "sha256:6962ba391f58fce5da3c3e68c3c7d263f1f6f055392ecb0e60c8fe29900e3672"
     },
     {
       "id": "personaje-puno-izquierda",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "puno-izquierda",
       "hash": "sha256:846c4d7d36748f788afa2e0768ef3901ed53e6ccd221eaa9765966bea612e9d0"
     },
     {
       "id": "personaje-mano-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "mano-derecha",
       "hash": "sha256:127b5f87ff8061f2dc153f7d03c0240e36fa7aaaad480d64657b7d37d640aa51"
     },
     {
       "id": "personaje-menique-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "menique-derecha",
       "hash": "sha256:8db40638e5a7ac36be6e75b8e9a0c3cb5f1f80c5df651ee0a3fe98c09cb339d7"
     },
     {
       "id": "personaje-anular-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "anular-derecha",
       "hash": "sha256:5e3fdaf0d2a6cc2165e374543f3a866d9373b1bf96b1dea40019cd3a0733e4c1"
     },
     {
       "id": "personaje-medio-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "medio-derecha",
       "hash": "sha256:b42cd6836ce497584470fe5c1e3910b0d6faf510778165c4bfbb38cd4c108603"
     },
     {
       "id": "personaje-indice-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "indice-derecha",
       "hash": "sha256:a8ccbeb42cb324694b9b9fe62b37e865e440e32b2620bc1029aecabab32f594e"
     },
     {
       "id": "personaje-manga-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "manga-derecha",
       "hash": "sha256:39e87caea083e41593df5fb301655332e9af9cdbb9c5178539227ddeb1e50c1b"
     },
     {
       "id": "personaje-puno-derecha",
-      "ruta": "../../muestras/escena/azotea-personaje.ora",
+      "ruta": "../muestras/escena/azotea-personaje.ora",
       "capa": "puno-derecha",
       "hash": "sha256:6505931697f9973adbd404a249e1aad13717ec4e6795881a47d6245534e06f98"
     }

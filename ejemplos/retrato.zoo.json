@@ -10,67 +10,67 @@
   "assets": [
     {
       "id": "cabello-atras",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "cabello-atras",
       "hash": "sha256:c58914186edd2bab408f9f23975113f08693ed0be8641344ef02cd18686fd8a5"
     },
     {
       "id": "cuello",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "cuello",
       "hash": "sha256:837fa6b7195de0fc568f4ba25b330410fc00c1dd53ef802d4701ea7f0ca43e74"
     },
     {
       "id": "torso",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "torso",
       "hash": "sha256:25b6d591c4f33c693565bd7c9350741e4c234032b04d5c867fb97c8f95d6a8e1"
     },
     {
       "id": "solapa-izquierda",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "solapa-izquierda",
       "hash": "sha256:5cefe080ba4118eb32eb51d69359374a33a8cb0cae6c7ca8caea08056be2afd2"
     },
     {
       "id": "solapa-derecha",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "solapa-derecha",
       "hash": "sha256:38908623f45aebbe9b721990e97f412f813997d31f9cbc853d65714489ca0451"
     },
     {
       "id": "cabeza",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "cabeza",
       "hash": "sha256:809c41012e71af2c3ed25b3810541cc11c1fc09f9a947f8e69e137c04effb2e7"
     },
     {
       "id": "arete-izquierdo",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "arete-izquierdo",
       "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
     },
     {
       "id": "arete-derecho",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "arete-derecho",
       "hash": "sha256:0c9f9c8bef8495ec33c97c8ca505589214787000e3aaea9c96a185017ee84323"
     },
     {
       "id": "cabello-izquierdo",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "cabello-izquierdo",
       "hash": "sha256:e4f5eefbc70c648748dd1f2f8e57ddedde02a91c3604820842aa84f087c2bb2b"
     },
     {
       "id": "cabello-derecho",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "cabello-derecho",
       "hash": "sha256:f8f7133625f42e95d5749d73b2be653e6e280ee9fc0948c2f8dc7904efafbf0b"
     },
     {
       "id": "flequillo",
-      "ruta": "../../muestras/galeria/retrato.ora",
+      "ruta": "../muestras/retrato.ora",
       "capa": "flequillo",
       "hash": "sha256:a5808292bbbd405125c607ddd1e79f96c843b64f61d9c6bfe83fe41c3eaa6447"
     }

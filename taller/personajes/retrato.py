@@ -1,87 +1,19 @@
 """Retrato original hecho por código, con mechones pintados
 uno por uno, párpados, planos de la cara pintados y bordado. Prueba del acabado pintado.
 
-    python muestras/galeria/retrato.py
+    python -m taller.personajes.retrato
 """
 import math
 import random
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from dibujar import SS, Motivo, elipse, escribir, espejo, suave
+from taller.lienzo import SS, Motivo, elipse, espejo, suave
+from taller.paleta import mezcla, rgb
+from taller.pincel import mechon, parche, trazo
+from taller.proyecto import escribir
 
 EJE = 700
-
-
-def rgb(c):
-    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
-
-
-def mezcla(a, b, t):
-    a, b = (rgb(c) if isinstance(c, str) else c for c in (a, b))
-    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-
-
-def veladura(capa, puntos, color, fuerza, radio):
-    """Mancha difusa que no se sale de lo ya pintado en la capa."""
-    m = Image.new("L", capa.im.size, 0)
-    ImageDraw.Draw(m).polygon([(x * SS, y * SS) for x, y in puntos], fill=round(255 * fuerza))
-    m = m.filter(ImageFilter.GaussianBlur(radio * SS))
-    alfa = capa.im.getchannel("A")
-    tinta = Image.new("RGBA", capa.im.size, rgb(color) + (255,))
-    capa.im.paste(tinta, (0, 0), ImageChops.multiply(m, alfa))
-    capa.im.putalpha(alfa)
-
-
-def parche(capa, piel, mascara):
-    """La piel limpia con la orilla difusa. Se copia entera y la máscara va en el alfa:
-    mezclada con una capa vacía, la orilla saldría gris."""
-    capa.im.paste(piel, (0, 0))
-    capa.im.putalpha(ImageChops.multiply(mascara, piel.getchannel("A")))
-
-
-def sin_salirse(capa, dibujar):
-    """Lo que pinte `dibujar` solo se queda donde la capa ya tenía pintura."""
-    alfa = capa.im.getchannel("A")
-    dibujar()
-    capa.im.putalpha(alfa)
-
-
-def trazo(capa, puntos, grueso, color, perfil=lambda t: math.sin(math.pi * t) ** 0.6, pasos=14):
-    """Línea con cuerpo: el ancho sigue `perfil` (por omisión, fina en las dos puntas)."""
-    p = suave(puntos, pasos, cerrada=False)
-    izq, der = [], []
-    for i, (x, y) in enumerate(p):
-        a, b = p[max(i - 1, 0)], p[min(i + 1, len(p) - 1)]
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        l = math.hypot(dx, dy) or 1
-        r = grueso / 2 * max(perfil(i / (len(p) - 1)), 0.02)
-        izq.append((x - dy / l * r, y + dx / l * r))
-        der.append((x + dy / l * r, y - dx / l * r))
-    capa.forma(izq + der[::-1], color)
-
-
-def mechon(capa, puntos, ancho, tonos, azar, hebras=9):
-    """Un mechón con cuerpo que acaba en punta, y sus hebras encima."""
-    oscuro, medio, claro = tonos
-    def cuerpo(t):
-        return min(1, 0.45 + 2.2 * t) * (1 - t ** 2.6)
-    trazo(capa, puntos, ancho + 5, oscuro, cuerpo)
-    trazo(capa, puntos, ancho, mezcla(medio, oscuro, azar.uniform(0, 0.45)), cuerpo)
-    p = suave(puntos, 12, cerrada=False)
-    for _ in range(hebras):
-        lado = azar.uniform(-0.42, 0.42)
-        a, b = sorted((azar.uniform(0, 0.55), azar.uniform(0.45, 0.97)))
-        q = []
-        for i in range(int(a * (len(p) - 1)), int(b * (len(p) - 1)) + 1, 6):
-            x0, y0 = p[max(i - 1, 0)]
-            x1, y1 = p[min(i + 1, len(p) - 1)]
-            l = math.hypot(x1 - x0, y1 - y0) or 1
-            r = lado * ancho * cuerpo(i / (len(p) - 1))
-            q.append((p[i][0] - (y1 - y0) / l * r, p[i][1] + (x1 - x0) / l * r))
-        if len(q) > 2:
-            tono = mezcla(medio, claro, azar.uniform(0.25, 1)) if azar.random() < 0.55 else mezcla(medio, oscuro, azar.uniform(0.4, 1))
-            trazo(capa, q, azar.uniform(1.6, 4.5), tono, pasos=6)
 
 
 def helecho(capa, x, y, largo, angulo, curva, color, nivel=0):
@@ -120,7 +52,7 @@ def parpado(m, nombre, piel, linea, pestanas, tinta):
         def p(dx, dy, l=l):
             return (EJE + l * dx, 692 + dy)
         # Luz sobre el globo del ojo, pliegue, orilla y pestañas.
-        veladura(c, elipse(*p(106, linea[2][1] - 18), 34, 9), "#f3c8a4", 0.45, 6)
+        c.velo(elipse(*p(106, linea[2][1] - 18), 34, 9), "#f3c8a4", 0.45, 6)
         trazo(c, [p(62, -14), p(92, -27), p(126, -30), p(160, -20), p(184, -6)], 4, "#8d4a40")
         trazo(c, [p(*q) for q in linea], 11, tinta, lambda t: 0.3 + 0.85 * t * (1.15 - t) * 2)
         for k in range(8):
@@ -156,7 +88,7 @@ def boca(m, nombre, piel, tinta, ancho, abre=0, sonrie=0, dientes=False, lengua=
     grueso = 29 - 0.08 * abre - 0.3 * sonrie
     base = suave(curva(0.78 * abre + grueso, sonrie), 12, cerrada=False)
     c.forma(arco + arriba[::-1], "#a3433f").forma(abajo + base[::-1], "#c96557")
-    veladura(c, elipse(EJE - 4, y + 0.78 * abre + grueso * 0.5, a * 0.36, 4.5), "#f5b09a", 0.75, 4)
+    c.velo(elipse(EJE - 4, y + 0.78 * abre + grueso * 0.5, a * 0.36, 4.5), "#f5b09a", 0.75, 4)
     if abre:
         hueco = arriba + abajo[::-1]
         dentro = Image.new("L", c.im.size, 0)
@@ -199,8 +131,8 @@ def retrato(parpadea=False, actua=False, alto=1500):
     # --- Cuello y abrigo ---
     c = m.pieza("cuello", grosor=0.75, padre="torso")
     c.forma(suave([(598, 880), (802, 880), (806, 1060), (850, 1180), (700, 1290), (550, 1180), (594, 1060)]), piel)
-    veladura(c, [(580, 880), (820, 880), (815, 1010), (700, 1070), (585, 1010)], sombra_piel, 0.8, 16)
-    veladura(c, [(700, 1120), (640, 1200), (760, 1200)], sombra_piel, 0.55, 10)
+    c.velo([(580, 880), (820, 880), (815, 1010), (700, 1070), (585, 1010)], sombra_piel, 0.8, 16)
+    c.velo([(700, 1120), (640, 1200), (760, 1200)], sombra_piel, 0.55, 10)
     for l in (-1, 1):
         trazo(c, [(700 + l * 88, 960), (700 + l * 60, 1080), (700 + l * 16, 1178)], 9, mezcla(piel, sombra_piel, 0.6))
         trazo(c, [(700 + l * 20, 1186), (700 + l * 80, 1176), (700 + l * 140, 1190)], 8, mezcla(piel, sombra_piel, 0.7))
@@ -246,17 +178,17 @@ def retrato(parpadea=False, actua=False, alto=1500):
     c.forma(suave(medio + espejo(medio, EJE)[1:-1], 12), piel)
     # Planos pintados: cuencas, pómulos, costado de la nariz, bajo el labio, frente.
     for l in (-1, 1):
-        veladura(c, suave([(700 + l * 40, 655), (700 + l * 120, 632), (700 + l * 185, 665), (700 + l * 150, 715), (700 + l * 60, 712)]), sombra_piel, 0.5, 16)
-        veladura(c, suave([(700 + l * 205, 760), (700 + l * 120, 800), (700 + l * 95, 840), (700 + l * 160, 880), (700 + l * 215, 820)]), rubor, 0.42, 26)
-        veladura(c, suave([(700 + l * 215, 780), (700 + l * 130, 900), (700 + l * 80, 990), (700 + l * 230, 960)]), sombra_piel, 0.42, 26)
-    veladura(c, suave([(716, 660), (742, 760), (752, 812), (722, 826), (712, 760)]), sombra_piel, 0.62, 7)
-    veladura(c, suave([(664, 822), (700, 832), (740, 820), (726, 850), (700, 856), (674, 850)]), sombra_piel, 0.75, 6)
-    veladura(c, elipse(700, 950, 44, 13), sombra_piel, 0.6, 8)
-    veladura(c, suave([(690, 650), (704, 650), (706, 790), (690, 794)]), "#ffe2c4", 0.75, 6)
-    veladura(c, elipse(698, 803, 13, 10), "#fff0dc", 0.8, 5)
+        c.velo(suave([(700 + l * 40, 655), (700 + l * 120, 632), (700 + l * 185, 665), (700 + l * 150, 715), (700 + l * 60, 712)]), sombra_piel, 0.5, 16)
+        c.velo(suave([(700 + l * 205, 760), (700 + l * 120, 800), (700 + l * 95, 840), (700 + l * 160, 880), (700 + l * 215, 820)]), rubor, 0.42, 26)
+        c.velo(suave([(700 + l * 215, 780), (700 + l * 130, 900), (700 + l * 80, 990), (700 + l * 230, 960)]), sombra_piel, 0.42, 26)
+    c.velo(suave([(716, 660), (742, 760), (752, 812), (722, 826), (712, 760)]), sombra_piel, 0.62, 7)
+    c.velo(suave([(664, 822), (700, 832), (740, 820), (726, 850), (700, 856), (674, 850)]), sombra_piel, 0.75, 6)
+    c.velo(elipse(700, 950, 44, 13), sombra_piel, 0.6, 8)
+    c.velo(suave([(690, 650), (704, 650), (706, 790), (690, 794)]), "#ffe2c4", 0.75, 6)
+    c.velo(elipse(698, 803, 13, 10), "#fff0dc", 0.8, 5)
     for l in (-1, 1):
-        veladura(c, suave([(700 + l * 105, 752), (700 + l * 170, 742), (700 + l * 185, 766), (700 + l * 125, 780)]), "#ffdcbc", 0.6, 11)
-    veladura(c, suave([(560, 380), (840, 380), (880, 470), (790, 440), (700, 432), (610, 440), (520, 470)]), '#7a3a30', 0.75, 16)
+        c.velo(suave([(700 + l * 105, 752), (700 + l * 170, 742), (700 + l * 185, 766), (700 + l * 125, 780)]), "#ffdcbc", 0.6, 11)
+    c.velo(suave([(560, 380), (840, 380), (880, 470), (790, 440), (700, 432), (610, 440), (520, 470)]), '#7a3a30', 0.75, 16)
     # Pecas
     for _ in range(46):
         l = azar.choice((-1, 1))
@@ -270,7 +202,7 @@ def retrato(parpadea=False, actua=False, alto=1500):
     # Boca
     c.forma(suave([(640, 898), (672, 887), (690, 881), (700, 885), (711, 881), (729, 887), (762, 896), (730, 903), (700, 905), (670, 904)]), "#a3433f")
     c.forma(suave([(646, 900), (672, 904), (700, 906), (730, 903), (756, 899), (735, 922), (702, 931), (668, 923)]), "#c96557")
-    veladura(c, elipse(696, 915, 24, 5), "#f5b09a", 0.75, 4)
+    c.velo(elipse(696, 915, 24, 5), "#f5b09a", 0.75, 4)
     trazo(c, [(636, 896), (668, 903), (700, 901), (730, 902), (768, 893)], 6, tinta)
 
     sin_ojos = c.im.copy()

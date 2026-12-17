@@ -3,25 +3,23 @@ pintada, humo de una panadería y vapor de un jarrito.
 
 Cuatro tipos de capa, de atrás a adelante: el fondo (planos a distinta profundidad, así
 que unos grados de `giro` dan el paralaje), el humo de la ciudad, el personaje (el de
-`galeria/retrato.py`, con párpados) y el primer plano con su vapor.
+`personajes/retrato.py`, con párpados) y el primer plano con su vapor.
 
-    python muestras/escena/azotea.py
+    python -m taller.escenas.azotea
 """
-import hashlib
 import json
 import math
-import os
 import random
-import sys
-from pathlib import Path
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "galeria"))
-from dibujar import RAIZ, SS, Motivo, bloque, elipse, escribir_ora, recortar, suave  # noqa: E402
-from actuar import habla, mirada, parpadeo, pista, sustituir, valor  # noqa: E402
-from manos import manos_con_jarrito  # noqa: E402
-from retrato import mezcla, retrato, trazo, veladura  # noqa: E402
+from taller.actuacion import habla, mirada, parpadeo, pista, sustituir, valor
+from taller.lienzo import SS, Motivo, bloque, elipse, suave
+from taller.paleta import mezcla, tono
+from taller.personajes.manos import manos_con_jarrito
+from taller.personajes.retrato import retrato
+from taller.pincel import trazo
+from taller.proyecto import EJEMPLOS, MUESTRAS, caja_de, capa_volumen, humo, seguir
 
 DURACION = 12.0
 # Lo que dice, cuándo empieza y cuánto dura.
@@ -30,19 +28,10 @@ Z_JARRITO = 330
 SORBO = (2, -262)  # cuánto se mueve el jarrito para llegar a la boca
 Y_FRENTE = 0.31
 X_PERSONAJE = 0.16
-AQUI = Path(__file__).resolve().parent
-SALIDA = RAIZ / "ejemplos" / "escena"
+ORA = MUESTRAS / "escena"
 ANCHO, ALTO = 2400, 1350
 SOL = (560, 572)
 TINTA = "#20121c"
-
-
-def hexa(c):
-    return c if isinstance(c, str) else "#%02x%02x%02x" % tuple(c)
-
-
-def tono(a, b, t):
-    return hexa(mezcla(a, b, t))
 
 
 # --- Fondo ---------------------------------------------------------------------------
@@ -58,7 +47,7 @@ def cielo(m):
         d.line([(0, y), (ANCHO * SS, y)], fill=mezcla(a, b, (t - t0) / (t1 - t0)) + (255,))
     # Resplandor alrededor del sol, en tres anillos difusos.
     for r, color, f in ((620, "#e8607c", 0.42), (330, "#ffc470", 0.65), (150, "#ffe9b0", 0.8)):
-        veladura(c, elipse(*SOL, r, r * 0.8), color, f, r * 0.32)
+        c.velo(elipse(*SOL, r, r * 0.8), color, f, r * 0.32)
     azar = random.Random(21)
     # Nubes: montones de bolas con la panza encendida hacia el sol.
     for x, y, largo, alto in [(300, 350, 620, 60), (900, 250, 760, 85), (1500, 400, 700, 60), (2050, 270, 640, 95),
@@ -94,7 +83,7 @@ def sierra(m, nombre, z, base, alto, paso, semilla, color, orilla):
         l = r.uniform(50, 150)
         corre = (1 if y1 > y0 else -1) * l * 0.5
         trazo(c, [(x0, y0 + 10), (x0 + corre * 0.4, y0 + l * 0.5), (x0 + corre, y0 + l)], r.uniform(22, 46), tono(color, orilla if al_sol else "#5c3c6c", r.uniform(0.1, 0.32)), pasos=6)
-    veladura(c, [(4, base - 40), (ANCHO - 4, base - 40), (ANCHO - 4, base + 160), (4, base + 160)], orilla, 0.4, 45)
+    c.velo([(4, base - 40), (ANCHO - 4, base - 40), (ANCHO - 4, base + 160), (4, base + 160)], orilla, 0.4, 45)
     for a, b in zip(cima, cima[1:]):
         if abs(b[0] - a[0]) > 0:
             c.linea([(a[0], a[1] + 4), (b[0], b[1] + 4)], 5, tono(orilla, color, min(1, abs(a[0] - SOL[0]) / 1500)))
@@ -364,76 +353,6 @@ def primer_plano():
 
 # --- Armado --------------------------------------------------------------------------
 
-def capa_volumen(m, ident, ora, assets, **parametros):
-    """Guarda el dibujo de un motivo en `ora` y devuelve su capa `volumen`. Si otra toma ya
-    lo guardó, usa sus assets: tiene que ser el mismo dibujo."""
-    piezas, solida = [], None
-    m.caja = caja_de(m)
-    ruta = Path(os.path.relpath(ora, SALIDA)).as_posix()
-    ya = {a["capa"]: a for a in assets if a["ruta"] == ruta}
-    capas = recortar(m)
-    if not ya:
-        escribir_ora(ora, m, capas)
-    for nombre, origen, png in capas:
-        detalle = nombre.startswith("detalle ")
-        en_ora = nombre.replace(" ", "-")  # el id que le da `ora::ids`
-        corto = en_ora.removeprefix("detalle-") if detalle else en_ora
-        suma = "sha256:" + hashlib.sha256(png).hexdigest()
-        if ya:
-            asset = ya[en_ora]
-            assert asset["hash"] == suma, f"{ident}: «{nombre}» no es el dibujo que ya está en {ruta}"
-        else:
-            asset = dict(id=f"{ident}-{corto}", ruta=ruta, capa=en_ora, hash=suma)
-            assets.append(asset)
-        q = dict(id=corto, fuente=asset["id"], origen=origen, **m.piezas.get(corto, {}))
-        if detalle:
-            q.update(detalle=True, padre=solida)
-        else:
-            solida = corto
-        piezas.append(q)
-    return capa(ident, "volumen", m.pistas, {"escala": m.escala, "colores_originales": True, **parametros}, volumen={**dict(grosor=1.0, brillo=True, borde=True), **m.volumen, "piezas": piezas})
-
-
-def capa(ident, tipo, pistas, parametros, **bloque_):
-    base = dict(muestras=1024, terminos=1024, avance=1.0, grosor=4.0, color="#f2ead8", epiciclos=False, color_epiciclos="#8f88b880")
-    return dict(id=ident, tipo=tipo, parametros={**base, **parametros}, **bloque_, pistas=pistas)
-
-
-def caja_de(m, y_tope=None):
-    """Caja de las piezas de un motivo en su lienzo."""
-    cajas = [c.im.getbbox() for n, c in m.capas if not n.startswith("detalle ")]
-    x0, y0, x1, y1 = (f(q[k] for q in cajas) / SS for k, f in enumerate((min, min, max, max)))
-    return x0, y0, x1, min(y1, y_tope or y1)
-
-
-def seguir(m, punto, z, centro_z, x=0.0, y=None, grupo=None, cada=0.5):
-    """Pistas x, y de algo pegado al `punto` de un motivo que gira y crece (la misma
-    cuenta que la cámara del núcleo). `grupo`: la pieza que lo lleva, si se mueve."""
-    x0, y0, x1, y1 = m.caja
-    lado = max(x1 - x0, y1 - y0)
-    xs, ys = [], []
-    for k in range(round(DURACION / cada) + 1):
-        t = k * cada
-        v = lambda p, pieza=None: valor(m.pistas, p, t, pieza)
-        px, py, pz = punto[0], punto[1], z
-        if grupo:
-            cx, cy = m.piezas[grupo]["pivote"]
-            i = math.radians(v("inclinacion", grupo))
-            py, pz = cy + (py - cy) * math.cos(i), z + (py - cy) * math.sin(i)
-            px, py = px + v("mueve_x", grupo), py + v("mueve_y", grupo)
-        g, e = math.radians(v("giro")), v("escala") * 1080 / lado
-        sx = ((px - (x0 + x1) / 2) * math.cos(g) + (pz - centro_z) * math.sin(g)) * e
-        xs.append((t, round(x + sx / 1920, 5)))
-        ys.append((t, round((v("y") if y is None else y) + (py - (y0 + y1) / 2) * e / 1080, 5)))
-    return [pista("x", *xs, curva="lineal"), pista("y", *ys, curva="lineal")]
-
-
-def humo(ident, pistas, escala, color, sombra, **h):
-    base = dict(ritmo=7.0, vida=6.0, radio=0.04, crecimiento=4.0, ancho=0.02, viento=0.2, turbulencia=0.12, suavidad=0.35, opacidad=0.9, cadencia=12,
-                luz_azimut=-60, luz_altura=-10, sombra=sombra, semilla=0)
-    return capa(ident, "humo", pistas, dict(escala=escala, color=color), humo={**base, **h})
-
-
 def personaje():
     """Mira la ciudad, baja la vista al jarrito, da un sorbo, voltea a ver a quien mira y
     le habla. Cada cosa empieza por los ojos; la cabeza los sigue y el cuerpo, después."""
@@ -499,29 +418,29 @@ def main():
     f, p, g = fondo(), personaje(), primer_plano()
     # El plano medio de la caja de cada motivo, de la pieza más honda a la más cercana.
     cf, cg, cp = -420, 55, 120
-    capa_fondo = capa_volumen(f, "fondo", AQUI / "azotea-fondo.ora", assets)
-    capa_frente = capa_volumen(g, "primer-plano", AQUI / "azotea-primer-plano.ora", assets, y=Y_FRENTE)
+    capa_fondo = capa_volumen(f, "fondo", ORA / "azotea-fondo.ora", assets)
+    capa_frente = capa_volumen(g, "primer-plano", ORA / "azotea-primer-plano.ora", assets, y=Y_FRENTE)
     capas = [
         capa_fondo,
-        humo("humo-lejano-1", seguir(f, (1290, 800), -500, cf), 0.22, "#ffbe8cd0", "#8a5a86", vida=9.0, ritmo=4.0, viento=-0.5, radio=0.05, semilla=5),
-        humo("humo-lejano-2", seguir(f, (330, 790), -500, cf), 0.2, "#ffd09ad0", "#9a6080", vida=9.0, ritmo=4.0, viento=-0.45, radio=0.05, semilla=9),
-        humo("humo-panaderia", seguir(f, (1068, 752), -120, cf), 0.62, "#ffc893", "#6d4a7c", vida=8.0, ritmo=3.2, viento=-0.5, radio=0.05,
+        humo("humo-lejano-1", seguir(f, (1290, 800), -500, cf, DURACION), 0.22, "#ffbe8cd0", "#8a5a86", vida=9.0, ritmo=4.0, viento=-0.5, radio=0.05, semilla=5),
+        humo("humo-lejano-2", seguir(f, (330, 790), -500, cf, DURACION), 0.2, "#ffd09ad0", "#9a6080", vida=9.0, ritmo=4.0, viento=-0.45, radio=0.05, semilla=9),
+        humo("humo-panaderia", seguir(f, (1068, 752), -120, cf, DURACION), 0.62, "#ffc893", "#6d4a7c", vida=8.0, ritmo=3.2, viento=-0.5, radio=0.05,
              crecimiento=3.8, turbulencia=0.2, ancho=0.05, luz_altura=12, luz_azimut=-50, suavidad=0.22, semilla=2),
-        capa_volumen(p, "personaje", AQUI / "azotea-personaje.ora", assets, x=X_PERSONAJE),
+        capa_volumen(p, "personaje", ORA / "azotea-personaje.ora", assets, x=X_PERSONAJE),
         capa_frente,
     ]
     for k, (dx, semilla) in enumerate(((-22, 3), (20, 8))):
-        capas.append(humo(f"vapor-{k + 1}", seguir(g, (790 + dx * 1.28, 694 - 158 * 1.28), 84, cg, y=Y_FRENTE), 0.42, "#fff0dca0", "#b79bbd", vida=4.0, ritmo=60.0, viento=-0.08,
+        capas.append(humo(f"vapor-{k + 1}", seguir(g, (790 + dx * 1.28, 694 - 158 * 1.28), 84, cg, DURACION, y=Y_FRENTE), 0.42, "#fff0dca0", "#b79bbd", vida=4.0, ritmo=60.0, viento=-0.08,
                           radio=0.014, crecimiento=3.2, ancho=0.0, turbulencia=0.17, suavidad=0.8, opacidad=0.7, semilla=semilla))
     for k, (dx, semilla) in enumerate(((-30, 4), (34, 11))):
-        pistas = seguir(p, (700 + dx, 1138), Z_JARRITO, cp, x=X_PERSONAJE, grupo="jarrito", cada=0.25)
+        pistas = seguir(p, (700 + dx, 1138), Z_JARRITO, cp, DURACION, x=X_PERSONAJE, grupo="jarrito", cada=0.25)
         # Corto, para que muera bajo la barbilla; al beber, apagado. Delante de la cara estorba.
         pistas.append(pista("color", *[(t, f"#fff0dc{a}") for t, a in ((0, "90"), (3.2, "90"), (4.2, "14"), (5.6, "14"), (7.0, "78"))]))
         capas.append(humo(f"vapor-manos-{k + 1}", pistas, 0.17, "#fff0dc90", "#b79bbd",
                           vida=2.0, ritmo=90.0, viento=-0.3, radio=0.034, crecimiento=2.6, ancho=0.0, turbulencia=0.2, suavidad=0.8, opacidad=0.5, semilla=semilla))
     proyecto = dict(version=9, fps=24, resolucion=[1920, 1080], semilla=7, fondo="#25264f", assets=assets,
                     escenas=[dict(id="azotea", nombre="Azotea al atardecer", tomas=[dict(id="azotea-1", duracion=DURACION, capas=capas)])])
-    (SALIDA / "azotea.zoo.json").write_text(json.dumps(proyecto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    (EJEMPLOS / "azotea.zoo.json").write_text(json.dumps(proyecto, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(assets)} piezas")
 
 

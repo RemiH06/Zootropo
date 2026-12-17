@@ -5,8 +5,10 @@ cosido al jarrito: al moverlo se mueve el grupo.
 """
 import math
 
-from dibujar import elipse, espejo, suave
-from retrato import EJE, mezcla, sin_salirse, trazo, veladura
+from taller.lienzo import elipse, espejo, suave
+from taller.paleta import mezcla
+from taller.personajes.retrato import EJE
+from taller.pincel import trazo
 
 PIEL, SOMBRA, TINTA = "#e9b894", "#a8624f", "#2a1520"
 BARRO, CREMA, AZUL = "#b9583a", "#f3dcae", "#34606a"
@@ -24,14 +26,14 @@ def jarrito(m, profundidad):
     lado = [(x, y), (x + 92, y - 14), (x + 128, y - 110), (x + 108, y - 206), (x + 100, y - 240), (x + 110, y - 270)]
     perfil = suave(lado, 10, cerrada=False)
     c.forma(perfil + espejo(perfil, EJE), BARRO)
-    veladura(c, [(x - 60, y - 250), (x - 20, y - 250), (x - 34, y - 20), (x - 80, y - 20)], "#e58a5a", 0.6, 16)
-    veladura(c, [(x + 60, y - 250), (x + 130, y - 250), (x + 130, y), (x + 50, y)], "#7c3328", 0.55, 20)
+    c.velo([(x - 60, y - 250), (x - 20, y - 250), (x - 34, y - 20), (x - 80, y - 20)], "#e58a5a", 0.6, 16)
+    c.velo([(x + 60, y - 250), (x + 130, y - 250), (x + 130, y), (x + 50, y)], "#7c3328", 0.55, 20)
     c.forma(elipse(x, y - 268, 109, 24), "#d9794e").forma(elipse(x, y - 265, 94, 17), "#4a2119").forma(elipse(x, y - 260, 84, 12), "#6e3420")
-    veladura(c, elipse(x - 28, y - 262, 34, 5), "#c98a5a", 0.7, 4)
+    c.velo(elipse(x - 28, y - 262, 34, 5), "#c98a5a", 0.7, 4)
     def rayas():
         for dy in (-226, -42):
             c.linea(suave([(x - 125, y + dy - 8), (x, y + dy + 12), (x + 125, y + dy - 8)], cerrada=False), 6, CREMA)
-    sin_salirse(c, rayas)
+    c.dentro(rayas)
     for k in range(11):
         a = math.pi * k / 10
         px, py = x - 118 * math.cos(a), y - 130 + 10 * math.sin(a)
@@ -52,8 +54,8 @@ def mano(m, lado):
     c = m.pieza(f"mano {nombre}", grosor=0.55, padre="jarrito", pivote=e([(510, 1440)])[0])
     c.forma(e(suave([(612, 1180), (574, 1160), (536, 1178), (506, 1228), (482, 1300), (466, 1380), (452, 1470), (470, 1540), (552, 1540),
                      (574, 1450), (596, 1380), (616, 1340), (618, 1250)])), PIEL)
-    veladura(c, e([(610, 1330), (560, 1420), (540, 1540), (640, 1540), (640, 1300)]), SOMBRA, 0.55, 14)
-    veladura(c, e([(530, 1190), (500, 1260), (480, 1340), (500, 1350), (530, 1280), (552, 1210)]), "#ffdcbc", 0.5, 10)
+    c.velo(e([(610, 1330), (560, 1420), (540, 1540), (640, 1540), (640, 1300)]), SOMBRA, 0.55, 14)
+    c.velo(e([(530, 1190), (500, 1260), (480, 1340), (500, 1350), (530, 1280), (552, 1210)]), "#ffdcbc", 0.5, 10)
     for (x, y), _, _, _ in DEDOS[:3]:
         trazo(c, e([(x - 12, y + 4), (x - 34, y + 48), (x - 48, y + 100)]), 5, mezcla(PIEL, SOMBRA, 0.45))
 
@@ -80,8 +82,8 @@ def mano(m, lado):
             b = cuerpo(1)
             punta.append((x1 + ux * b * 0.95 * math.sin(a) + uy * b * math.cos(a), y1 + uy * b * 0.95 * math.sin(a) - ux * b * math.cos(a)))
         c.forma(e(orilla + punta + [q(k / 20, -cuerpo(k / 20)) for k in range(20, -1, -1)] + [(x0 + ux * r * math.cos(a) * 0.9 + uy * r * math.sin(a), y0 + uy * r * math.cos(a) * 0.9 - ux * r * math.sin(a)) for a in (math.pi * (1.5 - k / 10) for k in range(1, 10))]), PIEL)
-        veladura(c, e([q(0.12, -r * 0.5), q(0.5, -r * 0.3), q(1.1, -r * 0.3), q(1.1, -r * 1.3), q(0.12, -r * 1.3)]), SOMBRA, 0.6, 5)
-        veladura(c, e([q(0.75, r), q(1.25, r), q(1.25, -r), q(0.75, -r)]), "#d98a72", 0.45, 8)
+        c.velo(e([q(0.12, -r * 0.5), q(0.5, -r * 0.3), q(1.1, -r * 0.3), q(1.1, -r * 1.3), q(0.12, -r * 1.3)]), SOMBRA, 0.6, 5)
+        c.velo(e([q(0.75, r), q(1.25, r), q(1.25, -r), q(0.75, -r)]), "#d98a72", 0.45, 8)
         for t in (0.40, 0.45, 0.74):  # pliegues de las articulaciones
             trazo(c, e([q(t, r * 0.55), q(t + 0.025, 0), q(t, -r * 0.5)]), 3, mezcla(PIEL, SOMBRA, 0.7))
         # Uña, en perspectiva: la punta ya rodea el jarrito.
@@ -107,7 +109,7 @@ def mano(m, lado):
     def ribetes():
         trazo(c, e([(390, 1462), (512, 1434), (640, 1474)]), 7, oro, lambda t: 1)
         trazo(c, e([(380, 1510), (512, 1488), (640, 1514)]), 4, oro, lambda t: 1)
-    sin_salirse(c, ribetes)
+    c.dentro(ribetes)
 
 
 def manos_con_jarrito(m, profundidad):
@@ -120,7 +122,7 @@ if __name__ == "__main__":
     import sys
 
     from PIL import Image
-    from dibujar import Motivo
+    from taller.lienzo import Motivo
     m = Motivo(1400, 1800)
     manos_con_jarrito(m, 0)
     im = Image.new("RGBA", (2800, 3600), "#16303a")

@@ -8,17 +8,17 @@
 La caminata sale de dónde pisa cada pie: el apoyo no se mueve en el mundo y las piernas
 se resuelven hacia él, así que los pies no patinan.
 
-    python muestras/escena/desierto.py
+    python -m taller.escenas.desierto
 """
 import json
 import math
 
-from actuar import bezier, pista
-from azotea import AQUI, SALIDA, caja_de, capa, capa_volumen, humo
-from constantina import CADERA, METRO, RODILLA, SUELO, TOBILLO, busto, cuerpo
+from taller.actuacion import bezier, pista
+from taller.personajes.constantina import CADERA, METRO, RODILLA, SUELO, TOBILLO, busto, cuerpo
+from taller.proyecto import EJEMPLOS, MUESTRAS, capa, capa_volumen, humo, poner
 
 ANCHO, ALTO, FPS = 1920, 804, 24
-CUERPO, BUSTO = AQUI / "constantina-cuerpo.ora", AQUI / "constantina-busto.ora"
+CUERPO, BUSTO = MUESTRAS / "escena" / "constantina-cuerpo.ora", MUESTRAS / "escena" / "constantina-busto.ora"
 CIELO = dict(arena="#d8674a", sombra="#3c1b2c", cielo="#7d9186", bruma="#e6c768", color_sol="#fff3b8", semilla=0)
 LUZ = dict(sombra="#8a5f6c", color_luz="#ffefb4", tinta="#140b10", bandas=4, brillo=False, borde=False, contorno=1.6, acabado="pintado", pinceladas=0.5)
 CINE = dict(resplandor=0.55, umbral=0.62, vineta=0.26, grano=0.028, contraste=0.2)
@@ -115,23 +115,13 @@ def dunas(ident, pistas, x, y, foco, **d):
     return capa(ident, "dunas", pistas, dict(x=x, y=y, escala=foco), dunas={**CIELO, **d})
 
 
-def poner(m, punto, px, en):
-    """escala, x, y para que `punto` del dibujo caiga en el pixel `en` a `px` pixeles de
-    pantalla por pixel del lienzo."""
-    x0, y0, x1, y1 = caja_de(m)
-    lado = max(x1 - x0, y1 - y0)
-    return dict(escala=px * lado / min(ANCHO, ALTO),
-                x=(en[0] - ANCHO / 2 - (punto[0] - (x0 + x1) / 2) * px) / ANCHO,
-                y=(en[1] - ALTO / 2 - (punto[1] - (y0 + y1) / 2) * px) / ALTO)
-
-
 def andante(ident, assets, duracion, distancia, foco, camara_y, horizonte, x, inicio=0.0, luz=(80, 26), extra=(), viento=None):
     m = cuerpo(duracion)
     m.volumen = dict(LUZ, luz_azimut=luz[0], luz_altura=luz[1])
     m.pistas = caminar(m, duracion, inicio) + list(extra)
     px = foco * ALTO / distancia / METRO
     suelo = (horizonte + camara_y / distancia * foco) * ALTO
-    p = poner(m, (CADERA[0], SUELO), px, (x, suelo))
+    p = poner(m, (CADERA[0], SUELO), px, (x, suelo), (ANCHO, ALTO))
     return capa_volumen(m, ident, CUERPO, assets, **p), p, px
 
 
@@ -204,8 +194,8 @@ def cerca(assets):
                    pista("onda", (0, 1), (0.4, 0.9), (1.7, 0.08), (vuelve, 0.05), (vuelve + 0.7, 0.8), (dura, 0.9), pieza=f"cola-venda-{i}")]
     m.pistas = pistas
     px = 0.60
-    p = poner(m, (1700, 700), px, (1010, 392))
-    p1 = poner(m, (1700, 700), px * 1.07, (1000, 396))  # un empujón de cámara apenas visible
+    p = poner(m, (1700, 700), px, (1010, 392), (ANCHO, ALTO))
+    p1 = poner(m, (1700, 700), px * 1.07, (1000, 396), (ANCHO, ALTO))  # un empujón de cámara apenas visible
     m.pistas += [pista(q, (0, p[q]), (dura, p1[q])) for q in ("escala", "x", "y")]
     figura = capa_volumen(m, "constantina-cerca", BUSTO, assets, **p)
     comun = dict(horizonte=0.66, sol_azimut=48, sol_altura=23, alto=15.0, largo=85.0, llano=26, niebla=230, ondas=0.6, reflejo=0.35)
@@ -228,7 +218,7 @@ def main():
     tomas[2]["capas"][2]["parametros"].update(x=-0.3, y=0.5)
     proyecto = dict(version=9, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
                     escenas=[dict(id="desierto", nombre="Páramo carmesí", tomas=tomas)])
-    (SALIDA / "desierto.zoo.json").write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    (EJEMPLOS / "desierto.zoo.json").write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(assets)} piezas")
 
 

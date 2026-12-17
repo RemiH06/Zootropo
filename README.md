@@ -82,9 +82,9 @@ Si guardas cambios en el dibujo, el render se detiene hasta que uses `actualizar
 ./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/remi/personaje.ora
 ```
 
-Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Con `"pinceladas": 1` además se pinta con trazos que siguen la forma y se mueven con ella (de 0.25, finas, a 4, gruesas; sin el campo, ninguna). Sin `acabado`, cada pieza se ilumina sola. `ejemplos/galeria/retrato.zoo.json` es el ejemplo más detallado (`muestras/galeria/retrato.py`).
+Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Con `"pinceladas": 1` además se pinta con trazos que siguen la forma y se mueven con ella (de 0.25, finas, a 4, gruesas; sin el campo, ninguna). Sin `acabado`, cada pieza se ilumina sola. `ejemplos/retrato.zoo.json` es el ejemplo más detallado (`taller/personajes/retrato.py`).
 
-`ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. El script guarda sus dibujos como `.ora` en `muestras/escena/`, que también abre Krita, y arma el proyecto. Usa más cosas del formato:
+`ejemplos/azotea.zoo.json` es una escena completa (`taller/escenas/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. El script guarda sus dibujos como `.ora` en `muestras/escena/`, que también abre Krita, y arma el proyecto. Usa más cosas del formato:
 
 - Capas `humo`: una columna de bocanadas que sube, se enrosca y se ilumina por tonos. Con `ritmo` bajo y `radio` grande sale el humo de una chimenea; al revés, el vapor de una taza. `cadencia` son los dibujos por segundo (12: a doses).
 - Pistas `visible` sobre un detalle: lo muestran o lo esconden. Dos dibujos de párpado bastan para un parpadeo, y seis bocas para una frase.
@@ -92,7 +92,7 @@ Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se c
 - `recorte` en un detalle: solo se ve dentro de otro. Con el iris recortado por el ojo y las dos pistas de arriba, el personaje mira a donde sea.
 - `color_luz` en el acabado pintado: de qué color es la luz.
 
-`ejemplos/escena/desierto.zoo.json` son tres tomas de una caminante en un desierto (`muestras/escena/desierto.py`; el personaje es de Remi). Agrega:
+`ejemplos/desierto.zoo.json` son tres tomas de una caminante en un desierto (`taller/escenas/desierto.py`; el personaje es de Remi). Agrega:
 
 - Capas `dunas`: terreno, sol, bruma y arena en el aire por fórmula, en metros. Con `figura` y `distancia`, una capa `volumen` le hace sombra a la arena.
 - `onda` en una pieza: ondea como tela desde su pivote. Sus pistas `onda` y `dobla` le quitan el viento o la doblan.

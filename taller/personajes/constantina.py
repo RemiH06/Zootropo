@@ -7,13 +7,12 @@ Dos dibujos por código: `cuerpo`, de perfil y por articulaciones, para caminar,
 import math
 import random
 import sys
-from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "galeria"))
-from dibujar import SS, Motivo, elipse, suave  # noqa: E402
-from retrato import mezcla, rgb, trazo  # noqa: E402
+from taller.lienzo import Motivo, Pluma, elipse, suave
+from taller.paleta import mezcla
+from taller.pincel import trazo
 
 TINTA = "#140b10"
 PIEL, PIEL_LUZ, PIEL_SOMBRA = "#7d4a30", "#b9744a", "#43221e"
@@ -23,50 +22,6 @@ TRAPO, TRAPO_LUZ, TRAPO_SOMBRA = "#6f5a4c", "#94785f", "#3d2f30"
 MANTO, MANTO_LUZ, MANTO_SOMBRA = "#25393d", "#41605f", "#131f26"
 HIERRO, FILO, HIERRO_SOMBRA = "#4a4a50", "#d9d6c4", "#222228"
 CITRINO = "#f0c52e"
-
-
-class Pluma:
-    """Una capa vista con su propia escala: el mismo dibujo sirve de lejos y de cerca."""
-
-    def __init__(self, capa, k=1.0, ox=0.0, oy=0.0):
-        self.capa, self.k, self.ox, self.oy, self.im = capa, k, ox, oy, capa.im
-
-    def _a(self, puntos):
-        return [(self.ox + x * self.k, self.oy + y * self.k) for x, y in puntos]
-
-    def forma(self, puntos, color):
-        self.capa.forma(self._a(puntos), color)
-        return self
-
-    def linea(self, puntos, grueso, color, afinar=False):
-        self.capa.linea(self._a(puntos), grueso * self.k, color, afinar)
-        return self
-
-    def velo(self, puntos, color, fuerza, radio):
-        """Mancha difusa que no se sale de lo pintado."""
-        q = [(x * SS, y * SS) for x, y in self._a(puntos)]
-        r = max(0.3, radio * self.k * SS)
-        # Solo la caja de la mancha: en un lienzo grande, lo demás es tiempo perdido.
-        x0, y0 = (max(0, int(min(p[k] for p in q) - 3 * r)) for k in (0, 1))
-        x1, y1 = (min(self.im.size[k], int(max(p[k] for p in q) + 3 * r) + 1) for k in (0, 1))
-        if x1 <= x0 or y1 <= y0:
-            return self
-        zona = self.im.crop((x0, y0, x1, y1))
-        m = Image.new("L", zona.size, 0)
-        ImageDraw.Draw(m).polygon([(x - x0, y - y0) for x, y in q], fill=round(255 * fuerza))
-        m = m.filter(ImageFilter.GaussianBlur(r))
-        alfa = zona.getchannel("A")
-        zona.paste((rgb(color) if isinstance(color, str) else tuple(color)) + (255,), (0, 0) + zona.size, ImageChops.multiply(m, alfa))
-        zona.putalpha(alfa)
-        self.im.paste(zona, (x0, y0))
-        return self
-
-    def dentro(self, dibujar):
-        """Lo que pinte `dibujar` solo se queda donde ya había pintura."""
-        alfa = self.im.getchannel("A")
-        dibujar()
-        self.im.putalpha(ImageChops.darker(self.im.getchannel("A"), alfa))
-        return self
 
 
 def miembro(c, nudos, color, pasos=14):
