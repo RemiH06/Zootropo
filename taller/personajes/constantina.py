@@ -16,7 +16,7 @@ from taller.actuacion import pista
 from taller.cara import de_perfil, oreja
 from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
 from taller.lienzo import Motivo, Pluma, elipse, previa, suave
-from taller.manos import mano_suelta, puno
+from taller.manos import mano_suelta, mezclar, puno
 from taller.movimiento import Caminata
 from taller.paleta import mezcla
 from taller.pincel import mechones, trazo
@@ -139,12 +139,14 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
 
 ANCHO, ALTO = 2100, 1700
 MEDIDAS = DIBUJO  # el cuerpo de `taller.figura` está dibujado en las suyas
-CAMINATA = Caminata(MEDIDAS, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))  # cansada, constante
+# Cansada, constante: pisa plano y casi arrastra los pies; la pelvis carga cada paso.
+CAMINATA = Caminata(MEDIDAS, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9), pie=(-10, 34, 44), balanceo=2.5, brazo=(19, 0.04))
 
 
 def caminar(duracion, fps, inicio=0.0):
-    """Pistas de su caminata: las piernas y la cadera, y encima el torso que se inclina,
-    la cabeza, el brazo suelto y la guadaña que se mece, cuadro a cuadro."""
+    """Pistas de su caminata: las piernas y la cadera, y encima el torso que se inclina
+    y compensa la pelvis, la cabeza, el brazo suelto con su mano y la guadaña que se
+    mece, cuadro a cuadro."""
     k = CAMINATA.claves(duracion, fps, inicio)
 
     def pon(parametro, pieza, t, v):
@@ -152,13 +154,16 @@ def caminar(duracion, fps, inicio=0.0):
     for i in range(round(duracion * fps) + 1):
         t = i / fps
         fase = t / CAMINATA.ciclo + inicio
-        ida = math.sin(2 * math.pi * (fase - 0.02))
         doble = math.sin(4 * math.pi * fase + 0.6)
-        pon("rotacion", "torso", t, 7.5 + 1.1 * doble)
+        # El torso descuenta la pelvis que hereda y los hombros van un poco al revés.
+        pon("rotacion", "torso", t, 7.5 + 1.1 * doble - 1.6 * CAMINATA.giro(fase))
         pon("rotacion", "cuello", t, -1.5 - 0.6 * doble)
         pon("rotacion", "cabeza", t, -2.5 - 0.9 * math.sin(4 * math.pi * fase + 0.1))
-        pon("rotacion", "brazo-lejano", t, -8 + 19 * ida)
-        pon("rotacion", "antebrazo-lejano", t, -20 - 9 * math.sin(2 * math.pi * (fase - 0.08)))
+        pon("rotacion", "brazo-lejano", t, -8 + CAMINATA.brazo(fase))
+        pon("rotacion", "antebrazo-lejano", t, -20 + 9 * CAMINATA.vaiven(fase, 0.08))  # dobla el codo al ir adelante
+        v = CAMINATA.vaiven(fase, 0.14)  # la mano llega tarde
+        for parte, grados in mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v)).items():
+            pon("rotacion", f"{parte}-lejano", t, grados)
         pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
         pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
     k[("rotacion", "hoja")] = k[("rotacion", "asta")]
@@ -256,9 +261,9 @@ def brazo(fig, lado, azar, sombra, codo, mano):
     c, en = fig.antebrazo(lado, codo, mano, t(PIEL))
     vendas(c, en(0.2), en(0.98), 30, 17, azar, 0.5, tonos, TINTA)
     if lado == "lejano":
-        mano_suelta(c, mano, t(PIEL), t(PIEL_SOMBRA))
+        mano_suelta(fig.pieza, lado, codo, mano, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
     else:  # el puño cierra sobre el asta
-        puno(c, [en_asta(0.005 + 0.027 * k, -2) for k in range(4)], [t(mezcla(PIEL, PIEL_LUZ, 0.15 * k)) for k in range(4)], t(PIEL_SOMBRA))
+        puno(c, [en_asta(0.005 + 0.027 * k, -2) for k in range(4)], [t(mezcla(PIEL, PIEL_LUZ, 0.15 * k)) for k in range(4)], t(PIEL_SOMBRA), mano, t(PIEL_LUZ))
     fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA))
 
 

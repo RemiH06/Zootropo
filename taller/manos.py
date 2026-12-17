@@ -1,11 +1,12 @@
-"""Manos: sostener algo con las dos manos, puño cerrado sobre un asta y mano suelta.
+"""Manos: sostener algo con las dos manos, puño cerrado sobre un asta y mano suelta, y
+sus poses con nombre (`POSES`) con la mezcla entre ellas.
 
 Al sostener, cada dedo es una pieza, así que su volumen y sus sombras los pone el motor.
 """
 import math
 
 from taller.figura import miembro
-from taller.lienzo import espejo, suave
+from taller.lienzo import elipse, espejo, suave
 from taller.paleta import mezcla
 from taller.pincel import trazo
 
@@ -86,17 +87,79 @@ def mano(m, lado, nombre, e, padre, piel, unas, anillo):
                 trazo(c, e([q(0.2, r * 1.0), q(0.225, 0), q(0.2, -r * 1.0)]), g, oro, lambda t: 1)
 
 
-def puno(c, nudillos, tonos, pliegue):
-    """Cuatro dedos que cierran sobre algo: `nudillos`, dónde toca cada uno, y `tonos`,
-    la piel de cada uno (del primero al último)."""
-    for (x, y), piel in zip(nudillos, tonos):
-        miembro(c, [(x + 6, y - 17, 10), (x + 2, y + 2, 11), (x - 4, y + 18, 9)], piel)
-        trazo(c, [(x - 5, y - 14), (x - 8, y + 3), (x - 13, y + 16)], 3, pliegue)
+# --- Poses ---------------------------------------------------------------------------
+# Grados por pieza, sin el lado: la pose de una mano es cuánto gira cada articulación.
+# Solo las que usa alguna escena.
+POSES = {
+    # Alrededor del jarrito (azotea): sostiene, acomoda los dedos al levantarlo, tamborilea.
+    "agarre": dict(indice=0, medio=0, anular=0, menique=0),
+    "acomoda": dict(indice=-4, medio=-4, anular=-4, menique=-4),
+    "tamborilea": dict(indice=-9, medio=-9, anular=-9, menique=-9),
+    # La mano que cuelga al caminar (desierto): muñeca y dedos. Cuando el brazo va adelante
+    # la mano se queda atrás, y al revés.
+    "cuelga": dict(mano=0, dedos=0),
+    "atras": dict(mano=16, dedos=10),
+    "adelante": dict(mano=-10, dedos=-7),
+}
 
 
-def mano_suelta(c, mano, piel, pliegue):
-    """Mano que cuelga a medio cerrar, con la muñeca en `mano`."""
-    x, y = mano
-    c.forma(suave([(x - 17, y - 4), (x + 16, y - 6), (x + 24, y + 24), (x + 18, y + 56), (x + 2, y + 64), (x - 12, y + 44)]), piel)
-    for k in range(3):
-        trazo(c, [(x - 2 + 8 * k, y + 24), (x + 1 + 8 * k, y + 42), (x - 2 + 7 * k, y + 58)], 3, pliegue)
+def mezclar(a, b, t):
+    """La pose a `t` del camino de `a` a `b` (nombres de `POSES`)."""
+    a, b = POSES[a], POSES[b]
+    return {k: a[k] + (b[k] - a[k]) * t for k in a}
+
+
+# --- Dibujo --------------------------------------------------------------------------
+
+def puno(c, nudillos, tonos, pliegue, muneca, luz):
+    """Cuatro dedos que cierran sobre algo: `nudillos`, dónde cruza cada uno, y `tonos`, la
+    piel de cada uno (del primero al último). Debajo, el dorso desde la `muneca`; encima,
+    el pulgar que abraza al primero."""
+    (x0, y0), (x1, y1) = nudillos[0], nudillos[-1]
+    mx, my = muneca
+    # Dorso: de la muñeca a la fila de nudillos, que monta sobre lo que agarra.
+    c.forma(suave([(mx - 16, my + 6), (x1 - 4, y1 - 10), (x1 + 4, y1 - 26), (x0 + 12, y0 - 26), (x0 + 20, y0 - 8), (mx + 18, my + 10), (mx, my + 18)]), tonos[1])
+    c.velo([(mx - 18, my + 10), (x1, y1 - 6), (x1 + 20, y1 + 10), (mx + 4, my + 22)], pliegue, 0.6, 9)
+    for k, ((x, y), piel) in enumerate(zip(nudillos, tonos)):
+        # Falange de arriba, nudillo, y la punta que se mete debajo.
+        miembro(c, [(x + 7, y - 19, 10.5), (x + 3, y - 2, 10), (x - 2, y + 11, 9), (x - 9, y + 19, 7.5)], piel)
+        c.forma(elipse(x + 7, y - 21, 7, 5), mezcla(piel, luz, 0.45))  # nudillo
+        trazo(c, [(x - 6, y - 15), (x - 9, y + 2), (x - 14, y + 15)], 3.5, pliegue)  # entre dedo y dedo
+        trazo(c, [(x - 5, y - 3), (x + 3, y - 1), (x + 10, y - 4)], 2.5, mezcla(piel, pliegue, 0.6))  # articulación
+        c.velo([(x - 12, y + 14), (x + 2, y + 16), (x - 2, y + 26), (x - 14, y + 24)], pliegue, 0.5, 5)
+    # Pulgar: sale de la base, cruza por delante y apoya la yema en el primer dedo.
+    miembro(c, [(mx + 12, my + 6, 11), (x0 + 6, y0 + 16, 9.5), (x0 - 6, y0 + 9, 8)], tonos[-1])
+    trazo(c, [(mx + 10, my + 2), (x0 + 8, y0 + 10), (x0 - 2, y0 + 5)], 3, mezcla(tonos[-1], luz, 0.5))
+    c.forma(elipse(x0 - 5, y0 + 6, 5, 4), mezcla(tonos[-1], luz, 0.3))  # uña
+
+
+def mano_suelta(pieza, lado, codo, mano, piel, sombra, luz):
+    """Mano que cuelga a medio cerrar: la palma con el pulgar (pieza `mano-<lado>`, gira
+    en la `mano`, la muñeca) y los cuatro dedos juntos (pieza `dedos-<lado>`, giran en los
+    nudillos). `pieza` es la de la figura; el antebrazo va del `codo` a la `mano`."""
+    l = math.hypot(mano[0] - codo[0], mano[1] - codo[1])
+    ux, uy = (mano[0] - codo[0]) / l, (mano[1] - codo[1]) / l
+    P = lambda s, d: (mano[0] + ux * s + uy * d, mano[1] + uy * s - ux * d)  # a lo largo y hacia el frente
+
+    # Primero los dedos: la palma tapa su raíz y el pulgar queda delante.
+    c = pieza(f"dedos {lado}", padre=f"mano-{lado}", grosor=0.6, pivote=list(P(46, 0)))
+    for i, largo in enumerate((27, 33, 37, 34)):  # del meñique (atrás) al índice
+        b = -13 + 7 * i
+        tono = mezcla(piel, sombra, 0.4 * (3 - i) / 3)
+        eje = [P(40, b), P(46 + 0.55 * largo, b + 1), P(46 + 0.86 * largo, b + 6), P(46 + largo, b + 14)]
+        miembro(c, [(*eje[0], 8), (*eje[1], 7.5), (*eje[2], 6.8), (*eje[3], 5.8)], tono)
+        trazo(c, [P(48, b - 7), P(46 + 0.6 * largo, b - 6), P(46 + 0.92 * largo, b)], 2.5, mezcla(tono, sombra, 0.7), lambda t: 1 - 0.6 * t)  # separa del de atrás
+        trazo(c, [P(46 + 0.5 * largo, b - 5), P(46 + 0.57 * largo, b + 1), P(46 + 0.53 * largo, b + 7)], 2, mezcla(tono, sombra, 0.5))  # articulación
+        trazo(c, [P(46 + 0.3 * largo, b - 2), P(46 + 0.7 * largo, b - 1)], 2.5, mezcla(tono, luz, 0.35))
+
+    c = pieza(f"mano {lado}", padre=f"antebrazo-{lado}", grosor=0.6, pivote=list(mano))
+    c.forma(suave([P(-6, -14), P(10, -17), P(30, -18), P(46, -15), P(52, -6), P(51, 8), P(43, 16), P(24, 17), P(6, 15), P(-6, 12)]), piel)
+    c.velo([P(0, -20), P(50, -20), P(52, -9), P(0, -9)], sombra, 0.55, 8)
+    for d in (-9, -2, 5):  # tendones hacia los nudillos
+        trazo(c, [P(8, d * 0.6), P(26, d * 0.85), P(44, d)], 2.5, mezcla(piel, sombra, 0.35))
+    trazo(c, [P(44, -15), P(50, -8), P(51, 4)], 3, mezcla(piel, luz, 0.3))  # nudillos
+    # Pulgar, del lado de enfrente: baja pegado a la palma y apunta a los dedos.
+    miembro(c, [(*P(6, 12), 9.5), (*P(24, 20), 8.5), (*P(40, 21), 7), (*P(50, 18), 6)], mezcla(piel, luz, 0.15))
+    trazo(c, [P(10, 17), P(28, 24), P(44, 23)], 3, mezcla(piel, luz, 0.55))
+    trazo(c, [P(22, 13), P(28, 16), P(34, 15)], 2.5, mezcla(piel, sombra, 0.6))
+    c.forma(suave([P(44, 20), P(51, 22), P(54, 17), P(47, 14)], 4), mezcla(piel, luz, 0.45))  # uña

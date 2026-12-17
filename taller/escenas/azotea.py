@@ -15,7 +15,7 @@ from PIL import Image
 
 from taller.actuacion import habla, mirada, parpadeo, pista, sustituir, valor
 from taller.lienzo import SS, Motivo, bloque, elipse, espejo, suave
-from taller.manos import sostener
+from taller.manos import POSES, sostener
 from taller.paleta import mezcla, tono
 from taller.personajes.retrato import EJE, PIEL, SOMBRA_PIEL, manga, retrato
 from taller.personajes.retrato import TINTA as TINTA_PIEL
@@ -418,13 +418,14 @@ def personaje():
             sube = -valor(m.pistas, "mueve_y", k / 4, "jarrito")
             claves.append((k / 4, round(s * math.degrees(math.atan2(90, 320 + sube) - math.atan2(90, 320)), 3)))
         m.pistas.append(pista("rotacion", *claves, pieza=f"manga-{lado}", curva="lineal"))
-    # Los dedos se acomodan un poco al levantar el jarrito y tamborilean al hablar.
+    # Los dedos se acomodan un poco al levantar el jarrito y tamborilean al hablar, uno
+    # tras otro. La mano derecha es espejo: sus grados van al revés.
     for k, dedo in enumerate(("indice", "medio", "anular", "menique")):
         for lado, s in (("izquierda", 1), ("derecha", -1)):
-            claves = [(0, 0), (2.5 + 0.08 * k, 0), (2.8 + 0.08 * k, -4 * s), (3.2 + 0.08 * k, 0)]
+            poses = [(0, "agarre"), (2.5 + 0.08 * k, "agarre"), (2.8 + 0.08 * k, "acomoda"), (3.2 + 0.08 * k, "agarre")]
             if lado == "derecha":
-                claves += [(8.7 + 0.1 * (3 - k), 0), (8.82 + 0.1 * (3 - k), -9 * s), (8.95 + 0.1 * (3 - k), 0)]
-            m.pistas.append(pista("rotacion", *claves, pieza=f"{dedo}-{lado}"))
+                poses += [(8.7 + 0.1 * (3 - k), "agarre"), (8.82 + 0.1 * (3 - k), "tamborilea"), (8.95 + 0.1 * (3 - k), "agarre")]
+            m.pistas.append(pista("rotacion", *[(t, POSES[pose][dedo] * s) for t, pose in poses], pieza=f"{dedo}-{lado}"))
     # El aire mueve el cabello, cada lado a su paso.
     for pieza, fase, amplitud in (("cabello-izquierdo", 0.0, 1.5), ("cabello-derecho", 0.7, 1.8), ("flequillo", 0.3, 0.9), ("cabello-atras", 1.1, 1.2)):
         claves = [(k, round(amplitud * math.sin(1.9 * k + fase) + 0.4 * amplitud * math.sin(3.7 * k + 2 * fase), 3)) for k in range(int(DURACION) + 1)]

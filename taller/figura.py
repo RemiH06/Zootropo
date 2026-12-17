@@ -90,7 +90,7 @@ class Figura:
     # --- De la cadera para arriba ------------------------------------------------------
 
     def cadera(self, color):
-        c = self.pieza("cadera", grosor=0.75)
+        c = self.pieza("cadera", grosor=0.75, pivote=DIBUJO.cadera)
         c.forma(suave([(944, 902), (1050, 900), (1066, 960), (1072, 1030), (1050, 1080), (1000, 1094), (946, 1080), (926, 1030), (930, 950)]), color)
         return c
 

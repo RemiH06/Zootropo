@@ -69,8 +69,25 @@ class Caminar(unittest.TestCase):
     def test_dos_figuras_distintas_caminan_sin_patinar(self):
         for medidas in (DIBUJO, ALTA):
             with self.subTest(medidas=medidas):
-                caminata = Caminata(medidas, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))
+                caminata = Caminata(medidas, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9), pie=(-10, 34, 44), balanceo=2.5)
                 self.assertLess(resbalon(piernas(medidas), caminata), TOLERANCIA)
+
+    def test_zancada_larga_no_resbala(self):
+        """Rápida y ligera: la pierna no alcanza la zancada con la cadera a su altura."""
+        caminata = Caminata(ALTA, ciclo=0.9, velocidad=1.3, apoyo=0.62, peso=(10, 4))
+        self.assertLess(resbalon(piernas(ALTA), caminata), TOLERANCIA)
+
+    def test_cadera_solo_baja_si_hace_falta(self):
+        """Si la pierna alcanza, la cadera sigue `peso` tal cual; si no, baja más."""
+        def cadera(caminata):
+            return [v for _, v in caminata.claves(DURACION, FPS, INICIO)[("mueve_y", "cadera")]]
+
+        def formula(caminata):
+            return [round(caminata.peso[0] + caminata.peso[1] * math.cos(4 * math.pi * (i / FPS / caminata.ciclo + INICIO - 0.07)), 3) for i in range(round(DURACION * FPS) + 1)]
+        alcanza = Caminata(DIBUJO, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))
+        self.assertEqual(cadera(alcanza), formula(alcanza))
+        corta = Caminata(ALTA, ciclo=0.9, velocidad=1.3, apoyo=0.62, peso=(10, 4))
+        self.assertGreater(max(a - b for a, b in zip(cadera(corta), formula(corta))), 5)
 
     def test_la_prueba_ve_un_resbalon(self):
         """Con las medidas de otra figura, el pie de apoyo se mueve: si esto pasara, la
