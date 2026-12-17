@@ -25,8 +25,18 @@ La vectorización tiene dos modos. **Regiones** reduce la imagen a N colores y t
 
 El render es determinista: dos corridas dan cuadros idénticos (mismo SHA-256), y el núcleo compilado a WASM da los mismos pixeles que el nativo. Por eso un proyecto puede renderizarse en otra máquina, o mostrarse en una vista previa, sin que cambie lo que se ve.
 
+Desde la v2, una capa `volumen` convierte un personaje dibujado en capas (una por pieza) en un muñeco con volumen que gira, con luz pintada y pinceladas que siguen la forma, y hay capas de humo y de desierto hechas por fórmula. Los personajes y escenas de ejemplo se dibujan por código en `taller/`, un paquete de Python.
+
+Estructura del repo:
+
+- `crates/zootropo-core`: el núcleo. `proyecto.rs` lee y guarda el formato; `render.rs` ordena y compone las capas; `capas.rs` define el contrato que cumple cada tipo de capa, y cada tipo vive en su módulo de `capas/` (`trazo.rs` para Fourier y morph, `volumen.rs`, `humo.rs`, `dunas.rs`). El motor de los muñecos está en `volumen/` (piezas, inflado, pose, cuadro por pasos, rasterizado por franjas, acabado y pinceladas).
+- `crates/zootropo-cli`: el binario `zootropo`. `crates/zootropo-wasm`: el núcleo para el navegador.
+- `editor/`: editor de escritorio (Tauri 2 y React).
+- `taller/`: biblioteca de dibujo por código (paleta, lienzo, pincel, figura, ropa, cara, manos, caminata, actuación y armado de proyectos), con `personajes/` y `escenas/`.
+- `ejemplos/`: proyectos y lotes. `muestras/`: entradas (SVG, PNG, JPG y `.ora`). `scripts/`: render remoto, WASI y memoria.
+
 ```diff
-- Iteración 5 de 5: CLI con render por lotes y editor de escritorio (Windows probado).
+- v1 cerrada y v2 en curso: el formato puede cambiar de versión (hoy la 9; las anteriores se abren y se migran).
 - El video requiere ffmpeg en el PATH (con libx264 para MP4, libsvtav1 para WebM, libvpx-vp9 para WebM con alfa y prores_ks para MOV).
 ```
 
@@ -104,12 +114,29 @@ Para compilar, probar o renderizar en otra máquina con Rust por SSH, sobre una 
 
 Para comprobar que otra máquina da los mismos cuadros: `./target/release/zootropo lote ejemplos/control.lote.json`. Cada trabajo trae el hash que debe dar y el comando falla si alguno cambia.
 
-4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release):
+4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release; `--include-ignored` corre todo, con el control de hashes):
 
 ```bash
 cargo test --release
-cargo test --release -- --ignored
+cargo test --release -- --include-ignored
 ```
+
+### Taller (Python)
+
+Los personajes y escenas de ejemplo (`retrato`, `azotea`, `desierto`, el personaje de Remi) se dibujan con código en `taller/`, que escribe sus capas como `.ora` en `muestras/` y arma el proyecto en `ejemplos/`. Necesita Python 3.13 con [Pillow](https://python-pillow.org), más [numpy](https://numpy.org) y [scipy](https://scipy.org) para el personaje de Remi (que parte su boceto en piezas), en las versiones fijas de `requirements.txt`: otra versión de Pillow puede dar otros bytes, y los `.ora` versionados dejarían de coincidir. El retrato arma su proyecto con `target/release/zootropo.exe importar` (ruta de Windows): antes, `cargo build --release`. Azotea y desierto escriben su proyecto directo.
+
+`taller` es un paquete: se corre con `python -m` desde la raíz del repo, no desde su carpeta.
+
+```bash
+pip install -r requirements.txt
+python -m taller.escenas.azotea          # muestras/escena/azotea-*.ora y ejemplos/azotea.zoo.json
+python -m taller.escenas.desierto        # tres tomas de Constantina
+python -m taller.personajes.retrato      # muestras/retrato.ora y ejemplos/retrato.zoo.json
+python -m taller.personajes.constantina busto salida.png   # vista previa de una pieza
+python -m taller.pruebas                 # dos figuras distintas caminan sin que el pie resbale
+```
+
+Regenerar las tres escenas da los mismos archivos byte por byte: `git diff --exit-code` después de correrlas sirve de control de la biblioteca.
 
 ### Editor
 
@@ -199,12 +226,15 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 - Render por CLI a MP4 (H.264), WebM (AV1) y PNG, con memoria constante sin importar la duración. Los videos salen idénticos byte a byte entre corridas en la misma máquina.
 - Video con transparencia para componer: MOV en ProRes 4444 (el intermedio de After Effects, DaVinci y Premiere), WebM en VP9 con alfa (para la web) y PNG con alfa.
 - Render por lotes con reporte en JSON y paquete portátil para correrlo en otra máquina. Las 3 tomas de `ejemplos/escenas.zoo.json` dan los mismos cuadros (mismo SHA-256) en un Intel Core i3-1115G4 y en un AMD Ryzen 7 5700X, los dos con Windows 11 (los archivos de video pueden diferir entre versiones de ffmpeg; los cuadros no).
-- Piezas con volumen (v2 en curso): importa capas de Krita (`.ora`) o PNG como piezas, pega los ojos y la boca como calcomanía que sigue la superficie y pone cada pieza delante de las de abajo para que de frente se vea el dibujo. Las piezas se cosen a su padre (la cabeza al cuerpo) y giran sobre su pivote con keyframes, sin despegarse. Puntos de altura puestos a mano sacan o hunden el frente de una pieza: una panza, una nariz. Cada pieza elige su forma: globo (Poisson), bisel (cara plana con orilla redonda, para ropa o zapatos) o lámina. Cada silueta se triangula siguiendo su contorno, se infla resolviendo una ecuación de Poisson sobre la malla (un disco da una semiesfera con menos de 1 % de error) y se dibuja con un rasterizador propio en CPU con z-buffer, 9 muestras por pixel, bandas de luz, brillo, luz de borde y contorno de casco invertido. Giro, inclinación y dirección de la luz son animables. Mismo hash en nativo y en WASM; 0.26 a 0.47 s por cuadro a 1080p. Lámina de giros en `salidas/volumen/` (`cargo run --release -p zootropo-core --example volumen`).
+- Piezas con volumen (v2): importa capas de Krita (`.ora`) o PNG como piezas, pega los ojos y la boca como calcomanía que sigue la superficie y pone cada pieza delante de las de abajo para que de frente se vea el dibujo. Las piezas se cosen a su padre (la cabeza al cuerpo) y giran sobre su pivote con keyframes, sin despegarse. Puntos de altura puestos a mano sacan o hunden el frente de una pieza: una panza, una nariz. Cada pieza elige su forma: globo (Poisson), bisel (cara plana con orilla redonda, para ropa o zapatos) o lámina. Cada silueta se triangula siguiendo su contorno, se infla resolviendo una ecuación de Poisson sobre la malla (un disco da una semiesfera con menos de 1 % de error) y se dibuja con un rasterizador propio en CPU con z-buffer, 9 muestras por pixel, bandas de luz, brillo, luz de borde y contorno de casco invertido. Giro, inclinación y dirección de la luz son animables. Mismo hash en nativo y en WASM; 0.26 a 0.47 s por cuadro a 1080p. Lámina de giros en `salidas/volumen/` (`cargo run --release -p zootropo-core --example volumen`).
 - Figuras e imágenes de prueba generadas por código en `muestras/` (`cargo run -p zootropo-core --example muestras`), más un dibujo de línea hecho a mano.
 - Banco de vectorización para cualquier carpeta de imágenes: lámina original | regiones | línea y tabla de tiempos y error (`cargo run --release -p zootropo-core --example banco -- <carpeta> <salida>`). Con fotos de miles de regiones, vectorizar tarda menos de 0.2 s y el render de 10 s a 1080p menos de un minuto.
 
 ## Funciones futuras
 
+- Caminata que baja la cadera o acorta el paso cuando la zancada no alcanza, y manos con poses con nombre.
+- Guía de estilo y biblioteca de movimientos, manos y caras con parámetros.
+- Filtros por cuadro sobre fotos y video (semitono, grano, LUT, kernels, Kuwahara) con el contrato de efectos de Proun.
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Personajes con volumen: puntos de vista más allá de ±30° con una hoja de modelo, y piezas que se doblan.
 

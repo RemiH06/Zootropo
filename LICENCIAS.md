@@ -2,7 +2,7 @@
 
 Zootropo es GPL-3.0-or-later (`LICENSE`). Lo que exporta (videos, cuadros, imágenes) no queda bajo la GPL.
 
-Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-11-28, iteración V2.2 (miniz_oxide pasa a dependencia directa; ya venía con png).
+Registro de RNF-11: se revisa antes de cerrar cada iteración. Última revisión: 2026-12-17, L10 de la limpieza (se suman el taller de Python, los algoritmos de la v2 y las muestras en `.ora`; las crates no cambiaron desde V2.2).
 
 ## Dependencias directas
 
@@ -48,11 +48,21 @@ Todas son permisivas y compatibles con GPL-3.0: MIT, Apache-2.0, BSD-2-Clause, B
 cargo tree -e normal --prefix none -f "{p} {l}"
 ```
 
+## Taller (`taller/`, Python)
+
+Los scripts que dibujan los personajes y escenas de ejemplo. No entran al binario, al núcleo ni al editor. Versiones fijas en `requirements.txt`.
+
+| Paquete | Versión | Licencia | Para qué |
+|---|---|---|---|
+| Pillow | 13.0.0 | MIT-CMU | Dibujar capas y escribir los PNG de cada `.ora`. |
+| numpy | 2.5.4 | BSD-3-Clause (con partes 0BSD, MIT, Zlib y CC0-1.0) | Solo `personajes/remi.py`: máscaras del boceto como arreglos. |
+| scipy | 1.18.1 | BSD-3-Clause | Solo `personajes/remi.py`: etiquetar, dilatar y rellenar las regiones del boceto (`ndimage`). |
+
 ## Programas externos
 
 | Programa | Licencia | Cómo se usa |
 |---|---|---|
-| ffmpeg (libx264, SVT-AV1) | LGPL/GPL según el build | Proceso aparte que recibe cuadros por stdin. No se enlaza ni se distribuye con Zootropo. |
+| ffmpeg (libx264, SVT-AV1, libvpx-vp9, prores_ks) | LGPL/GPL según el build | Proceso aparte que recibe cuadros por stdin. No se enlaza ni se distribuye con Zootropo. |
 
 ## Código portado
 
@@ -68,11 +78,17 @@ Ninguno. Todo está escrito desde cero a partir de la descripción publicada de 
 | Morphing por interpolación de coeficientes de Fourier, con alineación de inicio y sentido por mínimos cuadrados y ajuste fino con una parábola | Definiciones de libro (la DFT es lineal; interpolación parabólica de un mínimo) | `morph.rs`, `capas/trazo.rs` |
 | Espacio de color Oklab | Björn Ottosson, "A perceptual color space for image processing" (2020); las matrices se publicaron en dominio público | `color.rs` |
 | Curvas de easing: Bézier cúbica de (0, 0) a (1, 1) invertida en x por bisección; ease-in, ease-out y ease-in-out con los puntos de control de CSS | W3C, CSS Easing Functions Level 1 (los valores de las palabras clave) | `pistas.rs` |
+| Lectura de OpenRaster: zip (directorio central, guardado o deflate) y `stack.xml` | Especificación de OpenRaster; formato ZIP de PKWARE (APPNOTE) | `ora.rs` |
+| Inflado de una silueta por Poisson sobre una malla, con elementos finitos lineales (cotangentes y masa concentrada) y gradiente conjugado | La idea de inflar de Teddy (Igarashi y otros, 1999) y Monster Mash (Dvorožňák y otros, 2020), escrita desde la descripción; el método numérico es de libro | `volumen/malla.rs`, `volumen/inflado.rs` |
+| Puntos de altura con spline de placa delgada | Duchon (1976) | `volumen/relieve.rs` |
+| Oclusión por la profundidad contra su promedio | Luft, Colditz y Deussen, "Image Enhancement by Unsharp Masking the Depth Buffer" (2006) | `volumen/acabado.rs` |
+| Pinceladas pegadas a la superficie, curvas, por el tensor de estructura | Meier, "Painterly Rendering for Animation" (1996); Hertzmann, "Painterly Rendering with Curved Brush Strokes of Multiple Sizes" (1998) | `volumen/pincel.rs` |
+| Humo con *curl noise* | Bridson, Hourihan y Nordenstam, "Curl-Noise for Procedural Fluid Flow" (2007) | `capas/humo.rs` |
 
 vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no se usan: ninguno garantiza un tope de N colores (RF-03), los dos trazan el borde de cada línea en vez de su eje, y vtracer usa funciones trigonométricas del sistema que pueden dar bits distintos entre plataformas.
 
 ## Imágenes de prueba
 
-`muestras/` es del repo: las figuras salen de `examples/muestras.rs`, `ilustracion.jpg` es `ilustracion.png` guardada con Pillow, y `dresscat.png` es un dibujo de RemLam.
+`muestras/` es del repo: las figuras y `gato-piezas.ora` salen de `examples/muestras.rs`, `ilustracion.jpg` es `ilustracion.png` guardada con Pillow, y `dresscat.png` y `remi/boceto.png` son dibujos de RemLam. Los demás `.ora` (`retrato.ora`, `remi/personaje.ora` y los cinco de `escena/`) los dibuja `taller/` por código; María Constantina, la de `escena/constantina-*.ora`, es un personaje de RemLam. No hay imágenes de terceros en el repo.
 
 `muestras/externas/` está en `.gitignore`: son imágenes de terceros que se usan solo para probar en local con el banco (`examples/banco.rs`). No se suben ni se distribuyen.
