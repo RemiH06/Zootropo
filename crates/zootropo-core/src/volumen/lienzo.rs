@@ -1,0 +1,333 @@
+//! El cuadro del muñeco: proyecta las piezas, prepara sus normales y su casco, reparte
+//! la caja en franjas (`franja`) y promedia las muestras de cada pixel.
+
+use super::franja::{Pasada, franjas};
+use super::muneco::{Muneco, Pieza};
+use super::pose::{Camara, Mundo, Pose, Vista, mundos, normalizar};
+use super::{acabado, pincel, tela};
+use crate::capas::volumen::Acabado;
+use crate::color::Rgba;
+use crate::hilos;
+
+/// Muestras por lado de cada pixel: 3 × 3 da 10 niveles de cobertura en la orilla.
+pub const MUESTREO: usize = 3;
+/// El contorno se empuja hacia el fondo esta fracción del lado del muñeco, para que
+/// no asome donde la superficie se ve de canto (P1).
+const EMPUJE_CONTORNO: f64 = 0.004;
+/// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
+/// apunta hacia atrás más que esto (componente z) no se dibujan.
+const CASCO_OCULTO: f64 = 0.5;
+
+/// Luz y acabado (RF-V2-08). Los colores van sin premultiplicar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Estilo {
+    /// Hacia dónde está la luz, en grados: azimut desde el frente (positivo a la
+    /// derecha) y altura sobre el horizonte.
+    pub luz: [f64; 2],
+    /// 0 apaga las bandas (sombreado plano con el color base); si no, de 2 a 8.
+    pub bandas: u32,
+    pub brillo: bool,
+    pub borde: bool,
+    /// Grosor del contorno en pixeles de pantalla; 0 lo apaga.
+    pub contorno: f64,
+    /// `None`: el color de la imagen en cada punto.
+    pub color: Option<Rgba>,
+    /// Tinte que multiplica al color en la banda más oscura.
+    pub sombra: Rgba,
+    pub tinta: Rgba,
+    pub acabado: Acabado,
+    /// Tamaño de las pinceladas del acabado pintado: 0 sin ellas, 1 el normal.
+    pub pinceladas: f64,
+    /// Color de la luz del acabado pintado; `None`, un blanco apenas cálido.
+    pub color_luz: Option<Rgba>,
+}
+
+impl Default for Estilo {
+    fn default() -> Self {
+        Estilo {
+            luz: [-40.0, 35.0],
+            bandas: 3,
+            brillo: true,
+            borde: true,
+            contorno: 3.0,
+            color: Some(Rgba([242, 234, 216, 255])),
+            sombra: Rgba([88, 80, 128, 255]),
+            tinta: Rgba([16, 14, 20, 255]),
+            acabado: Acabado::Vinilo,
+            pinceladas: 0.0,
+            color_luz: None,
+        }
+    }
+}
+
+/// Búferes del rasterizador, reusados entre cuadros.
+pub struct Lienzo {
+    ancho: usize,
+    alto: usize,
+    profundidad: Vec<f32>,
+    color: Vec<[u8; 4]>,
+    /// Solo con el acabado pintado, y solo la caja del muñeco.
+    muestras: acabado::Muestras,
+    pintura: acabado::Pintura,
+    brocha: pincel::Brocha,
+}
+
+impl Lienzo {
+    pub fn new(ancho: u32, alto: u32) -> Lienzo {
+        let (a, h) = (ancho as usize * MUESTREO, alto as usize * MUESTREO);
+        Lienzo {
+            ancho: ancho as usize,
+            alto: alto as usize,
+            profundidad: vec![f32::NEG_INFINITY; a * h],
+            color: vec![[0; 4]; a * h],
+            muestras: acabado::Muestras::default(),
+            pintura: acabado::Pintura::default(),
+            brocha: pincel::Brocha::default(),
+        }
+    }
+
+    /// Dibuja el muñeco y deja el resultado en `salida` (RGBA premultiplicado, ancho ×
+    /// alto, lo que no es muñeco transparente).
+    /// `poses`: una por pieza (vacío: todas quietas).
+    pub fn dibujar(&mut self, muneco: &Muneco, vista: &Vista, poses: &[Pose], estilo: &Estilo, salida: &mut [u8]) {
+        let camara = Camara::de(vista, muneco);
+        let k = camara.k;
+        let mundos = mundos(muneco, poses);
+        let telas: Vec<Option<Vec<tela::Deformado>>> = muneco
+            .piezas
+            .iter()
+            .map(|p| p.tela.map(|t| t.deformar(&p.vertices, p.pivote)))
+            .collect();
+        let pantallas = camara.pantallas(muneco, &mundos, &telas);
+        salida.fill(0);
+        let Some(caja) = self.caja(&pantallas, estilo) else {
+            return;
+        };
+        let ancho_m = self.ancho * MUESTREO;
+
+        let luz = {
+            let (sa, ca) = libm::sincos(estilo.luz[0].to_radians());
+            let (se, ce) = libm::sincos(estilo.luz[1].to_radians());
+            [sa * ce, -se, ca * ce]
+        };
+        let medio = normalizar([luz[0], luz[1], luz[2] + 1.0]);
+        let pintado = estilo.acabado == Acabado::Pintado;
+        let zona = acabado::Zona { caja, ancho_m };
+        if pintado {
+            let n = zona.ancho() * zona.alto() * MUESTREO * MUESTREO;
+            self.muestras.normal.resize(n, [0; 4]);
+            self.muestras.id.clear();
+            self.muestras.id.resize(n, 0);
+        }
+        let Lienzo {
+            profundidad,
+            color,
+            muestras,
+            pintura,
+            brocha,
+            ..
+        } = self;
+        let puestas = direcciones(muneco, &pantallas, &mundos, &telas, &camara);
+        let cascos = if estilo.contorno > 0.0 {
+            cascos(muneco, &pantallas, &mundos, &camara, estilo, luz, pintado)
+        } else {
+            Vec::new()
+        };
+        let pasada = Pasada {
+            puestas: &puestas,
+            cascos: &cascos,
+            estilo,
+            luz,
+            medio,
+            pintado,
+            // Tamaño de las manchas del ruido, en pixeles del dibujo.
+            grano: (muneco.lado * 0.035).max(1.0),
+            caja,
+            ancho_m,
+        };
+        let franjas = franjas(profundidad, color, muestras, zona);
+        hilos::repartir(franjas, |f| pasada.franja(f));
+
+        if pintado {
+            let fondos: Vec<bool> = muneco.piezas.iter().map(|p| p.fondo).collect();
+            acabado::iluminar(
+                muestras,
+                zona,
+                profundidad,
+                color,
+                luz,
+                muneco.lado * k,
+                estilo,
+                pintura,
+                &fondos,
+            );
+            if estilo.pinceladas > 0.0 {
+                let trazos: Vec<_> = (0u32..)
+                    .zip(&muneco.piezas)
+                    .map(|(i, p)| p.trazos(muneco.lado, estilo.pinceladas, i))
+                    .collect();
+                brocha.pintar(&trazos, &puestas, k, zona, &muestras.id, pintura, color);
+            }
+            pintura.volcar(zona, color);
+        }
+        self.promedio(caja, salida);
+    }
+
+    /// La caja de pixeles que el muñeco (con su contorno) puede tocar, ya limpia; `None`
+    /// si queda fuera. Solo ella se limpia y se promedia: lo de afuera no se lee en este
+    /// cuadro.
+    fn caja(&mut self, pantallas: &[Vec<[f64; 3]>], estilo: &Estilo) -> Option<[usize; 4]> {
+        let s = MUESTREO as f64;
+        let margen = estilo.contorno.max(0.0) * s + 2.0;
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for p in pantallas.iter().flatten() {
+            x0 = x0.min(p[0]);
+            y0 = y0.min(p[1]);
+            x1 = x1.max(p[0]);
+            y1 = y1.max(p[1]);
+        }
+        let a_pixel = |v: f64, tope: usize| ((v / s).floor().max(0.0) as usize).min(tope);
+        let caja = [
+            a_pixel(x0 - margen, self.ancho),
+            a_pixel(y0 - margen, self.alto),
+            a_pixel(x1 + margen + s, self.ancho),
+            a_pixel(y1 + margen + s, self.alto),
+        ];
+        if caja[0] >= caja[2] || caja[1] >= caja[3] {
+            return None;
+        }
+        let ancho_m = self.ancho * MUESTREO;
+        for y in caja[1] * MUESTREO..caja[3] * MUESTREO {
+            let fila = y * ancho_m;
+            self.profundidad[fila + caja[0] * MUESTREO..fila + caja[2] * MUESTREO].fill(f32::NEG_INFINITY);
+            self.color[fila + caja[0] * MUESTREO..fila + caja[2] * MUESTREO].fill([0; 4]);
+        }
+        Some(caja)
+    }
+
+    /// Promedio de cada bloque de muestras: cobertura y color premultiplicado.
+    fn promedio(&self, caja: [usize; 4], salida: &mut [u8]) {
+        let ancho_m = self.ancho * MUESTREO;
+        let total = (MUESTREO * MUESTREO) as u32;
+        for y in caja[1]..caja[3] {
+            for x in caja[0]..caja[2] {
+                let mut suma = [0u32; 4];
+                for sy in 0..MUESTREO {
+                    let fila = (y * MUESTREO + sy) * ancho_m + x * MUESTREO;
+                    // Cada muestra es opaca o vacía (ceros): ya está premultiplicada.
+                    for c in &self.color[fila..fila + MUESTREO] {
+                        for k in 0..4 {
+                            suma[k] += c[k] as u32;
+                        }
+                    }
+                }
+                let o = (y * self.ancho + x) * 4;
+                for k in 0..4 {
+                    salida[o + k] = ((suma[k] + total / 2) / total) as u8;
+                }
+            }
+        }
+    }
+}
+
+/// Lo de cada pieza que no cambia de una franja a otra: sus normales, ya giradas con
+/// su pose y la vista.
+fn direcciones<'a>(
+    muneco: &'a Muneco,
+    pantallas: &'a [Vec<[f64; 3]>],
+    mundos: &[Mundo],
+    telas: &[Option<Vec<tela::Deformado>>],
+    camara: &Camara,
+) -> Vec<Puesta<'a>> {
+    let girar = |w: &Mundo, d: [f64; 3]| camara.girar(w, d);
+    muneco
+        .piezas
+        .iter()
+        .zip(pantallas)
+        .zip(mundos)
+        .zip(telas)
+        .enumerate()
+        .map(|(i, (((pieza, pantalla), w), tela))| Puesta {
+            pieza,
+            pantalla,
+            id: i as u16 + 1,
+            eje_z: girar(w, [0.0, 0.0, 1.0]),
+            horizontal: pieza
+                .vertices
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    let (x, y) = (-v.g[0], -v.g[1]);
+                    match tela {
+                        Some(d) => {
+                            let (s, c) = d[i].giro;
+                            girar(w, [x * c - y * s, x * s + y * c, 0.0])
+                        }
+                        None => girar(w, [x, y, 0.0]),
+                    }
+                })
+                .collect(),
+            comba: pieza
+                .vertices
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    // Los pliegues, en la escala de la normal de este punto.
+                    let alto = (2.0 * v.u.max(0.0)).sqrt();
+                    let f = tela.as_ref().map_or([0.0; 2], |d| d[i].pliegue);
+                    girar(w, [v.comba[0] + f[0] * alto, v.comba[1] + f[1] * alto, 0.0])
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+/// Casco invertido: la superficie inflada por sus normales, solo las caras de atrás, en
+/// tinta y empujada hacia el fondo. Por vértice: su lugar y si mira muy hacia atrás.
+fn cascos(
+    muneco: &Muneco,
+    pantallas: &[Vec<[f64; 3]>],
+    mundos: &[Mundo],
+    camara: &Camara,
+    estilo: &Estilo,
+    luz: [f64; 3],
+    pintado: bool,
+) -> Vec<Vec<([f64; 3], bool)>> {
+    let ancho = estilo.contorno * MUESTREO as f64;
+    let empuje = EMPUJE_CONTORNO * muneco.lado * camara.k;
+    muneco
+        .piezas
+        .iter()
+        .zip(pantallas)
+        .zip(mundos)
+        .map(|((pieza, pantalla), w)| {
+            pantalla
+                .iter()
+                .zip(&pieza.vertices)
+                .map(|(p, v)| {
+                    let n = camara.girar(w, v.n);
+                    // Del lado de la luz, la línea se adelgaza.
+                    let ancho = if pintado {
+                        ancho * (0.95 - 0.6 * (n[0] * luz[0] + n[1] * luz[1]).clamp(-0.2, 1.0))
+                    } else {
+                        ancho
+                    };
+                    let q = [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje];
+                    (q, n[2] < -CASCO_OCULTO)
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Una pieza en este cuadro, lista para dibujarse.
+pub(super) struct Puesta<'a> {
+    pub(super) pieza: &'a Pieza,
+    /// Sus vértices en muestras de pantalla.
+    pub(super) pantalla: &'a [[f64; 3]],
+    pub(super) id: u16,
+    pub(super) eje_z: [f64; 3],
+    /// Parte horizontal de la normal (−g·∇u) y la comba, ya giradas.
+    pub(super) horizontal: Vec<[f64; 3]>,
+    pub(super) comba: Vec<[f64; 3]>,
+}

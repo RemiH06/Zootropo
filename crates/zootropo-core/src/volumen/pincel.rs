@@ -10,7 +10,8 @@
 //! - Todo en orden fijo, sin funciones del sistema.
 
 use super::acabado::{Pintura, Zona, difuminar, escalon};
-use super::{MUESTREO, Pieza, Puesta};
+use super::lienzo::Puesta;
+use super::{MUESTREO, Pieza};
 use crate::hilos;
 use crate::ruido::ruido;
 use std::sync::Arc;

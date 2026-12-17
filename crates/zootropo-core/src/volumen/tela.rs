@@ -3,7 +3,7 @@
 //! como cartón. Es geometría directa por vértice: cada cuadro sale de su tiempo, sin
 //! simulación que arrastrar.
 
-use super::Vertice;
+use super::muneco::Vertice;
 use crate::capas::volumen::Onda;
 
 /// Cómo está la tela de una pieza en un cuadro.
