@@ -642,7 +642,7 @@ fn importar_ora_y_carpeta() {
     let o = zootropo(&["actualizar", ruta.to_str().unwrap(), c.join("gato.ora").to_str().unwrap()]);
     assert!(o.status.success(), "{}", texto(&o));
     assert_eq!(std::fs::read_to_string(&ruta).unwrap(), antes);
-    std::fs::copy(muestras.join("personaje.ora"), c.join("otro.ora")).unwrap();
+    std::fs::copy(muestras.join("remi/personaje.ora"), c.join("otro.ora")).unwrap();
     std::fs::copy(&ruta, c.join("gato-otro.zoo.json")).unwrap();
     let o = zootropo(&[
         "actualizar",
@@ -650,7 +650,7 @@ fn importar_ora_y_carpeta() {
         c.join("otro.ora").to_str().unwrap(),
     ]);
     assert!(o.status.success(), "{}", texto(&o));
-    assert!(texto(&o).contains("piezas nuevas: ") && texto(&o).contains("brazo-izquierdo"));
+    assert!(texto(&o).contains("piezas nuevas: ") && texto(&o).contains("zapato-izquierdo"));
 
     let render = |p: &Path| {
         let o = zootropo(&["render", p.to_str().unwrap(), "--resolucion", "160x90", "--fps", "2"]);

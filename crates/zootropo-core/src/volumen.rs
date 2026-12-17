@@ -257,21 +257,6 @@ impl Default for Estilo {
 }
 
 impl Muneco {
-    /// Una sola pieza con todo por omisión.
-    pub fn de_imagen(img: &Imagen) -> Result<Muneco> {
-        Muneco::nuevo(vec![EntradaPieza {
-            imagen: Base::nueva(img.clone(), false),
-            origen: [0.0, 0.0],
-            grosor: 1.0,
-            profundidad: None,
-            bisel: None,
-            relieve: Vec::new(),
-            detalles: Vec::new(),
-            padre: None,
-            pivote: None,
-        }])
-    }
-
     /// Infla cada pieza, pega sus detalles y, si no la trae, le da la menor
     /// profundidad que la deja delante de las de abajo donde se tapan: así, de frente,
     /// el muñeco se ve como el dibujo (RF-V2-06).
@@ -366,10 +351,6 @@ impl Muneco {
         self.piezas[i].textura = imagen.solida()?.1.clone();
         self.piezas[i].pegar(origen, detalles);
         Ok(())
-    }
-
-    pub fn triangulos(&self) -> usize {
-        self.piezas.iter().map(|p| p.triangulos.len()).sum()
     }
 }
 

@@ -16,13 +16,13 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "galeria"))
-from dibujar import RAIZ, SS, Motivo, bloque, elipse, girar, suave  # noqa: E402
+from dibujar import RAIZ, SS, Motivo, bloque, elipse, suave  # noqa: E402
 from actuar import habla, mirada, parpadeo, pista, sustituir, valor  # noqa: E402
 from manos import manos_con_jarrito  # noqa: E402
-from retrato import mechon, mezcla, retrato, rgb, trazo, veladura  # noqa: E402
+from retrato import mezcla, retrato, trazo, veladura  # noqa: E402
 
 DURACION = 12.0
 # Lo que dice, cuándo empieza y cuánto dura.

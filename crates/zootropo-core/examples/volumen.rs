@@ -17,13 +17,9 @@ const GIROS: [f64; 7] = [-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0];
 fn main() {
     let mut rutas: Vec<String> = std::env::args().skip(1).collect();
     if rutas.is_empty() {
-        rutas = [
-            "ejemplos/volumen.zoo.json",
-            "ejemplos/gato-piezas.zoo.json",
-            "ejemplos/personaje.zoo.json",
-        ]
-        .map(String::from)
-        .to_vec();
+        rutas = ["ejemplos/volumen.zoo.json", "ejemplos/gato-piezas.zoo.json"]
+            .map(String::from)
+            .to_vec();
     }
     let salida = Path::new("salidas/volumen");
     std::fs::create_dir_all(salida).unwrap();

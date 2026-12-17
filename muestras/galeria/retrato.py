@@ -1,4 +1,4 @@
-"""Retrato original hecho por código, con el detalle que la galería no tiene: mechones
+"""Retrato original hecho por código, con mechones pintados
 uno por uno, párpados, planos de la cara pintados y bordado. Prueba del acabado pintado.
 
     python muestras/galeria/retrato.py

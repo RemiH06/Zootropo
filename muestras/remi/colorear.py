@@ -144,9 +144,4 @@ with zipfile.ZipFile(AQUI / "personaje.ora", "w", zipfile.ZIP_DEFLATED) as z:
     for nombre, datos in archivos:
         z.writestr(nombre, datos)
 
-# Vista previa: todas las capas juntas, de abajo a arriba.
-vista = Image.new("RGBA", (W, H), (246, 242, 234, 255))
-for _, a in capas:
-    vista.alpha_composite(Image.fromarray(a, "RGBA"))
-vista.convert("RGB").save(AQUI / "personaje-capas.png")
 print(f"{len(capas)} capas -> {AQUI / 'personaje.ora'}")

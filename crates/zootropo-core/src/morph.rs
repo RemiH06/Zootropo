@@ -295,29 +295,6 @@ fn figura_sola(f: &Figura, ns: &[usize], lado: usize) -> FiguraPar {
     }
 }
 
-/// Muestras de un lado en la fracción `t` del par: la mezcla punto a punto (lo que
-/// dibuja la mezcla de coeficientes con K = N).
-pub fn mezcla(par: &ContornoPar, t: f64) -> Vec<Punto> {
-    let n = par
-        .lados
-        .iter()
-        .find_map(|l| match l {
-            Lado::Muestras(m) => Some(m.len()),
-            Lado::Punto(_) => None,
-        })
-        .expect("al menos un lado tiene muestras");
-    let punto = |l: &Lado, i: usize| match l {
-        Lado::Muestras(m) => m[i],
-        Lado::Punto(p) => *p,
-    };
-    (0..n)
-        .map(|i| {
-            let (a, b) = (punto(&par.lados[0], i), punto(&par.lados[1], i));
-            [(1.0 - t) * a[0] + t * b[0], (1.0 - t) * a[1] + t * b[1]]
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -426,6 +403,29 @@ mod pruebas {
         let (a, b) = (muestras(&par.lados[0]), muestras(&par.lados[1]));
         let error = a.iter().zip(b).map(|(p, q)| distancia(*p, *q)).fold(0.0, f64::max) * PX;
         assert!(error < 0.5, "se mueve {error} px");
+    }
+
+    /// Muestras de un lado en la fracción `t` del par: la mezcla punto a punto (lo que
+    /// dibuja la mezcla de coeficientes con K = N).
+    fn mezcla(par: &ContornoPar, t: f64) -> Vec<Punto> {
+        let n = par
+            .lados
+            .iter()
+            .find_map(|l| match l {
+                Lado::Muestras(m) => Some(m.len()),
+                Lado::Punto(_) => None,
+            })
+            .expect("al menos un lado tiene muestras");
+        let punto = |l: &Lado, i: usize| match l {
+            Lado::Muestras(m) => m[i],
+            Lado::Punto(p) => *p,
+        };
+        (0..n)
+            .map(|i| {
+                let (a, b) = (punto(&par.lados[0], i), punto(&par.lados[1], i));
+                [(1.0 - t) * a[0] + t * b[0], (1.0 - t) * a[1] + t * b[1]]
+            })
+            .collect()
     }
 
     /// RF-07: en t = 0 y t = 1 el morphing coincide con cada forma (< 0.5 px), la

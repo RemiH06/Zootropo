@@ -72,19 +72,17 @@ Varias tomas de uno o más proyectos se renderizan en una sola corrida con un ar
 Una capa `volumen` es un muñeco de piezas: cada una es la silueta de un PNG inflada, y el muñeco gira en 3D con luz por bandas y contorno. `importar` lo arma desde un `.ora` de Krita (una pieza por capa; las que se llaman «detalle…» se pegan en la pieza de abajo) o desde una carpeta de PNG:
 
 ```bash
-./target/release/zootropo importar muestras/personaje.ora -o ejemplos/mi-personaje.zoo.json
+./target/release/zootropo importar muestras/remi/personaje.ora -o ejemplos/mi-personaje.zoo.json
 ./target/release/zootropo render ejemplos/mi-personaje.zoo.json --salida salidas/personaje.mp4
 ```
 
 Si el dibujo cambia, `actualizar` lo cambia en el proyecto y conserva los ajustes de cada pieza (a qué va cosida, perfil, pivote, puntos de altura y keyframes). Las piezas se reconocen por el nombre de su capa:
 
 ```bash
-./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/personaje.ora
+./target/release/zootropo actualizar ejemplos/mi-personaje.zoo.json muestras/remi/personaje.ora
 ```
 
 Con `"acabado": "pintado"` (el de los personajes recién importados) la luz se calcula sobre la figura completa: las piezas se hacen sombra entre sí, comparten volumen y la línea toma su color. Con `"pinceladas": 1` además se pinta con trazos que siguen la forma y se mueven con ella (de 0.25, finas, a 4, gruesas; sin el campo, ninguna). Sin `acabado`, cada pieza se ilumina sola. `ejemplos/galeria/retrato.zoo.json` es el ejemplo más detallado (`muestras/galeria/retrato.py`).
-
-En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/galeria/dibujar.py`): personaje anime, paisaje, hongos, maceta, escarabajo, mariposa, ventilador y tostadora.
 
 `ejemplos/escena/azotea.zoo.json` es una escena completa (`muestras/escena/azotea.py`): un personaje que toma un sorbo, voltea y habla, la ciudad al atardecer y humo. Usa más cosas del formato:
 
@@ -104,7 +102,7 @@ En `ejemplos/galeria/` hay otros 8 motivos dibujados por código (`muestras/gale
 
 Para compilar, probar o renderizar en otra máquina con Rust por SSH, sobre una copia de los cambios locales: `scripts/remoto.sh 'cargo test --release --workspace'` (con `-t ruta` trae un resultado).
 
-Para renderizar el mismo lote en otra máquina Windows por SSH (Pixilate) y comparar los hashes con los de esta: `scripts/pixilate.sh ejemplos/escenas.lote.json` desde Git Bash.
+Para comprobar que otra máquina da los mismos cuadros: `./target/release/zootropo lote ejemplos/control.lote.json`. Cada trabajo trae el hash que debe dar y el comando falla si alguno cambia.
 
 4. Pruebas (la de video a 1080p va aparte porque tarda unos 30 s; la de tiempo de vectorización solo corre en release):
 
@@ -208,7 +206,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 ## Funciones futuras
 
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
-- Personajes con volumen: puntos de vista más allá de ±30° con una hoja de modelo, y piezas que se doblan. El prototipo que decidió el método está en `taller/p1`, en Odin.
+- Personajes con volumen: puntos de vista más allá de ±30° con una hoja de modelo, y piezas que se doblan.
 
 ## Autoría
 

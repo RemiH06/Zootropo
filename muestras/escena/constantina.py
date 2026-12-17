@@ -279,7 +279,6 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
 METRO, SUELO = 600, 1550
 CADERA, RODILLA, TOBILLO = (1000, 1022), (1000, 1274), (1000, 1502)
 CINTURA, HOMBRO, CUELLO = (995, 905), (985, 740), (1003, 700)
-PUNTA = (1074, 1546)  # la bola del pie
 ANCHO, ALTO = 2100, 1700
 
 

@@ -59,14 +59,6 @@ fn trebol() -> String {
     ))
 }
 
-/// Círculo y elipse girada con `transform`: prueba figuras básicas y transformaciones.
-fn anillos() -> String {
-    svg(
-        "  <circle cx=\"34\" cy=\"50\" r=\"22\" fill=\"none\" stroke=\"#2980b9\" stroke-width=\"4\"/>\n  \
-         <ellipse cx=\"0\" cy=\"0\" rx=\"26\" ry=\"14\" transform=\"translate(66 50) rotate(35)\" fill=\"none\" stroke=\"#8e44ad\" stroke-width=\"4\"/>\n",
-    )
-}
-
 fn pintura(hex: u32) -> Paint<'static> {
     let mut p = Paint::default();
     p.set_color_rgba8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8, 255);
@@ -218,51 +210,12 @@ fn ovalo(cx: f32, cy: f32, rx: f32, ry: f32) -> PathBuilder {
     pb
 }
 
-fn triangulo(p: [(f32, f32); 3]) -> PathBuilder {
-    let mut pb = PathBuilder::new();
-    pb.move_to(p[0].0, p[0].1);
-    pb.line_to(p[1].0, p[1].1);
-    pb.line_to(p[2].0, p[2].1);
-    pb.close();
-    pb
-}
-
 /// Ojos con pupila: un detalle, no se infla.
 fn ojos(l: &mut Pixmap, izq: (f32, f32), der: (f32, f32), r: f32) {
     for (x, y) in [izq, der] {
         entintado(l, ovalo(x, y, r, r * 1.25), 0xffffff);
         circulo(l, x + r * 0.15, y + r * 0.2, r * 0.5, 0x2a2030);
     }
-}
-
-/// Personaje original por código para la v2 (RF-V2-01): 9 piezas y 2 detalles, en
-/// capas de arriba a abajo como las guarda Krita.
-fn personaje() -> Vec<CapaOra> {
-    let piel = 0xeda97a;
-    let cafe = 0xc98060;
-    vec![
-        capa("detalle ojos", |l| ojos(l, (430.0, 330.0), (540.0, 330.0), 22.0)),
-        capa("detalle boca", |l| {
-            let mut pb = PathBuilder::new();
-            pb.move_to(455.0, 395.0);
-            pb.quad_to(485.0, 425.0, 515.0, 395.0);
-            let trazo = Stroke {
-                width: 7.0,
-                line_cap: tiny_skia::LineCap::Round,
-                ..Stroke::default()
-            };
-            l.stroke_path(&pb.finish().unwrap(), &pintura(0x2a2030), &trazo, Transform::identity(), None);
-        }),
-        capa("cabeza", |l| entintado(l, ovalo(485.0, 350.0, 150.0, 135.0), piel)),
-        capa("brazo derecho", |l| entintado(l, ovalo(660.0, 600.0, 55.0, 75.0), cafe)),
-        capa("cuerpo", |l| entintado(l, ovalo(485.0, 620.0, 115.0, 160.0), 0x7a97c9)),
-        capa("pierna derecha", |l| entintado(l, ovalo(560.0, 830.0, 45.0, 90.0), cafe)),
-        capa("pierna izquierda", |l| entintado(l, ovalo(410.0, 830.0, 45.0, 90.0), cafe)),
-        capa("oreja derecha", |l| entintado(l, triangulo([(570.0, 260.0), (640.0, 110.0), (650.0, 290.0)]), piel)),
-        capa("oreja izquierda", |l| entintado(l, triangulo([(400.0, 260.0), (330.0, 110.0), (320.0, 290.0)]), piel)),
-        capa("brazo izquierdo", |l| entintado(l, ovalo(310.0, 600.0, 55.0, 75.0), cafe)),
-        capa("cola", |l| entintado(l, ovalo(720.0, 720.0, 170.0, 40.0), cafe)),
-    ]
 }
 
 /// El gato de `silueta` partido en piezas y con color (V2.2): cola, cuerpo, orejas,
@@ -300,21 +253,14 @@ fn gato_partido() -> Vec<CapaOra> {
 fn main() {
     let carpeta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../muestras");
     std::fs::create_dir_all(&carpeta).expect("crear muestras/");
-    for (nombre, contenido) in [
-        ("corazon", corazon()),
-        ("estrella", estrella()),
-        ("trebol", trebol()),
-        ("anillos", anillos()),
-    ] {
+    for (nombre, contenido) in [("corazon", corazon()), ("estrella", estrella()), ("trebol", trebol())] {
         let ruta = carpeta.join(format!("{nombre}.svg"));
         std::fs::write(&ruta, contenido).expect("escribir muestra");
         println!("{}", ruta.display());
     }
-    for (nombre, capas) in [("personaje", personaje()), ("gato-piezas", gato_partido())] {
-        let ruta = carpeta.join(format!("{nombre}.ora"));
-        std::fs::write(&ruta, ora::escribir([1024, 1024], &capas)).expect("escribir muestra");
-        println!("{}", ruta.display());
-    }
+    let ruta = carpeta.join("gato-piezas.ora");
+    std::fs::write(&ruta, ora::escribir([1024, 1024], &gato_partido())).expect("escribir muestra");
+    println!("{}", ruta.display());
     for (nombre, imagen) in [("silueta", silueta()), ("ilustracion", ilustracion()), ("logo", logo())] {
         let ruta = carpeta.join(format!("{nombre}.png"));
         imagen.save_png(&ruta).expect("escribir muestra");
