@@ -35,6 +35,18 @@ class Caminata:
         self.talon, self.despegue, self.alza = pie
         self.balanceo, self.brazo_ = balanceo, brazo
         self.zancada = ciclo * velocidad * medidas.metro
+        self.muslo, self.tibia = medidas.rodilla[1] - medidas.cadera[1], medidas.tobillo[1] - medidas.rodilla[1]
+        self.alcance = self.muslo + self.tibia - 0.5
+
+    def cadera(self, fase, pies):
+        """Cuánto baja la cadera: `peso`, más baja con los dos pies en el suelo y el peso
+        un poco después del contacto. Si la zancada pide más pierna de la que hay, baja lo
+        que falte."""
+        baja = self.peso[0] + self.peso[1] * math.cos(4 * math.pi * (fase - 0.07))
+        falta = max(max(0.0, y - sube - self.medidas.cadera[1] - baja - math.sqrt(max(0.0, self.alcance ** 2 - x * x))) for _, sube, (x, y, _) in pies)
+        if falta > 0.15 * (self.muslo + self.tibia):
+            raise ValueError(f"la zancada pide bajar la cadera {falta:.0f} px: más lenta o con ciclo más corto")
+        return baja + falta
 
     def giro(self, fase):
         """Grados de la pelvis: adelante (negativo) al cargar el peso, atrás al despegar."""
@@ -49,12 +61,16 @@ class Caminata:
         """Grados del brazo lejano respecto a su pose."""
         return self.brazo_[0] * self.vaiven(fase)
 
+    def plano(self, u):
+        """Dónde queda el tobillo del pie plano (respecto a la cadera) en la fase `u`: va
+        hacia atrás tan rápido como avanza la figura."""
+        return self.zancada * (self.apoyo / 2 - u) - 14
+
     def pie(self, u):
         """Tobillo (respecto a la cadera en reposo) e inclinación del pie en la fase `u`."""
         apoyo = self.apoyo
-        plano = lambda u: (self.zancada * (apoyo / 2 - u) - 14, self.medidas.tobillo[1])
         if u < apoyo:
-            x, y = plano(u)
+            x, y = self.plano(u), self.medidas.tobillo[1]
             if u < 0.09:  # entra con el talón
                 g, eje = mezcla_suave(self.talon, 0, u / 0.09), self.medidas.talon
             else:
@@ -70,8 +86,7 @@ class Caminata:
     def claves(self, duracion, fps, inicio=0.0):
         """{(parámetro, pieza): [(t, valor)]} de la cadera y las piernas, cuadro a cuadro.
         Piezas: `cadera` (gira en la articulación de la cadera), y `muslo-`, `pantorrilla-` y `pie-` de `cercana` y `lejana`."""
-        med = self.medidas
-        l1, l2 = med.rodilla[1] - med.cadera[1], med.tobillo[1] - med.rodilla[1]
+        med, l1, l2, alcance = self.medidas, self.muslo, self.tibia, self.alcance
         k = {}
 
         def pon(parametro, pieza, t, v):
@@ -79,15 +94,8 @@ class Caminata:
         for i in range(round(duracion * fps) + 1):
             t = i / fps
             fase = t / self.ciclo + inicio
-            # Más baja con los dos pies en el suelo; el peso cae un poco después del contacto.
-            baja = self.peso[0] + self.peso[1] * math.cos(4 * math.pi * (fase - 0.07))
             pies = [(lado, sube, self.pie((fase + desfase) % 1)) for lado, desfase, sube in (("cercana", 0.0, 0), ("lejana", 0.5, 13))]
-            # Si la zancada pide más pierna de la que hay, la cadera baja lo que falte.
-            alcance = l1 + l2 - 0.5
-            falta = max(max(0.0, y - sube - med.cadera[1] - baja - math.sqrt(max(0.0, alcance ** 2 - x * x))) for _, sube, (x, y, _) in pies)
-            if falta > 0.15 * (l1 + l2):
-                raise ValueError(f"la zancada pide bajar la cadera {falta:.0f} px: más lenta o con ciclo más corto")
-            baja += falta
+            baja = self.cadera(fase, pies)
             pon("mueve_y", "cadera", t, baja)
             giro = self.giro(fase) if self.balanceo else 0.0
             if self.balanceo:
@@ -114,6 +122,6 @@ class Caminata:
                 t = (n - desfase - inicio) * self.ciclo  # cuando ese pie toca
                 if t > duracion:
                     continue
-                x = x0 + self.velocidad * t + (self.zancada * self.apoyo / 2 + 10) / self.medidas.metro
+                x = x0 + self.velocidad * t + (self.plano(0) + 24) / self.medidas.metro
                 salida.append([round(x, 3), round(distancia + lado, 3), round(t + 0.14, 3)])
         return salida

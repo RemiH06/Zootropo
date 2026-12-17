@@ -17,7 +17,7 @@ from taller.cara import de_perfil, oreja
 from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
 from taller.lienzo import Motivo, Pluma, elipse, previa, suave
 from taller.manos import mano_suelta, mezclar, puno
-from taller.movimiento import Caminata
+from taller.calco import MUYBRIDGE, Calco
 from taller.paleta import mezcla
 from taller.pincel import mechones, trazo
 from taller.ropa import arrugas, rasgado, tela, vendas
@@ -139,14 +139,22 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
 
 ANCHO, ALTO = 2100, 1700
 MEDIDAS = DIBUJO  # el cuerpo de `taller.figura` está dibujado en las suyas
-# Cansada, constante: pisa plano y casi arrastra los pies; la pelvis carga cada paso.
-CAMINATA = Caminata(MEDIDAS, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9), pie=(-10, 34, 44), balanceo=2.5, brazo=(19, 0.04))
+# Calcada de la mujer que camina en la lámina 13 de Muybridge, a paso lento: el mismo
+# paso largo en sus piernas a 0.78 m/s y su brazo de codo doblado; la pelvis carga cada paso.
+CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5)
+INCLINA = 7.5  # grados que el torso va hacia adelante; en la lámina no se mece más que el ruido
+CODO_LEJANO, MANO_LEJANA = (968, 892), (990, 1022)  # el brazo suelto, como está dibujado
+
+
+def _grados(a, b):
+    """De `a` a `b`, grados desde la vertical, positivos hacia adelante."""
+    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
 
 
 def caminar(duracion, fps, inicio=0.0):
-    """Pistas de su caminata: las piernas y la cadera, y encima el torso que se inclina
-    y compensa la pelvis, la cabeza, el brazo suelto con su mano y la guadaña que se
-    mece, cuadro a cuadro."""
+    """Pistas de su caminata: las piernas y la cadera, el torso derecho aunque la pelvis
+    se mece, la cabeza, el brazo suelto calcado con su mano y la guadaña que se mece,
+    cuadro a cuadro."""
     k = CAMINATA.claves(duracion, fps, inicio)
 
     def pon(parametro, pieza, t, v):
@@ -155,12 +163,17 @@ def caminar(duracion, fps, inicio=0.0):
         t = i / fps
         fase = t / CAMINATA.ciclo + inicio
         doble = math.sin(4 * math.pi * fase + 0.6)
-        # El torso descuenta la pelvis que hereda y los hombros van un poco al revés.
-        pon("rotacion", "torso", t, 7.5 + 1.1 * doble - 1.6 * CAMINATA.giro(fase))
+        # El torso descuenta la pelvis que hereda: en el mundo va siempre igual de inclinado.
+        pon("rotacion", "torso", t, INCLINA - CAMINATA.giro(fase))
         pon("rotacion", "cuello", t, -1.5 - 0.6 * doble)
         pon("rotacion", "cabeza", t, -2.5 - 0.9 * math.sin(4 * math.pi * fase + 0.1))
-        pon("rotacion", "brazo-lejano", t, -8 + CAMINATA.brazo(fase))
-        pon("rotacion", "antebrazo-lejano", t, -20 + 9 * CAMINATA.vaiven(fase, 0.08))  # dobla el codo al ir adelante
+        # El brazo, a los ángulos de la lámina en el mundo: se descuenta lo que ya gira el
+        # torso y la pose dibujada (las rotaciones van en sentido horario, al revés que
+        # los grados hacia adelante de un miembro que cuelga).
+        hombro, antebrazo = CAMINATA.brazo(fase)
+        h0, a0 = _grados(HOMBRO, CODO_LEJANO), _grados(CODO_LEJANO, MANO_LEJANA)
+        pon("rotacion", "brazo-lejano", t, h0 - hombro - INCLINA)
+        pon("rotacion", "antebrazo-lejano", t, a0 - h0 - (antebrazo - hombro))
         v = CAMINATA.vaiven(fase, 0.14)  # la mano llega tarde
         for parte, grados in mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v)).items():
             pon("rotacion", f"{parte}-lejano", t, grados)
@@ -272,7 +285,7 @@ def cuerpo(duracion):
     fig = Figura(m, MEDIDAS)
     pieza = fig.pieza
     azar = random.Random(8)
-    brazo(fig, "lejano", azar, 0.35, (968, 892), (990, 1022))
+    brazo(fig, "lejano", azar, 0.35, CODO_LEJANO, MANO_LEJANA)
     pierna(fig, "lejana", azar, 0.32)
     # El manto: vuela desde los hombros y se deshace en tiras.
     tela(pieza, "manto 2", "torso", (985, 720), ([(990, 706), (880, 730), (740, 800), (590, 850)], [(975, 800), (900, 900), (800, 1010), (690, 1080)]),

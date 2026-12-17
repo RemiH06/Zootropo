@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from taller.figura import DIBUJO, Figura, Medidas
 from taller.lienzo import Motivo
+from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
 
 # Otra figura: más alta, de piernas largas, con el pie más grande y en otro lugar.
@@ -57,7 +58,7 @@ def resbalon(piezas, caminata):
             u = fase % 1
             if u >= caminata.apoyo:
                 continue
-            nombre, eje = ("talon", med.talon) if u < 0.09 else ("bola", med.bola)
+            nombre, eje = ("talon", med.talon) if caminata.pie(u)[2] < 0 else ("bola", med.bola)  # gira en el talón al entrar
             tx, ty = piezas[f"pie-{lado}"]["pivote"]
             x, y = en_el_mundo(piezas, claves, i, f"pie-{lado}", (tx + eje[0], ty + eje[1]))
             apoyos[(lado, math.floor(fase), nombre)].append((x + caminata.velocidad * med.metro * t, y))
@@ -88,6 +89,47 @@ class Caminar(unittest.TestCase):
         self.assertEqual(cadera(alcanza), formula(alcanza))
         corta = Caminata(ALTA, ciclo=0.9, velocidad=1.3, apoyo=0.62, peso=(10, 4))
         self.assertGreater(max(a - b for a, b in zip(cadera(corta), formula(corta))), 5)
+
+    def test_el_calco_camina_sin_patinar(self):
+        for medidas in (DIBUJO, ALTA):
+            with self.subTest(medidas=medidas):
+                self.assertLess(resbalon(piernas(medidas), Calco(medidas, MUYBRIDGE, velocidad=0.78, balanceo=2.5)), TOLERANCIA)
+
+    def test_el_calco_camina_erguido(self):
+        """Como en la lámina: la rodilla de apoyo casi se estira y el muslo pasa detrás de
+        la cadera al despegar. La caminata a mano de antes no hacía ninguna de las dos."""
+        def postura(caminata):
+            k = caminata.claves(caminata.ciclo, FPS)
+            rodilla = min(v for _, v in k[("rotacion", "pantorrilla-cercana")])
+            giro = k.get(("rotacion", "cadera"), [(0, 0)] * len(k[("rotacion", "muslo-cercana")]))
+            atras = max(m + g for (_, m), (_, g) in zip(k[("rotacion", "muslo-cercana")], giro))  # positivo: hacia atrás
+            return rodilla, atras
+        rodilla, atras = postura(Calco(DIBUJO, MUYBRIDGE, velocidad=0.78, balanceo=2.5))
+        self.assertLess(rodilla, 15)
+        self.assertGreater(atras, 10)
+        rodilla, atras = postura(Caminata(DIBUJO, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9), pie=(-10, 34, 44), balanceo=2.5))
+        self.assertGreater(rodilla, 20)
+        self.assertLess(atras, 0)
+
+    def test_el_brazo_y_el_torso_siguen_la_lamina(self):
+        """Con las pistas de Constantina rearmadas en el mundo: el torso no se mece con la
+        pelvis, y el brazo suelto da los ángulos de la lámina, con el codo doblado de 25° a
+        50° y unos 20° de mecido del hombro al codo (la caminata a mano mecía 38°)."""
+        from taller.figura import HOMBRO
+        from taller.personajes import constantina as c
+        caminata = c.CAMINATA
+        pistas = {p["pieza"]: [k["valor"] for k in p["keyframes"]] for p in c.caminar(caminata.ciclo, FPS) if p["parametro"] == "rotacion"}
+        h0, a0 = c._grados(HOMBRO, c.CODO_LEJANO), c._grados(c.CODO_LEJANO, c.MANO_LEJANA)
+        hombros = []
+        for i, (cadera, torso, brazo, antebrazo) in enumerate(zip(*(pistas[q] for q in ("cadera", "torso", "brazo-lejano", "antebrazo-lejano")))):
+            self.assertAlmostEqual(cadera + torso, c.INCLINA, delta=0.002)
+            hombro, mano = caminata.brazo(i / FPS / caminata.ciclo)
+            # Los grados hacia adelante de un miembro que cuelga bajan con cada rotación horaria.
+            self.assertAlmostEqual(h0 - (cadera + torso + brazo), hombro, delta=0.01)
+            self.assertAlmostEqual(a0 - (cadera + torso + brazo + antebrazo), mano, delta=0.01)
+            self.assertTrue(25 < mano - hombro < 50)
+            hombros.append(hombro)
+        self.assertTrue(15 < max(hombros) - min(hombros) < 25)
 
     def test_la_prueba_ve_un_resbalon(self):
         """Con las medidas de otra figura, el pie de apoyo se mueve: si esto pasara, la

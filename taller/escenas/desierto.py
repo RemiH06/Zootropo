@@ -5,7 +5,7 @@
 3. `cerca`: sin viento no «ve». El pelo le cae sobre la venda; el viento vuelve, del
    otro lado, y ella voltea hacia él.
 
-La caminata es `CAMINATA` de Constantina (`taller.movimiento`): los pies no patinan.
+La caminata es `CAMINATA` de Constantina, calcada de Muybridge (`taller.calco`): los pies no patinan.
 
     python -m taller.escenas.desierto
 """
