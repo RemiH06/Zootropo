@@ -15,16 +15,16 @@
    "hash": "sha256:a0905c7f5f587fa31f4a3ff7c66e47b116d05d48656d14f90a3579b25a284284"
   },
   {
-   "id": "caminante-dedos-lejano",
-   "ruta": "../muestras/escena/constantina-cuerpo.ora",
-   "capa": "dedos-lejano",
-   "hash": "sha256:99d2f2cf1016202008bd28f65612adf09150ef5ce55966458f0240507625cde2"
-  },
-  {
    "id": "caminante-mano-lejano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mano-lejano",
-   "hash": "sha256:5738c37019fbf99b6d07401f60f682b8d333f5cfc046fed10c4408b6b44344f1"
+   "hash": "sha256:6c111df8181e921a3a6cb343315d01db7a3b8cdcb16077ae46721aafa643d997"
+  },
+  {
+   "id": "caminante-dedos-lejano",
+   "ruta": "../muestras/escena/constantina-cuerpo.ora",
+   "capa": "dedos-lejano",
+   "hash": "sha256:8ad90ce6e267faf0783158a51273e0dac32a7f6e57f36b28aa4f3b43318674b1"
   },
   {
    "id": "caminante-brazo-lejano",
@@ -228,7 +228,7 @@
    "id": "caminante-antebrazo-cercano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "antebrazo-cercano",
-   "hash": "sha256:cb0702c334de2fe71ebb30cf328524b29656e2463e5dfc426b26b3ef27ad9c43"
+   "hash": "sha256:25809d9dbad32760610bef31960c5807b9006569598898a815e15aa0038dddc6"
   },
   {
    "id": "caminante-brazo-cercano",
@@ -1111,31 +1111,31 @@
           ]
          },
          {
-          "id": "dedos-lejano",
-          "fuente": "caminante-dedos-lejano",
-          "origen": [
-           973,
-           1049
-          ],
-          "padre": "mano-lejano",
-          "grosor": 0.6,
-          "pivote": [
-           997.6754819698738,
-           1067.3551207310722
-          ]
-         },
-         {
           "id": "mano-lejano",
           "fuente": "caminante-mano-lejano",
           "origen": [
-           970,
-           1011
+           969,
+           1013
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
           "pivote": [
            990,
            1022
+          ]
+         },
+         {
+          "id": "dedos-lejano",
+          "fuente": "caminante-dedos-lejano",
+          "origen": [
+           975,
+           1055
+          ],
+          "padre": "mano-lejano",
+          "grosor": 0.6,
+          "pivote": [
+           998.1360108880662,
+           1070.0764279749367
           ]
          },
          {
@@ -1693,7 +1693,7 @@
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
            1002,
-           774
+           796
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,
@@ -13400,31 +13400,31 @@
           ]
          },
          {
-          "id": "dedos-lejano",
-          "fuente": "caminante-dedos-lejano",
-          "origen": [
-           973,
-           1049
-          ],
-          "padre": "mano-lejano",
-          "grosor": 0.6,
-          "pivote": [
-           997.6754819698738,
-           1067.3551207310722
-          ]
-         },
-         {
           "id": "mano-lejano",
           "fuente": "caminante-mano-lejano",
           "origen": [
-           970,
-           1011
+           969,
+           1013
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
           "pivote": [
            990,
            1022
+          ]
+         },
+         {
+          "id": "dedos-lejano",
+          "fuente": "caminante-dedos-lejano",
+          "origen": [
+           975,
+           1055
+          ],
+          "padre": "mano-lejano",
+          "grosor": 0.6,
+          "pivote": [
+           998.1360108880662,
+           1070.0764279749367
           ]
          },
          {
@@ -13982,7 +13982,7 @@
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
            1002,
-           774
+           796
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,

@@ -276,7 +276,7 @@ def brazo(fig, lado, azar, sombra, codo, mano):
     if lado == "lejano":
         mano_suelta(fig.pieza, lado, codo, mano, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
     else:  # el puño cierra sobre el asta
-        puno(c, [en_asta(0.005 + 0.027 * k, -2) for k in range(4)], [t(mezcla(PIEL, PIEL_LUZ, 0.15 * k)) for k in range(4)], t(PIEL_SOMBRA), mano, t(PIEL_LUZ))
+        puno(c, mano, (mano[0] - codo[0], mano[1] - codo[1]), (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), 12.5, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
     fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA))
 
 

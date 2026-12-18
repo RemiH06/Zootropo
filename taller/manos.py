@@ -3,7 +3,9 @@ sus poses con nombre (`POSES`) con la mezcla entre ellas.
 
 Al sostener, cada dedo es una pieza, así que su volumen y sus sombras los pone el motor.
 """
+import functools
 import math
+import statistics
 
 from taller.figura import miembro
 from taller.lienzo import elipse, espejo, suave
@@ -109,57 +111,223 @@ def mezclar(a, b, t):
     return {k: a[k] + (b[k] - a[k]) * t for k in a}
 
 
-# --- Dibujo --------------------------------------------------------------------------
-
-def puno(c, nudillos, tonos, pliegue, muneca, luz):
-    """Cuatro dedos que cierran sobre algo: `nudillos`, dónde cruza cada uno, y `tonos`, la
-    piel de cada uno (del primero al último). Debajo, el dorso desde la `muneca`; encima,
-    el pulgar que abraza al primero."""
-    (x0, y0), (x1, y1) = nudillos[0], nudillos[-1]
-    mx, my = muneca
-    # Dorso: de la muñeca a la fila de nudillos, que monta sobre lo que agarra.
-    c.forma(suave([(mx - 16, my + 6), (x1 - 4, y1 - 10), (x1 + 4, y1 - 26), (x0 + 12, y0 - 26), (x0 + 20, y0 - 8), (mx + 18, my + 10), (mx, my + 18)]), tonos[1])
-    c.velo([(mx - 18, my + 10), (x1, y1 - 6), (x1 + 20, y1 + 10), (mx + 4, my + 22)], pliegue, 0.6, 9)
-    for k, ((x, y), piel) in enumerate(zip(nudillos, tonos)):
-        # Falange de arriba, nudillo, y la punta que se mete debajo.
-        miembro(c, [(x + 7, y - 19, 10.5), (x + 3, y - 2, 10), (x - 2, y + 11, 9), (x - 9, y + 19, 7.5)], piel)
-        c.forma(elipse(x + 7, y - 21, 7, 5), mezcla(piel, luz, 0.45))  # nudillo
-        trazo(c, [(x - 6, y - 15), (x - 9, y + 2), (x - 14, y + 15)], 3.5, pliegue)  # entre dedo y dedo
-        trazo(c, [(x - 5, y - 3), (x + 3, y - 1), (x + 10, y - 4)], 2.5, mezcla(piel, pliegue, 0.6))  # articulación
-        c.velo([(x - 12, y + 14), (x + 2, y + 16), (x - 2, y + 26), (x - 14, y + 24)], pliegue, 0.5, 5)
-    # Pulgar: sale de la base, cruza por delante y apoya la yema en el primer dedo.
-    miembro(c, [(mx + 12, my + 6, 11), (x0 + 6, y0 + 16, 9.5), (x0 - 6, y0 + 9, 8)], tonos[-1])
-    trazo(c, [(mx + 10, my + 2), (x0 + 8, y0 + 10), (x0 - 2, y0 + 5)], 3, mezcla(tonos[-1], luz, 0.5))
-    c.forma(elipse(x0 - 5, y0 + 6, 5, 4), mezcla(tonos[-1], luz, 0.3))  # uña
+# --- Mano construida ------------------------------------------------------------------
+# La construcción de George Bridgman («Constructive Anatomy», 1920, dominio público): la
+# palma es una cuña y cada dedo tres falanges que se doblan en el mismo plano. Las medidas,
+# en largos de mano (de la muñeca a la punta del medio). Los ejes de la mano: `s` de la
+# muñeca a los nudillos, `w` del meñique al índice, `n` hacia el dorso.
+PALMA = 0.53
+FALANGES = (0.47, 0.30, 0.23)  # de lo que mide el dedo
+#          largo, nudillo más cerca de la muñeca, dónde cruza la palma, radio, se abre (grados)
+DEDO = dict(indice=(0.42, 0.03, 0.16, 0.052, 4), medio=(0.47, 0.0, 0.055, 0.055, 0),
+            anular=(0.44, 0.025, -0.05, 0.05, -3), menique=(0.35, 0.075, -0.15, 0.043, -8))
+PULGAR = ((0.08, 0.17, -0.06), (0.25, 0.17, 0.14), 0.058)  # base, largos (metacarpo, falanges), radio
 
 
-def mano_suelta(pieza, lado, codo, mano, piel, sombra, luz):
-    """Mano que cuelga a medio cerrar: la palma con el pulgar (pieza `mano-<lado>`, gira
-    en la `mano`, la muñeca) y los cuatro dedos juntos (pieza `dedos-<lado>`, giran en los
-    nudillos). `pieza` es la de la figura; el antebrazo va del `codo` a la `mano`."""
-    l = math.hypot(mano[0] - codo[0], mano[1] - codo[1])
-    ux, uy = (mano[0] - codo[0]) / l, (mano[1] - codo[1]) / l
-    P = lambda s, d: (mano[0] + ux * s + uy * d, mano[1] + uy * s - ux * d)  # a lo largo y hacia el frente
+def _norma(v):
+    l = math.sqrt(sum(x * x for x in v)) or 1.0
+    return tuple(x / l for x in v)
 
-    # Primero los dedos: la palma tapa su raíz y el pulgar queda delante.
-    c = pieza(f"dedos {lado}", padre=f"mano-{lado}", grosor=0.6, pivote=list(P(46, 0)))
-    for i, largo in enumerate((27, 33, 37, 34)):  # del meñique (atrás) al índice
-        b = -13 + 7 * i
-        tono = mezcla(piel, sombra, 0.4 * (3 - i) / 3)
-        eje = [P(40, b), P(46 + 0.55 * largo, b + 1), P(46 + 0.86 * largo, b + 6), P(46 + largo, b + 14)]
-        miembro(c, [(*eje[0], 8), (*eje[1], 7.5), (*eje[2], 6.8), (*eje[3], 5.8)], tono)
-        trazo(c, [P(48, b - 7), P(46 + 0.6 * largo, b - 6), P(46 + 0.92 * largo, b)], 2.5, mezcla(tono, sombra, 0.7), lambda t: 1 - 0.6 * t)  # separa del de atrás
-        trazo(c, [P(46 + 0.5 * largo, b - 5), P(46 + 0.57 * largo, b + 1), P(46 + 0.53 * largo, b + 7)], 2, mezcla(tono, sombra, 0.5))  # articulación
-        trazo(c, [P(46 + 0.3 * largo, b - 2), P(46 + 0.7 * largo, b - 1)], 2.5, mezcla(tono, luz, 0.35))
 
+def _cadena(base, largos, direcciones):
+    puntos = [base]
+    for l, d in zip(largos, direcciones):
+        puntos.append(tuple(p + l * q for p, q in zip(puntos[-1], d)))
+    return puntos
+
+
+def esqueleto(flexion, pulgar):
+    """Puntos de la mano en sus ejes: {dedo: [nudillo, articulaciones, punta]}. `flexion`:
+    {dedo: (nudillo, medio, punta)} en grados hacia la palma; `pulgar`: tres direcciones
+    (metacarpo, falange, punta)."""
+    huesos = {}
+    for nombre, (largo, arco, w, _, abre) in DEDO.items():
+        a, b, dirs = 0.0, math.radians(abre), []
+        for f in flexion[nombre]:
+            a += math.radians(f)
+            dirs.append((math.cos(a) * math.cos(b), math.cos(a) * math.sin(b), -math.sin(a)))
+        huesos[nombre] = _cadena((PALMA - arco, w, 0.0), [largo * f for f in FALANGES], dirs)
+    base, largos, _ = PULGAR
+    huesos["pulgar"] = _cadena(base, largos, [_norma(d) for d in pulgar])
+    return huesos
+
+
+class Vista:
+    """Lleva los ejes de la mano a la imagen: `muneca` en pixeles, `largo` de la mano,
+    `eje` (dx, dy) hacia donde apuntan los nudillos, y `giro`, grados que la mano rueda
+    sobre ese eje (0: la palma de frente, el índice del lado de `frente`, (dx, dy))."""
+
+    def __init__(self, muneca, largo, eje, giro, frente):
+        sx, sy = _norma(eje)
+        fx, fy = -sy, sx
+        if fx * frente[0] + fy * frente[1] < 0:
+            fx, fy = -fx, -fy
+        c, r = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+        self.o, self.k = muneca, largo
+        self.es, self.ew, self.en = (sx, sy, 0.0), (fx * c, fy * c, r), (fx * r, fy * r, -c)
+
+    def __call__(self, p):
+        """(x, y, z) en la imagen; z crece hacia quien mira."""
+        s, w, n = p
+        return tuple((self.o[i] if i < 2 else 0.0) + self.k * (s * self.es[i] + w * self.ew[i] + n * self.en[i]) for i in range(3))
+
+
+def dibujar_mano(c, vista, huesos, piel, sombra, luz, dedos=None, palma=True, oculto=None, grueso=1.3, muneca=None):
+    """Palma y dedos, del más lejano al más cercano. Cada dedo es un solo cuerpo que se
+    angosta hacia la punta, con un filo oscuro que lo separa del de atrás, la luz por
+    arriba y la sombra por abajo; se oscurece mientras más lejos queda. `dedos`: cuáles
+    (todos con el pulgar si no se dice). `oculto(p)`: los puntos que no se ven (detrás de
+    lo que agarran): el dedo se corta ahí. `grueso`: cuánto más gruesos que en la anatomía
+    van los dedos (el estilo). `muneca`: puntos de la imagen que la palma también cubre
+    (donde acaba el antebrazo, para que no quede un hueco)."""
+    k = vista.k
+    dorso = vista.en[2] > 0  # se ve el dorso: nudillos y uñas; si no, la palma
+    partes = []
+    if palma:
+        caja = [(0.0, w, n) for w in (-0.15, 0.17) for n in (-0.06, 0.07)] + \
+               [(PALMA - DEDO[d][1], DEDO[d][2] + e * grueso, n) for d, e in (("indice", 0.045), ("menique", -0.04)) for n in (-0.05, 0.06)]
+        puntos = [vista(p) for p in caja]
+        z = statistics.fmean(p[2] for p in puntos)
+        partes.append((z, "palma", puntos + [(x, y, z) for x, y in (muneca or [])]))
+        tenar = [vista(p) for p in ((0.05, 0.13, -0.08), (0.3, 0.17, -0.1), (0.2, 0.22, -0.09), (0.08, 0.2, -0.08), (0.18, 0.08, -0.08))]
+        partes.append((statistics.fmean(p[2] for p in tenar), "tenar", tenar))
+    for nombre in (dedos if dedos is not None else list(DEDO) + ["pulgar"]):
+        puntos = [vista(p) for p in huesos[nombre]]
+        corte = next((j for j, p in enumerate(puntos[1:], 1) if oculto and oculto(tuple((x + y) / 2 for x, y in zip(p, puntos[j - 1])))), len(puntos))
+        puntos = puntos[:corte]
+        if len(puntos) < 2:
+            continue
+        r = (PULGAR[2] if nombre == "pulgar" else DEDO[nombre][3]) * k * grueso
+        radios = [r * (1.0, 0.92, 0.84, 0.74)[j] for j in range(len(puntos))]
+        partes.append((statistics.fmean(p[2] for p in puntos), nombre, (puntos, radios)))
+    zs = [z for z, _, _ in partes]
+    lejos, cerca = min(zs), max(zs)
+    for z, que, datos in sorted(partes, key=lambda t: t[0]):
+        tono = mezcla(piel, sombra, 0.0 if cerca == lejos else 0.4 * (cerca - z) / (cerca - lejos))
+        if que == "palma":
+            c.forma(suave(_envolvente([(x, y) for x, y, _ in datos]), 6), tono)
+            continue
+        if que == "tenar":
+            if not dorso:
+                c.forma(suave(_envolvente([(x, y) for x, y, _ in datos]), 6), mezcla(tono, luz, 0.2))
+            continue
+        puntos, radios = datos
+        eje = [(x, y) for x, y, _ in puntos]
+        miembro(c, [(x, y, rr + max(1.5, 0.12 * rr)) for (x, y), rr in zip(eje, radios)], mezcla(tono, sombra, 0.75), 8)  # el filo
+        cuerpo = miembro(c, [(x, y, rr) for (x, y), rr in zip(eje, radios)], tono, 8)
+        if len(cuerpo) > 2:
+            arriba, abajo = [], []
+            for i, (x, y) in enumerate(cuerpo):
+                a_, b_ = cuerpo[max(i - 1, 0)], cuerpo[min(i + 1, len(cuerpo) - 1)]
+                dx, dy = b_[0] - a_[0], b_[1] - a_[1]
+                l = math.hypot(dx, dy) or 1.0
+                nx, ny = -dy / l, dx / l
+                if ny > 0:  # la luz viene de arriba
+                    nx, ny = -nx, -ny
+                rr = radios[0] + (radios[-1] - radios[0]) * i / (len(cuerpo) - 1)
+                arriba.append((x + nx * rr * 0.5, y + ny * rr * 0.5))
+                abajo.append((x - nx * rr * 0.55, y - ny * rr * 0.55))
+            trazo(c, arriba, max(2.0, radios[0] * 0.4), mezcla(tono, luz, 0.35), lambda t: 1 - 0.5 * t)
+            trazo(c, abajo, max(2.0, radios[0] * 0.45), mezcla(tono, sombra, 0.45))
+        for j in range(1, len(eje) - 1):  # las articulaciones: una arruga corta
+            (x, y), rr = eje[j], radios[j]
+            dx, dy = eje[j + 1][0] - eje[j - 1][0], eje[j + 1][1] - eje[j - 1][1]
+            l = math.hypot(dx, dy) or 1.0
+            trazo(c, [(x - dy / l * rr * 0.55, y + dx / l * rr * 0.55), (x + dx / l * rr * 0.15, y + dy / l * rr * 0.15), (x + dy / l * rr * 0.55, y - dx / l * rr * 0.55)], 2.0, mezcla(tono, sombra, 0.55))
+        if dorso and nombre != "pulgar":  # el nudillo
+            c.forma(elipse(eje[0][0], eje[0][1], radios[0] * 0.75, radios[0] * 0.6), mezcla(tono, luz, 0.3))
+        if dorso and len(eje) == len(huesos[nombre]):  # la uña, sobre la punta
+            (x0, y0), (x1, y1) = eje[-2], eje[-1]
+            l = math.hypot(x1 - x0, y1 - y0) or 1.0
+            q = (x1 - (x1 - x0) / l * radios[-1] * 0.6, y1 - (y1 - y0) / l * radios[-1] * 0.6)
+            c.forma(elipse(q[0], q[1], radios[-1] * 0.6, radios[-1] * 0.5), mezcla(tono, luz, 0.45))
+
+
+def _envolvente(puntos):
+    """Casco convexo (cadena monótona), en el sentido de las agujas."""
+    p = sorted(set(puntos))
+    if len(p) < 3:
+        return p
+
+    def giro(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    abajo, arriba = [], []
+    for q in p:
+        while len(abajo) >= 2 and giro(abajo[-2], abajo[-1], q) <= 0:
+            abajo.pop()
+        abajo.append(q)
+    for q in reversed(p):
+        while len(arriba) >= 2 and giro(arriba[-2], arriba[-1], q) <= 0:
+            arriba.pop()
+        arriba.append(q)
+    return abajo[:-1] + arriba[:-1]
+
+
+# Poses de la mano construida: flexión de cada dedo (nudillo, medio, punta) y el pulgar.
+SUELTA = dict(flexion=dict(indice=(18, 28, 14), medio=(24, 36, 18), anular=(30, 42, 20), menique=(36, 46, 22)),
+              pulgar=((0.85, 0.1, -0.5), (0.9, -0.1, -0.42), (0.82, -0.28, -0.5)))  # descansa junto al índice
+PUNO = dict(pulgar=((0.68, 0.12, -0.64), (0.76, -0.47, -0.47), (0.67, -0.74, 0.07)))  # cierra sobre el índice y el medio
+
+
+def mano_suelta(pieza, lado, codo, mano, piel, sombra, luz, largo=92, giro=-25):
+    """La mano que cuelga a medio cerrar, vista desde la palma (es la del lado lejano): la
+    palma con el pulgar (pieza `mano-<lado>`, gira en la muñeca) y los cuatro dedos
+    (pieza `dedos-<lado>`, giran en los nudillos, encima: al cerrarse vienen hacia quien
+    mira). El antebrazo va del `codo` a la `mano`."""
+    vista = Vista(mano, largo, (mano[0] - codo[0], mano[1] - codo[1]), giro, (1, 0))
+    huesos = esqueleto(SUELTA["flexion"], SUELTA["pulgar"])
     c = pieza(f"mano {lado}", padre=f"antebrazo-{lado}", grosor=0.6, pivote=list(mano))
-    c.forma(suave([P(-6, -14), P(10, -17), P(30, -18), P(46, -15), P(52, -6), P(51, 8), P(43, 16), P(24, 17), P(6, 15), P(-6, 12)]), piel)
-    c.velo([P(0, -20), P(50, -20), P(52, -9), P(0, -9)], sombra, 0.55, 8)
-    for d in (-9, -2, 5):  # tendones hacia los nudillos
-        trazo(c, [P(8, d * 0.6), P(26, d * 0.85), P(44, d)], 2.5, mezcla(piel, sombra, 0.35))
-    trazo(c, [P(44, -15), P(50, -8), P(51, 4)], 3, mezcla(piel, luz, 0.3))  # nudillos
-    # Pulgar, del lado de enfrente: baja pegado a la palma y apunta a los dedos.
-    miembro(c, [(*P(6, 12), 9.5), (*P(24, 20), 8.5), (*P(40, 21), 7), (*P(50, 18), 6)], mezcla(piel, luz, 0.15))
-    trazo(c, [P(10, 17), P(28, 24), P(44, 23)], 3, mezcla(piel, luz, 0.55))
-    trazo(c, [P(22, 13), P(28, 16), P(34, 15)], 2.5, mezcla(piel, sombra, 0.6))
-    c.forma(suave([P(44, 20), P(51, 22), P(54, 17), P(47, 14)], 4), mezcla(piel, luz, 0.45))  # uña
+    dibujar_mano(c, vista, huesos, piel, sombra, luz, dedos=["pulgar"])
+    nudillo = vista((PALMA, 0.0, 0.0))
+    c = pieza(f"dedos {lado}", padre=f"mano-{lado}", grosor=0.6, pivote=[nudillo[0], nudillo[1]])
+    dibujar_mano(c, vista, huesos, piel, sombra, luz, dedos=list(DEDO), palma=False)
+
+
+@functools.lru_cache
+def rodear(radio, grueso=1.3):
+    """La flexión de cada dedo que rodea un asta de `radio` (en largos de mano) apoyada en
+    la palma: sus articulaciones quedan a un radio de asta más uno de dedo del eje, con
+    los ángulos que mejor lo cumplen (de 5 en 5 grados). Devuelve la flexión y el eje
+    del asta (s, n)."""
+    eje = (PALMA - 0.05, -(0.06 + radio))
+    flexion = {}
+    for nombre, (_, _, _, r, _) in DEDO.items():
+        lejos = radio + r * grueso
+
+        def error(f):
+            puntos = esqueleto({**{d: (0, 0, 0) for d in DEDO}, nombre: f}, PUNO["pulgar"])[nombre][1:]
+            return sum((math.hypot(p[0] - eje[0], p[2] - eje[1]) - lejos) ** 2 for p in puntos)
+        flexion[nombre] = min(((a, b, c) for a in range(0, 115, 5) for b in range(20, 125, 5) for c in range(10, 85, 5)), key=error)
+    return flexion, eje
+
+
+def puno(c, muneca, antebrazo, asta, radio, piel, sombra, luz, largo=105, giro=55):
+    """Puño cerrado sobre un asta, visto desde los dedos: el asta (`asta`: un punto y hacia
+    dónde sigue; el índice va de ese lado) cruza la palma bajo los nudillos y los dedos la
+    rodean por delante. La mano agarra el asta donde le queda más cerca la `muneca`, del
+    lado del `antebrazo` (dx, dy), y la palma llega hasta la muñeca. `giro`: grados que el
+    puño rueda sobre el asta (positivo: se ven más los nudillos). Lo que queda detrás del
+    asta no se dibuja."""
+    (ox, oy), d = asta
+    ax, ay = _norma(d)
+    t = (muneca[0] - ox) * ax + (muneca[1] - oy) * ay
+    agarre = (ox + ax * t, oy + ay * t)
+    bx, by = antebrazo
+    px, py = (-ay, ax) if -ay * bx + ax * by > 0 else (ay, -ax)
+    g = math.radians(giro)
+    vista = Vista((0.0, 0.0), largo, (px, py), 0, (ax, ay))
+    vista.es = (px * math.cos(g), py * math.cos(g), math.sin(g))
+    vista.ew = (ax, ay, 0.0)
+    vista.en = (px * math.sin(g), py * math.sin(g), -math.cos(g))
+    flexion, (s0, n0) = rodear(radio / largo)
+    centro = (s0, 0.0, n0)  # donde el asta cruza la palma
+    q = vista(centro)
+    vista.o = (agarre[0] - q[0], agarre[1] - q[1])
+    huesos = esqueleto(flexion, PUNO["pulgar"])
+    z = vista(centro)[2]
+
+    def oculto(p):
+        return p[2] < z and abs((p[0] - agarre[0]) * -ay + (p[1] - agarre[1]) * ax) < radio * 1.05
+    r = 0.14 * largo
+    dibujar_mano(c, vista, huesos, piel, sombra, luz, oculto=oculto,
+                 muneca=[(muneca[0] + px * r * e - bx / math.hypot(bx, by) * r * 0.4, muneca[1] + py * r * e - by / math.hypot(bx, by) * r * 0.4) for e in (-1, 1)])

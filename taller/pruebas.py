@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from taller.figura import DIBUJO, Figura, Medidas
 from taller.lienzo import Motivo
+from taller.manos import DEDO, PUNO, esqueleto, rodear
 from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
 
@@ -149,6 +150,16 @@ class Caminar(unittest.TestCase):
         prueba de arriba no estaría midiendo nada."""
         caminata = Caminata(DIBUJO, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))
         self.assertGreater(resbalon(piernas(ALTA), caminata), 10 * TOLERANCIA)
+
+    def test_el_puno_rodea_el_asta(self):
+        """Cada articulación de los dedos del puño queda a un radio de asta más uno de dedo
+        del eje (con 2 % del largo de margen): ni lo atraviesa ni se despega."""
+        radio = 12.5 / 105
+        flexion, (s0, n0) = rodear(radio)
+        huesos = esqueleto(flexion, PUNO["pulgar"])
+        for dedo, (_, _, _, r, _) in DEDO.items():
+            for p in huesos[dedo][1:]:
+                self.assertAlmostEqual(math.hypot(p[0] - s0, p[2] - n0), radio + r * 1.3, delta=0.02, msg=dedo)
 
 
 if __name__ == "__main__":
