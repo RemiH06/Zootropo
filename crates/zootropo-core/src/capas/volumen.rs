@@ -113,6 +113,12 @@ pub struct PiezaVolumen {
     /// esquina (un dibujo sobre papel).
     #[serde(default, skip_serializing_if = "es_falso")]
     pub completa: bool,
+    /// Es la misma piel que su padre (pantorrilla y muslo, pie y pantorrilla): no le
+    /// gana encima donde se tapan. Se unen como dos volúmenes que se tocan: la silueta
+    /// sigue entera, sin la orilla ni la línea de la hija sobre el padre, y donde se
+    /// cruzan queda el pliegue. Necesita `padre`.
+    #[serde(default, skip_serializing_if = "es_falso")]
+    pub piel: bool,
     /// Forma del corte de la pieza. Se omite en `globo`.
     #[serde(default, skip_serializing_if = "Perfil::es_globo")]
     pub perfil: Perfil,
@@ -229,6 +235,7 @@ impl PiezaVolumen {
             detalle: false,
             recorte: None,
             completa: false,
+            piel: false,
             perfil: Perfil::Globo,
             radio: None,
             relieve: Vec::new(),
@@ -336,6 +343,12 @@ impl ParametrosVolumen {
             {
                 return Err(error!(
                     "volumen: pieza {}: el radio de un punto de relieve va de 4 a 4096",
+                    p.id
+                ));
+            }
+            if p.piel && (p.detalle || p.padre.is_none()) {
+                return Err(error!(
+                    "volumen: pieza {}: «piel» es para una pieza sólida con padre",
                     p.id
                 ));
             }
@@ -554,6 +567,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> 
             detalles: detalles_de(p, bases, &pieza.id, &quietos),
             padre: pieza.padre.as_deref().and_then(indice),
             pivote: pieza.pivote,
+            piel: pieza.piel,
         })
         .collect();
     Ok((solidas.iter().map(|q| q.id.clone()).collect(), Muneco::nuevo(entradas)?))

@@ -38,7 +38,9 @@ use std::path::Path;
 /// - 8: capas `dunas`, el acabado `cine` de una toma y la `onda` de una pieza. Lo de antes no cambia.
 /// - 9: la `capa` de un asset, que lee el PNG de adentro de un `.ora`. Sin ella, el
 ///   asset es el archivo completo, como antes.
-pub const VERSION: u32 = 9;
+/// - 10: la `piel` de una pieza de un muñeco, que se une con su padre sin ganarle
+///   encima. Sin ella, todo sale como antes.
+pub const VERSION: u32 = 10;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

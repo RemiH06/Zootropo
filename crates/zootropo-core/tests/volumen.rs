@@ -184,6 +184,11 @@ fn validacion() {
     assert!(con_radio(Perfil::Bisel, 0.0).unwrap_err().0.contains("fuera de"));
     assert!(con_radio(Perfil::Lamina, 6.0).is_ok());
 
+    // `piel` pide un padre.
+    let (mut sin_padre, _) = proyecto(&volumen_json(&ParametrosVolumen::default()), "");
+    sin_padre.escenas[0].tomas[0].capas[0].volumen.as_mut().unwrap().piezas[0].piel = true;
+    assert!(sin_padre.validar().unwrap_err().0.contains("«piel»"));
+
     // Una pista por pieza: la pieza existe y solo anima giro, inclinacion o rotacion.
     let con_pista = |parametro: &str, pieza: &str| {
         let pista = format!(
@@ -547,6 +552,11 @@ mod piezas {
 
     /// Con `cosido`, la cola y la cabeza van cosidas al cuerpo.
     fn muneco_con(cosido: bool) -> Muneco {
+        muneco_de(cosido, false)
+    }
+
+    /// Con `piel`, además, la cabeza es la misma piel que el cuerpo.
+    fn muneco_de(cosido: bool, piel: bool) -> Muneco {
         let (piezas, ojos) = capas();
         let entradas = piezas
             .into_iter()
@@ -559,6 +569,7 @@ mod piezas {
                 bisel: None,
                 relieve: Vec::new(),
                 padre: (cosido && i != 1).then_some(1),
+                piel: piel && i == 2,
                 pivote: None,
                 detalles: if i == 2 {
                     vec![Detalle {
@@ -659,6 +670,25 @@ mod piezas {
         assert_eq!(m.piezas[2].profundidad, m.piezas[1].profundidad);
         assert_eq!(m.piezas[0].profundidad, m.piezas[1].profundidad);
         assert!(m.piezas[2].sesgo > 0.0 && m.piezas[0].sesgo <= 0.0);
+    }
+
+    /// Con `piel`, la cabeza no le gana al cuerpo donde se tapan (su sesgo no cuenta
+    /// contra él): se unen por profundidad. Cerca de la orilla de abajo de la cabeza el cuerpo es más grueso y
+    /// se ve él; en el centro de la cabeza, ella. Sin `piel`, ahí gana la cabeza.
+    #[test]
+    fn la_piel_se_une_sin_ganarle_al_padre() {
+        let (cosida, piel) = (muneco_con(true), muneco_de(true, true));
+        assert_eq!((piel.piezas[2].piel, cosida.piezas[2].piel), (1, 2));
+        assert_eq!(piel.piezas[2].sesgo, cosida.piezas[2].sesgo);
+        let color = |r: &[u8], x: usize, y: usize| r[(y * LADO as usize + x) * 4..][..3].to_vec();
+        let (cuerpo, cabeza) = (vec![0x7a, 0x97, 0xc9], vec![0xed, 0xa9, 0x7a]);
+        let (a, b) = (dibujar(&cosida, 0.0), dibujar(&piel, 0.0));
+        assert_eq!(color(&a, 256, 246), cabeza);
+        assert_eq!(color(&b, 256, 246), cuerpo);
+        assert_eq!(color(&b, 256, 190), cabeza);  // bajo los ojos, que son un detalle
+        // La silueta es la misma: la piel no quita ni pone pixeles.
+        let alfa = |r: &[u8]| r.chunks(4).map(|p| p[3] > 0).collect::<Vec<_>>();
+        assert_eq!(alfa(&a), alfa(&b));
     }
 
     /// RF-V2-04: la cabeza ladeada 20° sobre su pivote, con el muñeco a −30°, 0° y 30°,

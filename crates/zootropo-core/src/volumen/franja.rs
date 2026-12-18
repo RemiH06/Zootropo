@@ -64,6 +64,26 @@ pub(super) struct Pasada<'a> {
     pub(super) grano: f64,
     pub(super) caja: [usize; 4],
     pub(super) ancho_m: usize,
+    /// Por id de puesta (0: vacía), su piel y su sesgo en muestras de pantalla.
+    pub(super) pieles: Vec<(usize, f32)>,
+}
+
+/// La prueba de profundidad: quién ganó cada muestra y de qué piel es cada pieza.
+/// Entre piezas de la misma piel se comparan las superficies sin sesgo, así se unen;
+/// con las demás, con él, como dibujó el artista.
+struct Prueba<'a> {
+    dueno: Vec<u16>,
+    pieles: &'a [(usize, f32)],
+}
+
+impl Prueba<'_> {
+    fn gana(&self, i: usize, z: f32, guardada: f32, id: u16) -> bool {
+        let d = self.dueno[i];
+        if d == id || d == 0 || self.pieles[d as usize].0 != self.pieles[id as usize].0 {
+            return z > guardada;
+        }
+        z - self.pieles[id as usize].1 > guardada - self.pieles[d as usize].1
+    }
 }
 
 impl Pasada<'_> {
@@ -84,8 +104,12 @@ impl Pasada<'_> {
             caja: [self.caja[0], 0, self.caja[2], 0],
             ancho_m: self.ancho_m,
         };
-        self.superficie(profundidad, color, normal, ids, tam, propia);
-        self.casco(profundidad, color, ids, tam, propia);
+        let mut prueba = Prueba {
+            dueno: vec![0; profundidad.len()],
+            pieles: &self.pieles,
+        };
+        self.superficie(profundidad, color, normal, ids, tam, propia, &mut prueba);
+        self.casco(profundidad, color, ids, tam, propia, &mut prueba);
     }
 
     /// De la pieza de arriba a la de abajo: lo que queda tapado falla la prueba de
@@ -98,6 +122,7 @@ impl Pasada<'_> {
         ids: &mut [u16],
         tam: (usize, usize, usize),
         propia: acabado::Zona,
+        prueba: &mut Prueba,
     ) {
         let Pasada {
             puestas,
@@ -123,7 +148,7 @@ impl Pasada<'_> {
                 let cb = idx.map(|i| p.comba[i]);
                 let u = idx.map(|i| pieza.vertices[i].u);
                 let uv = idx.map(|i| pieza.vertices[i].uv);
-                rasterizar(profundidad, tam, v, true, |i, b| {
+                rasterizar(profundidad, tam, v, true, (&mut *prueba, id), |i, b| {
                     let base = match estilo.color {
                         Some(c) => c.0,
                         None => {
@@ -174,6 +199,7 @@ impl Pasada<'_> {
         ids: &mut [u16],
         tam: (usize, usize, usize),
         propia: acabado::Zona,
+        prueba: &mut Prueba,
     ) {
         let (_, desde, hasta) = tam;
         let (estilo, pintado) = (self.estilo, self.pintado);
@@ -188,7 +214,7 @@ impl Pasada<'_> {
                     continue;
                 }
                 if !pintado {
-                    rasterizar(profundidad, tam, v, false, |i, _| color[i] = tinta);
+                    rasterizar(profundidad, tam, v, false, (&mut *prueba, p.id), |i, _| color[i] = tinta);
                     continue;
                 }
                 // La línea es el color de su pieza, oscurecido hacia la tinta.
@@ -197,7 +223,7 @@ impl Pasada<'_> {
                 let y = (y.max(0.0) as usize).min(tex.alto as usize - 1);
                 let c = estilo.color.map_or(tex.pixeles[y * tex.ancho as usize + x], |c| c.0);
                 let linea = [0, 1, 2].map(|k| ((c[k] as u32 * 30 + tinta[k] as u32 * 70) / 100) as u8);
-                rasterizar(profundidad, tam, v, false, |i, _| {
+                rasterizar(profundidad, tam, v, false, (&mut *prueba, p.id), |i, _| {
                     color[i] = [linea[0], linea[1], linea[2], 255];
                     ids[propia.local(i)] = acabado::TINTA;
                 });
@@ -222,6 +248,7 @@ fn rasterizar(
     (ancho_m, desde, hasta): (usize, usize, usize),
     v: [[f64; 3]; 3],
     frente: bool,
+    (prueba, id): (&mut Prueba, u16),
     mut escribir: impl FnMut(usize, [f64; 3]),
 ) {
     let area = (v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[1][1] - v[0][1]) * (v[2][0] - v[0][0]);
@@ -266,8 +293,9 @@ fn rasterizar(
             let b = [e[0] / area, e[1] / area, e[2] / area];
             let z = (b[0] * v[0][2] + b[1] * v[1][2] + b[2] * v[2][2]) as f32;
             let i = (y - desde) * ancho_m + x;
-            if z > profundidad[i] {
+            if prueba.gana(i, z, profundidad[i], id) {
                 profundidad[i] = z;
+                prueba.dueno[i] = id;
                 escribir(i, b);
             }
         }

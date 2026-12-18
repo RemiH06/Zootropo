@@ -65,6 +65,10 @@ pub struct Pieza {
     /// Punto sobre el que gira, en pixeles del lienzo (z: su plano medio).
     pub pivote: [f64; 3],
     pub padre: Option<usize>,
+    /// La primera pieza de su piel: sube por los padres mientras la pieza es `piel`.
+    /// Entre piezas de la misma piel la prueba de profundidad no cuenta el sesgo; sin
+    /// `piel`, cada pieza es su propia piel.
+    pub piel: usize,
     /// Cómo ondea en el cuadro que sigue; `None`, rígida.
     pub tela: Option<Tela>,
     /// Las pinceladas ya hechas: las suyas no cambian de un cuadro a otro, y las de su
@@ -163,6 +167,8 @@ pub struct EntradaPieza {
     pub padre: Option<usize>,
     /// Sin él: el centro de lo que la pieza comparte con su padre, o el de su caja.
     pub pivote: Option<[f64; 2]>,
+    /// Misma piel que el padre: entre ellos la profundidad no cuenta el sesgo.
+    pub piel: bool,
 }
 
 /// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
@@ -236,6 +242,12 @@ impl Muneco {
             }
             pieza.sesgo = prueba[i] - d;
             pieza.padre = e.padre;
+            // Sin ciclos: los padres ya se recorrieron arriba.
+            let mut j = i;
+            while let (true, Some(p)) = (entradas[j].piel, entradas[j].padre) {
+                j = p;
+            }
+            pieza.piel = j;
             pieza.hechos = e.imagen.trazos.clone();
             pieza.pegar(e.origen, &e.detalles);
             let centro = match (e.pivote, e.padre) {
@@ -405,6 +417,7 @@ impl Pieza {
             sesgo: 0.0,
             pivote: [0.0, 0.0, profundidad],
             padre: None,
+            piel: 0,
             tela: None,
             trazos: Mutex::new(None),
             hechos: Arc::default(),

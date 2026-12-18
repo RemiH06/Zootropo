@@ -95,6 +95,8 @@ export interface PiezaVolumen {
   recorte?: string;
   /** Toda la imagen es la pieza, aunque sea opaca (un cielo). */
   completa?: boolean;
+  /** Misma piel que su padre: se une con él, sin ganarle encima. */
+  piel?: boolean;
   perfil?: Perfil;
   radio?: number;
   relieve?: PuntoRelieve[];
@@ -189,7 +191,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 9;
+export const VERSION = 10;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';

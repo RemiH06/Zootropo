@@ -78,7 +78,9 @@ def miembro(c, nudos, color, pasos=14):
 class Figura:
     """Un cuerpo cosido por articulaciones: cadera → muslo → pantorrilla → pie, y cadera →
     torso → cuello y brazos. Cada parte crea su pieza (con su padre y su pivote), pinta el
-    cuerpo y devuelve la capa para vestirla; todo se da en coordenadas del dibujo."""
+    cuerpo y devuelve la capa para vestirla; todo se da en coordenadas del dibujo. Las
+    articulaciones (hombro, codo, rodilla, tobillo, dedos y cuello) van con `piel`: la
+    hija no le gana encima al padre, se unen sin costura."""
 
     def __init__(self, m, medidas=DIBUJO):
         self.m, self.medidas = m, medidas
@@ -106,7 +108,7 @@ class Figura:
     def pie(self, lado, color, dedos=False):
         """El pie, que gira en el tobillo. Con `dedos`, acaba en la bola y los dedos van
         en su propia pieza (`dedos`), que se dibuja antes para que el pie tape la unión."""
-        c = self.tramo(f"pie {lado}", "tobillo", padre=f"pantorrilla-{lado}", grosor=0.8)
+        c = self.tramo(f"pie {lado}", "tobillo", padre=f"pantorrilla-{lado}", grosor=0.8, piel=True)
         if dedos:
             c.forma(suave([(976, 1480), (1022, 1478), (1040, 1506), (1078, 1518), (1092, 1536), (1082, 1556), (1040, 1556), (980, 1556), (962, 1536), (966, 1506)]), color)
         else:
@@ -118,12 +120,12 @@ class Figura:
         talón sube."""
         a0, a = DIBUJO.tobillo, self.medidas.tobillo
         b = self.medidas.bola
-        c = Pluma(self.m.pieza(f"dedos pie {lado}", padre=f"pie-{lado}", grosor=0.8, pivote=[a[0] + b[0], a[1] + b[1]]), 1.0, 0.0 + (a[0] - a0[0]), 0.0 + (a[1] - a0[1]))
+        c = Pluma(self.m.pieza(f"dedos pie {lado}", padre=f"pie-{lado}", grosor=0.8, piel=True, pivote=[a[0] + b[0], a[1] + b[1]]), 1.0, 0.0 + (a[0] - a0[0]), 0.0 + (a[1] - a0[1]))
         c.forma(suave([(1066, 1520), (1086, 1521), (1112, 1538), (1108, 1552), (1068, 1556)]), color)
         return c
 
     def pantorrilla(self, lado, color):
-        c = self.tramo(f"pantorrilla {lado}", "rodilla", "tobillo", padre=f"muslo-{lado}", grosor=0.7)
+        c = self.tramo(f"pantorrilla {lado}", "rodilla", "tobillo", padre=f"muslo-{lado}", grosor=0.7, piel=True)
         miembro(c, carne((1000, 1274), (1000, 1502), PANTORRILLA), color)
         return c
 
@@ -145,7 +147,7 @@ class Figura:
         return c
 
     def cuello(self, piel, sombra):
-        c = self.pieza("cuello", padre="torso", grosor=0.75, pivote=(998, 730))
+        c = self.pieza("cuello", padre="torso", grosor=0.75, piel=True, pivote=(998, 730))
         miembro(c, [(1004, 640, 25), (1003, 690, 26), (996, 752, 34)], piel)
         c.velo([(990, 630), (1040, 640), (1034, 676), (1000, 690)], sombra, 0.85, 8)
         return c
@@ -153,7 +155,7 @@ class Figura:
     def antebrazo(self, lado, codo, mano, piel):
         """Del `codo` a la muñeca (`mano`). Devuelve la capa y `en(s)`, el punto a `s` del
         antebrazo, para vestirlo y ponerle la mano."""
-        c = self.pieza(f"antebrazo {lado}", padre=f"brazo-{lado}", grosor=0.75, pivote=codo)
+        c = self.pieza(f"antebrazo {lado}", padre=f"brazo-{lado}", grosor=0.75, piel=True, pivote=codo)
         dx, dy = mano[0] - codo[0], mano[1] - codo[1]
         en = lambda s: (codo[0] + dx * s, codo[1] + dy * s)
         miembro(c, carne(codo, mano, ANTEBRAZO), piel)
@@ -167,7 +169,7 @@ class Figura:
         return c
 
     def brazo(self, lado, codo, piel, sombra):
-        c = self.pieza(f"brazo {lado}", padre=f"clavicula-{lado}", grosor=0.75, pivote=HOMBRO)
+        c = self.pieza(f"brazo {lado}", padre=f"clavicula-{lado}", grosor=0.75, piel=True, pivote=HOMBRO)
         h = HOMBRO
         miembro(c, carne(h, codo, BRAZO), piel)
         c.velo([(h[0] - 40, h[1]), (h[0] - 12, h[1]), (codo[0] - 8, codo[1] + 20), (codo[0] - 40, codo[1] + 10)], sombra, 0.7, 10)

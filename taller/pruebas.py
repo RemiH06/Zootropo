@@ -190,6 +190,20 @@ class Caminar(unittest.TestCase):
         atras, adelante = lados([(1000, 1274, 30), (1000, 1502, 30)])
         self.assertAlmostEqual(atras, adelante, delta=0.5)
 
+    def test_las_articulaciones_son_piel(self):
+        """Hombro, codo, muñeca, rodilla, tobillo, dedos del pie y cuello se unen con su
+        padre sin costura; la cabeza, los dedos de la mano y la ropa siguen encima."""
+        from taller.personajes import constantina as c
+        piezas = c.cuerpo(0.1).piezas
+        piel = {n for n, a in piezas.items() if a.get("piel")}
+        self.assertIn("mano-lejano", piel)  # la muñeca; el puño cercano va pintado en el antebrazo
+        self.assertNotIn("dedos-lejano", piel)
+        for lado, l2 in (("lejano", "lejana"), ("cercano", "cercana")):
+            self.assertLessEqual({f"brazo-{lado}", f"antebrazo-{lado}", f"pantorrilla-{l2}", f"pie-{l2}", f"dedos-pie-{l2}"}, piel)
+        self.assertIn("cuello", piel)
+        self.assertTrue(piel.isdisjoint({"cabeza", "asta", "embozo", "muslo-cercana"}))
+        self.assertTrue(all(piezas[n].get("padre") for n in piel))
+
     def test_el_hombro_se_mece_con_el_brazo(self):
         """El brazo cuelga de la clavícula, que lleva el hombro adelante cuando el brazo
         suelto va adelante, y el cercano, que carga la guadaña, al revés."""

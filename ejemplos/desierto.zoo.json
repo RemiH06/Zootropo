@@ -1,5 +1,5 @@
 {
- "version": 9,
+ "version": 10,
  "fps": 24,
  "resolucion": [
   1920,
@@ -18,7 +18,7 @@
    "id": "caminante-antebrazo-lejano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "antebrazo-lejano",
-   "hash": "sha256:6d7ee4d8389c6b2e1e0abd6cb06eb9f927e2a38c75efb8f16b4bf417b6693fc9"
+   "hash": "sha256:38bd452e0ab4580a67e582e29d9e3ef75340a397b5675934b1e06b2c6aa265b6"
   },
   {
    "id": "caminante-mano-lejano",
@@ -42,31 +42,31 @@
    "id": "caminante-dedos-pie-lejana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "dedos-pie-lejana",
-   "hash": "sha256:784057d09fce78f5f5b1834f5aaeff62abb07e4f96dc17bde176d57ed2b8c0a8"
+   "hash": "sha256:bad7324fce6e85b016ee41c37f245ada348d7218b9162c1c215333f7b048329a"
   },
   {
    "id": "caminante-pie-lejana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pie-lejana",
-   "hash": "sha256:183aa87f8fabbea34ffd9df908a85d577e296c35456f8752ff8424f5e36d44de"
+   "hash": "sha256:d2cdede9d5fa58b3a88605917e8619b19d8b718b9e35db64aa0441c0c7826dd6"
   },
   {
    "id": "caminante-pantorrilla-lejana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pantorrilla-lejana",
-   "hash": "sha256:f15baaa636943e1a2c8cd5efdffabf83d00b33b0df3bb8fb36cabb0ae7b01114"
+   "hash": "sha256:0e873517186b3bdc5e4c9d39a09fb23b42a7fbe9b9f258525c73b587d1ddab11"
   },
   {
    "id": "caminante-muslo-lejana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "muslo-lejana",
-   "hash": "sha256:6a896f5251a50ba89074ea747b5b2c9a45e86d7616e10de26c8b5d7cd2ddda50"
+   "hash": "sha256:43bbbeaacb3817703f514c2794c282d2b3c637ffa352f5ed12ed0c385893284c"
   },
   {
    "id": "caminante-manto-2",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "manto-2",
-   "hash": "sha256:8a75d869a7e89cd98e5c21ed01a9c790e78b5dcf8f499728f14320e32c87f873"
+   "hash": "sha256:6cd138c17f5f101d040a4ad80b56020a05d08c8d59c4a7011bd445dfe66250a7"
   },
   {
    "id": "caminante-cuello",
@@ -156,49 +156,49 @@
    "id": "caminante-torso",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "torso",
-   "hash": "sha256:c953e0cb2afb99577af6bb98ab86722161b3f1e7282130a32bf5162390d84f41"
+   "hash": "sha256:3b2ea3286ba999c69cbaadf24cde19430cef872486eac5a2e254ad137feffcec"
   },
   {
    "id": "caminante-cadera",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "cadera",
-   "hash": "sha256:776d4d81b704784de664e384a063e7335f05eefb2640f2cc0ee464c23f6565f1"
+   "hash": "sha256:5cab7cf32bd06ea4ee340477608d9bc91e5ae38132de4089252e9527a3868fbd"
   },
   {
    "id": "caminante-dedos-pie-cercana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "dedos-pie-cercana",
-   "hash": "sha256:9b0b48db3fa2a7d3e823951418c71b09c6ddfc0e91222443600f0ed49a9a859e"
+   "hash": "sha256:475056b9f83d13ce7e5469a567e6a29c0ec931ff46afc25e839a14c3a0bb66e7"
   },
   {
    "id": "caminante-pie-cercana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pie-cercana",
-   "hash": "sha256:7c091c75eb389e73bdde56913785392b373d2a3a6a0e20d3da7b1f1a3bca2b95"
+   "hash": "sha256:5ed41bd80744e45dcd2b7fa0676cf2c2e4c1cf1a7a2c9b3ecb02fa563ec905a7"
   },
   {
    "id": "caminante-pantorrilla-cercana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pantorrilla-cercana",
-   "hash": "sha256:a7e9240b3a3b92cd3c4238e8748839d5a0cbfcb2f7d72e5375b52f4aee8e269a"
+   "hash": "sha256:c7e92a5ac48490dcca42e664bb04dca9e39fc41e25f66c9e6c9bb185a0171d57"
   },
   {
    "id": "caminante-muslo-cercana",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "muslo-cercana",
-   "hash": "sha256:b3d7a51bd70453f760930619eed198c00881d1a3b4ed4a106d8827dd3e94118b"
+   "hash": "sha256:7dbf1b12b95821fa64b0d5f3b6044c53bf8f095523d9186469d0e3efe146ba30"
   },
   {
    "id": "caminante-faldon-atras",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "faldon-atras",
-   "hash": "sha256:44b72a63da4ceb8cddbc0db6fe969decff82273c4360e4bf50c637fcfed71dbd"
+   "hash": "sha256:498362fbcad976943178fc64edca0f358bf8388d3552fb037b6623b8ed5125c4"
   },
   {
    "id": "caminante-faldon-frente",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "faldon-frente",
-   "hash": "sha256:c8f3acd91e4f0c732c5ddc5c779d7489a11a9f6e88e5c908518874d198e86cea"
+   "hash": "sha256:e4096511883c2a10e586289e02fd21d1d17c029b006eb01dbd6a8ab768184db7"
   },
   {
    "id": "caminante-pluma-1",
@@ -222,7 +222,7 @@
    "id": "caminante-faja",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "faja",
-   "hash": "sha256:006d34730967c971a08e68bb8ec29feb533686102ff13ade476eaf0bbaf4b967"
+   "hash": "sha256:428a95ef1c4b1d5946ba5f9b51dfc5a6afffa2f85844df9d085d45d54da85eff"
   },
   {
    "id": "caminante-clavicula-cercano",
@@ -234,13 +234,13 @@
    "id": "caminante-hoja",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "hoja",
-   "hash": "sha256:456b992026420619cb90478ed0d922cb808454af1235b2348b073af077d320b7"
+   "hash": "sha256:956fb718fa2c56db5555f35025361515ce6a55512cf681ab5ea954a6796abeaa"
   },
   {
    "id": "caminante-asta",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "asta",
-   "hash": "sha256:7d3fdb827792adc898f8505f09676d5feefd42cd66989d2fd1603b58264b67fc"
+   "hash": "sha256:a3dbb03570471381cd7015460375e0a11245650ce3623698e0b297ce06db576a"
   },
   {
    "id": "caminante-cadena",
@@ -252,19 +252,19 @@
    "id": "caminante-antebrazo-cercano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "antebrazo-cercano",
-   "hash": "sha256:51b5a2ec3f95086ed401635053e65ae661da9bc210889487e1181227d5af5f8d"
+   "hash": "sha256:7636be622cd951a0705caae7028f96788ad220f98bf948ea0dad11aa52d2ed04"
   },
   {
    "id": "caminante-brazo-cercano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "brazo-cercano",
-   "hash": "sha256:e3e4a725b82fb7d41c6fdc9afe7e83c027797d10b82f33d8119d56088115b101"
+   "hash": "sha256:a30db9c0a081deeff336ff1fccac83f1a4740ceff7f2408b795ec030235fcae7"
   },
   {
    "id": "caminante-manto",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "manto",
-   "hash": "sha256:580f86f53d153801c9cf0b4925ef551d723cbff5f3786d44edd04664001b2ab1"
+   "hash": "sha256:4584db7d203e4cc4ec3db8fe3df9ebfea7ce2b5978c86d25431e5993cc76e6c2"
   },
   {
    "id": "caminante-embozo",
@@ -1143,6 +1143,7 @@
           ],
           "padre": "brazo-lejano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            968,
            920
@@ -1157,6 +1158,7 @@
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
+          "piel": true,
           "pivote": [
            990,
            1050
@@ -1185,6 +1187,7 @@
           ],
           "padre": "clavicula-lejano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            990,
            770
@@ -1199,6 +1202,7 @@
           ],
           "padre": "pie-lejana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1074,
            1546
@@ -1213,6 +1217,7 @@
           ],
           "padre": "pantorrilla-lejana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1000,
            1502
@@ -1227,6 +1232,7 @@
           ],
           "padre": "muslo-lejana",
           "grosor": 0.7,
+          "piel": true,
           "pivote": [
            1000,
            1274
@@ -1250,7 +1256,7 @@
           "id": "manto-2",
           "fuente": "caminante-manto-2",
           "origen": [
-           495,
+           510,
            704
           ],
           "padre": "torso",
@@ -1277,6 +1283,7 @@
           ],
           "padre": "torso",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            998,
            730
@@ -1544,6 +1551,7 @@
           ],
           "padre": "pie-cercana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1074,
            1546
@@ -1558,6 +1566,7 @@
           ],
           "padre": "pantorrilla-cercana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1000,
            1502
@@ -1572,6 +1581,7 @@
           ],
           "padre": "muslo-cercana",
           "grosor": 0.7,
+          "piel": true,
           "pivote": [
            1000,
            1274
@@ -1772,14 +1782,15 @@
           "id": "antebrazo-cercano",
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
-           1022,
-           802
+           995,
+           803
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
-           1042,
-           912
+           1015,
+           919
           ]
          },
          {
@@ -1791,6 +1802,7 @@
           ],
           "padre": "clavicula-cercano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            990,
            770
@@ -1800,7 +1812,7 @@
           "id": "manto",
           "fuente": "caminante-manto",
           "origen": [
-           609,
+           581,
            688
           ],
           "padre": "torso",
@@ -18376,6 +18388,7 @@
           ],
           "padre": "brazo-lejano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            968,
            920
@@ -18390,6 +18403,7 @@
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
+          "piel": true,
           "pivote": [
            990,
            1050
@@ -18418,6 +18432,7 @@
           ],
           "padre": "clavicula-lejano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            990,
            770
@@ -18432,6 +18447,7 @@
           ],
           "padre": "pie-lejana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1074,
            1546
@@ -18446,6 +18462,7 @@
           ],
           "padre": "pantorrilla-lejana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1000,
            1502
@@ -18460,6 +18477,7 @@
           ],
           "padre": "muslo-lejana",
           "grosor": 0.7,
+          "piel": true,
           "pivote": [
            1000,
            1274
@@ -18483,7 +18501,7 @@
           "id": "manto-2",
           "fuente": "caminante-manto-2",
           "origen": [
-           495,
+           510,
            704
           ],
           "padre": "torso",
@@ -18510,6 +18528,7 @@
           ],
           "padre": "torso",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            998,
            730
@@ -18777,6 +18796,7 @@
           ],
           "padre": "pie-cercana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1074,
            1546
@@ -18791,6 +18811,7 @@
           ],
           "padre": "pantorrilla-cercana",
           "grosor": 0.8,
+          "piel": true,
           "pivote": [
            1000,
            1502
@@ -18805,6 +18826,7 @@
           ],
           "padre": "muslo-cercana",
           "grosor": 0.7,
+          "piel": true,
           "pivote": [
            1000,
            1274
@@ -19005,14 +19027,15 @@
           "id": "antebrazo-cercano",
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
-           1022,
-           802
+           995,
+           803
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
-           1042,
-           912
+           1015,
+           919
           ]
          },
          {
@@ -19024,6 +19047,7 @@
           ],
           "padre": "clavicula-cercano",
           "grosor": 0.75,
+          "piel": true,
           "pivote": [
            990,
            770
@@ -19033,7 +19057,7 @@
           "id": "manto",
           "fuente": "caminante-manto",
           "origen": [
-           609,
+           581,
            688
           ],
           "padre": "torso",

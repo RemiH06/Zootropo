@@ -130,7 +130,7 @@ def main():
         tomas.append(f(assets))
     # El humo sale de abajo del cuadro.
     tomas[2]["capas"][2]["parametros"].update(x=-0.3, y=0.5)
-    proyecto = dict(version=9, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
+    proyecto = dict(version=10, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
                     escenas=[dict(id="desierto", nombre="Páramo carmesí", tomas=tomas)])
     (EJEMPLOS / "desierto.zoo.json").write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(assets)} piezas")

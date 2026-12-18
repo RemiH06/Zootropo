@@ -15,7 +15,7 @@ import sys
 from taller.actuacion import pista
 from taller.cara import de_perfil, oreja
 from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
-from taller.lienzo import Motivo, Pluma, elipse, previa, suave
+from taller.lienzo import SS, Motivo, Pluma, elipse, previa, suave
 from taller.manos import mano_suelta, mezclar, puno
 from taller.calco import MUYBRIDGE, Calco
 from taller.paleta import mezcla
@@ -148,8 +148,11 @@ PELVIS = (4.0, 5.0)
 CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=PELVIS, dedos=True)
 INCLINA = 7.5  # grados que el torso va hacia adelante; en la lámina no se mece más que el ruido
 CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como está dibujado
-# El cercano: el puño, sobre el asta; el codo, donde el brazo mide lo mismo que el suelto.
-CODO_CERCANO, MANO_CERCANA = (1042, 912), (1150, 852)
+# El cercano: el puño, sobre el asta (a `AGARRE` de ella), en diagonal sobre la palma
+# (`DIAGONAL` grados), así la muñeca no se dobla de más hacia el pulgar; el antebrazo acaba
+# en la muñeca de la mano y el codo queda donde el brazo mide lo mismo que antes.
+AGARRE, DIAGONAL = 0.02, 25.0
+CODO_CERCANO, MANO_CERCANA = (1015, 919), (1124, 861)
 HOMBRO_MECE = (5.0, 3.0)  # px que la clavícula lleva el hombro adelante y atrás: suelto, cargando
 
 
@@ -263,6 +266,25 @@ def guadana(fig, padre, azar):
             q = en_asta(b + (a - b) * (k + 0.5) / 3)
             c.linea([(q[0] - 6, q[1] - 3), (q[0] + 6, q[1] + 3)], 11 if k % 2 else 15, "#8c8a84")
     vendas(c, en_asta(0.22), en_asta(0.34), 15, 13, azar, 0.5, VENDAS, TINTA)
+    return c
+
+
+def sombra_de_puno(asta, pintura):
+    """Sombra de contacto: el asta se oscurece donde entra y sale del puño, como si la
+    mano la apretara. Una franja difusa del tramo que tapa la mano, un poco más ancha:
+    lo de debajo no se ve y a los lados queda la sombra que se desvanece."""
+    im, ids, (x0, y0) = pintura
+    _, k, ox, oy = asta.pixeles()
+    dx, dy = CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1]
+    l = math.hypot(dx, dy)
+    ys, xs = (ids >= 0).nonzero()
+    tramo = []
+    for x, y in zip(xs, ys):  # de pixel de la capa a punto del dibujo, sobre el eje del asta
+        px, py = ((x0 + x + 0.5) / SS - ox) / k - PUNO[0], ((y0 + y + 0.5) / SS - oy) / k - PUNO[1]
+        if abs(px * dy - py * dx) / l < 12.5:
+            tramo.append((px * dx + py * dy) / l / l)
+    a, b = min(tramo) - 0.012, max(tramo) + 0.012
+    asta.velo([en_asta(a, 14), en_asta(b, 14), en_asta(b, -14), en_asta(a, -14)], TINTA, 0.75, 7)
 
 
 def cadena(fig, nombre, padre, x, y, n):
@@ -280,16 +302,22 @@ def cadena(fig, nombre, padre, x, y, n):
 
 
 def brazo(fig, lado, azar, sombra, codo, mano):
-    """Antebrazo vendado; el lejano cuelga suelto y el cercano cierra el puño en el asta."""
+    """Antebrazo vendado; el lejano cuelga suelto y el cercano cierra el puño en el asta
+    (devuelve lo que pintó el puño)."""
     t = lambda c: mezcla(c, TINTA, sombra)
     tonos = tuple(t(x) for x in VENDAS)
+    pintura = None  # lo que pinta el puño, para su sombra en el asta
     c, en = fig.antebrazo(lado, codo, mano, t(PIEL))
-    vendas(c, en(0.2), en(0.98), 22, 17, azar, 0.5, tonos, TINTA)
+    # La venda empieza a un tercio: su primera vuelta acaba en recto, y en el codo, que es
+    # piel con el brazo, se leía como manga cortada.
+    vendas(c, en(0.33), en(0.98), 22, 17, azar, 0.5, tonos, TINTA)
     if lado == "lejano":
         mano_suelta(fig.pieza, lado, codo, mano, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
     else:  # el puño cierra sobre el asta
-        puno(c, mano, (mano[0] - codo[0], mano[1] - codo[1]), (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), 12.5, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
+        pintura = puno(c, mano, (mano[0] - codo[0], mano[1] - codo[1]), (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), 12.5, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ),
+             diagonal=DIAGONAL, agarre=en_asta(AGARRE))
     fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA))
+    return pintura
 
 
 def cuerpo(duracion):
@@ -341,9 +369,9 @@ def cuerpo(duracion):
     vendas(c, (996, 892), (998, 984), 76, 21, azar, 0.2, ("#7f3f35", "#b0634c", "#47211f"), TINTA)
 
     fig.clavicula("cercano", PIEL)
-    guadana(fig, "clavicula-cercano", azar)
+    asta = guadana(fig, "clavicula-cercano", azar)
     cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
-    brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA)
+    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA))
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
     tela(pieza, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)

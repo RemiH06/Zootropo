@@ -144,6 +144,9 @@ impl Lienzo {
             grano: (muneco.lado * 0.035).max(1.0),
             caja,
             ancho_m,
+            pieles: std::iter::once((0, 0.0))
+                .chain(muneco.piezas.iter().map(|p| (p.piel, (p.sesgo * camara.k) as f32)))
+                .collect(),
         };
         let franjas = franjas(profundidad, color, muestras, zona);
         hilos::repartir(franjas, |f| pasada.franja(f));
