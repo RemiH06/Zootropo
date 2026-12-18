@@ -135,10 +135,10 @@ class Calco(Caminata):
     trae, es el lejano, el que va adelante con la pierna cercana: `brazo(fase)` da sus
     ángulos en el mundo y `vaiven`, como en `Caminata`, cuándo va adelante."""
 
-    def __init__(self, medidas, referencia, velocidad, rodilla=8.0, balanceo=0.0):
+    def __init__(self, medidas, referencia, velocidad, rodilla=8.0, balanceo=0.0, pelvis=(0.0, 0.0), dedos=False):
         pierna = (medidas.tobillo[1] - medidas.cadera[1])
         ciclo = referencia.zancada * pierna / (velocidad * medidas.metro)
-        super().__init__(medidas, ciclo, velocidad, referencia.apoyo, peso=(0, 0), balanceo=balanceo)
+        super().__init__(medidas, ciclo, velocidad, referencia.apoyo, peso=(0, 0), balanceo=balanceo, pelvis=pelvis, dedos=dedos)
         self.referencia, self.rodilla = referencia, rodilla
         self.escala = pierna
         # El talón entra donde en la referencia: el tobillo, a su distancia de la cadera.
@@ -159,11 +159,12 @@ class Calco(Caminata):
         pide, baja = [], []
         for j in range(n):
             fase, alturas = j / n, []
-            for desfase, sube in ((0.0, 0), (0.5, 13)):
+            for lado, desfase, sube in (("cercana", 0.0, 0), ("lejana", 0.5, self.LEJOS)):
                 u = (fase + desfase) % 1
                 if u < self.apoyo:
                     x, y, _ = self.pie(u)
-                    alturas.append(y - sube - math.sqrt(max(0.0, d * d - x * x)))
+                    hx, hy = self.articulacion(lado, fase)
+                    alturas.append(y - sube - hy - math.sqrt(max(0.0, d * d - (x - hx) ** 2)))
             pide.append(max(alturas) - self.medidas.cadera[1])
             baja.append(self.referencia.cadera(fase) * self.escala)
         cumbre = min(range(n), key=baja.__getitem__)

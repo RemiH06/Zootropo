@@ -122,14 +122,14 @@ def mezclar(a, b, t):
 # Se pinta por planos, como enseña Bridgman («Constructive Anatomy», 1920): tres tonos
 # según la luz y la línea donde un dedo pasa sobre otro.
 DATOS = Path(__file__).with_name("datos") / "mano-derecha.json"
-DEDOS = (2, 3, 4, 5)  # del índice al meñique; el 1 es el pulgar
+DEDOS_MH = (2, 3, 4, 5)  # del índice al meñique; el 1 es el pulgar
 LUZ = (-0.35, -0.6, 0.72)  # en la imagen (y hacia abajo): de arriba a la izquierda, de frente
 BANDAS = (0.25, 0.6)  # de la sombra al tono y del tono a la luz
 
 # dedos: {dedo: (nudillo, medio, punta)} en grados hacia la palma; pulgar: (oposición,
 # cierre hacia la palma, medio, punta).
 SUELTA = dict(dedos={2: (15, 25, 10), 3: (22, 30, 15), 4: (28, 36, 18), 5: (34, 42, 20)}, pulgar=(-20, 10, 10, 15), junta=0.4)
-AGARRE = dict(dedos={i: (60 + e, 75, 45) for i, e in zip(DEDOS, (0, 2, 5, 8))}, pulgar=(-75, 15, 10, 60), junta=1.0)
+AGARRE = dict(dedos={i: (60 + e, 75, 45) for i, e in zip(DEDOS_MH, (0, 2, 5, 8))}, pulgar=(-75, 15, 10, 60), junta=1.0)
 # Por dónde cruza el asta el agarre, en (s, n). El asta de la guadaña es gruesa para su
 # mano (0.12 de radio; los dedos de la malla rodean a lo más 0.06): en 3D los dedos se
 # meten en ella, y como el asta tapa lo que queda detrás, en la imagen no se ve.
@@ -187,7 +187,7 @@ def _malla():
             t = np.clip((V[v] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
             eje = a + t[:, None] * (b - a)
             V[v] = eje + (V[v] - eje) * GRUESO
-    dedo = np.array([nombres[j].startswith(tuple(f"finger{i}-" for i in DEDOS)) for j in duenio])
+    dedo = np.array([nombres[j].startswith(tuple(f"finger{i}-" for i in DEDOS_MH)) for j in duenio])
     T = T[V[T][:, :, 0].min(1) > 0.0]  # de la muñeca para atrás lo pone el antebrazo
     return V, T, huesos, pesos, dedo[T].sum(1) >= 2  # el último: los triángulos de los cuatro dedos
 

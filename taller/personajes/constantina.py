@@ -141,7 +141,11 @@ ANCHO, ALTO = 2100, 1700
 MEDIDAS = DIBUJO  # el cuerpo de `taller.figura` está dibujado en las suyas
 # Calcada de la mujer que camina en la lámina 13 de Muybridge, a paso lento: el mismo
 # paso largo en sus piernas a 0.78 m/s y su brazo de codo doblado; la pelvis carga cada paso.
-CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5)
+# La pelvis gira ±4° en planta y cae ±5° del lado de la pierna en el aire, lo típico de
+# una marcha normal (no se ve en la lámina, que es de perfil): el sube y baja de la cadera
+# pasa de 4.9 a 4.0 cm (en la lámina, 2.6).
+PELVIS = (4.0, 5.0)
+CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=PELVIS, dedos=True)
 INCLINA = 7.5  # grados que el torso va hacia adelante; en la lámina no se mece más que el ruido
 CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como está dibujado
 # El cercano: el puño, sobre el asta; el codo, donde el brazo mide lo mismo que el suelto.
@@ -192,8 +196,10 @@ def caminar(duracion, fps, inicio=0.0):
 def pierna(fig, lado, azar, sombra):
     """Pantalón roto a media pantorrilla, tobillo y pie vendados."""
     t = lambda c: mezcla(c, TINTA, sombra)
-    c = fig.pie(lado, t(VENDA))
-    vendas(c, (970, 1500), (1104, 1544), 46, 17, azar, 0.25, tuple(t(x) for x in VENDAS), TINTA)
+    c = fig.dedos(lado, t(VENDA))  # antes que el pie, que tapa la unión en la bola
+    vendas(c, (1066, 1532), (1110, 1546), 22, 13, azar, 0.25, tuple(t(x) for x in VENDAS), TINTA)
+    c = fig.pie(lado, t(VENDA), dedos=True)
+    vendas(c, (970, 1500), (1086, 1538), 46, 17, azar, 0.25, tuple(t(x) for x in VENDAS), TINTA)
     c = fig.pantorrilla(lado, t(PIEL))
     vendas(c, (991, 1410), (999, 1520), 27, 19, azar, 0.4, tuple(t(x) for x in VENDAS), TINTA)
     borde = rasgado((1066, 1398), (930, 1412), azar, -44, 11)

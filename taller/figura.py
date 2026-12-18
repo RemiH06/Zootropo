@@ -103,9 +103,23 @@ class Figura:
 
     # --- Pierna, de abajo hacia arriba -------------------------------------------------
 
-    def pie(self, lado, color):
+    def pie(self, lado, color, dedos=False):
+        """El pie, que gira en el tobillo. Con `dedos`, acaba en la bola y los dedos van
+        en su propia pieza (`dedos`), que se dibuja antes para que el pie tape la unión."""
         c = self.tramo(f"pie {lado}", "tobillo", padre=f"pantorrilla-{lado}", grosor=0.8)
-        c.forma(suave([(976, 1480), (1022, 1478), (1040, 1506), (1084, 1520), (1112, 1538), (1108, 1552), (1040, 1556), (980, 1556), (962, 1536), (966, 1506)]), color)
+        if dedos:
+            c.forma(suave([(976, 1480), (1022, 1478), (1040, 1506), (1078, 1518), (1092, 1536), (1082, 1556), (1040, 1556), (980, 1556), (962, 1536), (966, 1506)]), color)
+        else:
+            c.forma(suave([(976, 1480), (1022, 1478), (1040, 1506), (1084, 1520), (1112, 1538), (1108, 1552), (1040, 1556), (980, 1556), (962, 1536), (966, 1506)]), color)
+        return c
+
+    def dedos(self, lado, color):
+        """Los dedos del pie: giran en la bola, así se quedan planos en el piso cuando el
+        talón sube."""
+        a0, a = DIBUJO.tobillo, self.medidas.tobillo
+        b = self.medidas.bola
+        c = Pluma(self.m.pieza(f"dedos pie {lado}", padre=f"pie-{lado}", grosor=0.8, pivote=[a[0] + b[0], a[1] + b[1]]), 1.0, 0.0 + (a[0] - a0[0]), 0.0 + (a[1] - a0[1]))
+        c.forma(suave([(1066, 1520), (1086, 1521), (1112, 1538), (1108, 1552), (1068, 1556)]), color)
         return c
 
     def pantorrilla(self, lado, color):

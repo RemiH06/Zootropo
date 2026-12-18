@@ -42,6 +42,7 @@ def en_el_mundo(piezas, claves, i, pieza, punto):
             g = claves.get(("rotacion", pieza), [(0, 0)] * (i + 1))[i][1]
             rx, ry = rotar((x - px, y - py), g)
             x, y = px + rx, py + ry
+        x += claves.get(("mueve_x", pieza), [(0, 0)] * (i + 1))[i][1]
         y += claves.get(("mueve_y", pieza), [(0, 0)] * (i + 1))[i][1]
         pieza = ajustes.get("padre")
     return x, y
@@ -96,6 +97,43 @@ class Caminar(unittest.TestCase):
         for medidas in (DIBUJO, ALTA):
             with self.subTest(medidas=medidas):
                 self.assertLess(resbalon(piernas(medidas), Calco(medidas, MUYBRIDGE, velocidad=0.78, balanceo=2.5)), TOLERANCIA)
+
+    def test_la_pelvis_aplana_el_paso_sin_patinar(self):
+        """Con la pelvis que gira y cae, cada pierna cuelga de su propia cadera: los pies
+        siguen sin patinar con dos figuras y la cadera sube y baja menos que sin ella."""
+        con = Calco(DIBUJO, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=(4.0, 5.0))
+        for medidas in (DIBUJO, ALTA):
+            with self.subTest(alta=medidas is ALTA):
+                caminata = Calco(medidas, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=(4.0, 5.0))
+                self.assertLess(resbalon(piernas(medidas), caminata), TOLERANCIA)
+        sin = Calco(DIBUJO, MUYBRIDGE, velocidad=0.78, balanceo=2.5)
+        vaiven = lambda c: max(c._cadera) - min(c._cadera)
+        self.assertLess(vaiven(con), vaiven(sin) - 4)
+
+    def test_los_dedos_no_se_meten_en_el_piso(self):
+        """Pisando con el talón arriba, la punta de los dedos del pie cercano no baja del
+        piso más de 1 px; con el pie de una pieza (contraprueba) se mete más de 20."""
+        m = Motivo(8, 8)
+        fig = Figura(m, DIBUJO)
+        fig.cadera("#000000")
+        for lado in ("lejana", "cercana"):
+            fig.dedos(lado, "#000000")
+            fig.pie(lado, "#000000", dedos=True)
+            fig.pantorrilla(lado, "#000000")
+            fig.muslo(lado, "#000000")
+        punta = (1110, 1548)
+        for dedos, pieza in ((True, "dedos-pie-cercana"), (False, "pie-cercana")):
+            caminata = Calco(DIBUJO, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=(4.0, 5.0), dedos=dedos)
+            claves = caminata.claves(caminata.ciclo, FPS)
+            hondo = 0.0
+            for i in range(len(claves[("rotacion", "pie-cercana")])):
+                u = i / FPS / caminata.ciclo % 1
+                if u < caminata.apoyo and caminata.pie(u)[2] > 0:
+                    hondo = max(hondo, en_el_mundo(m.piezas, claves, i, pieza, punta)[1] - DIBUJO.suelo)
+            if dedos:
+                self.assertLess(hondo, 1)
+            else:
+                self.assertGreater(hondo, 20)
 
     def test_el_calco_camina_erguido(self):
         """Como en la lámina: la rodilla de apoyo casi se estira y el muslo pasa detrás de
@@ -193,7 +231,7 @@ class Caminar(unittest.TestCase):
         def puntas(pose):
             _, _, H, P, _ = manos._malla()
             X = manos.posar(**pose)
-            for i in manos.DEDOS:
+            for i in manos.DEDOS_MH:
                 idx, w = P[f"finger{i}-3.R"]
                 yield H[f"finger{i}-1.R"]["cabeza"], X[idx[w > 0.5]].mean(0)
         for nudillo, punta in puntas(manos.AGARRE):

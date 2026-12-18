@@ -28,22 +28,51 @@ class Caminata:
     sube en el aire); `balanceo`, grados que la pelvis se inclina adelante y atrás en cada
     paso (gira en la cadera; lo de arriba la hereda y lo compensa quien anima el torso,
     con `giro`); `brazo`, (grados, retraso en ciclos) del brazo que se mece con la pierna
-    cercana, que es el lejano."""
+    cercana, que es el lejano.
 
-    def __init__(self, medidas, ciclo, velocidad, apoyo, peso, pie=(-17, 46, 62), balanceo=0.0, brazo=(0.0, 0.0)):
+    `pelvis`, (giro, caída) en grados: de perfil cada pierna cuelga de su propia
+    articulación, a `SEMIANCHO` del centro. El giro en planta adelanta la cadera de la
+    pierna que entra (lo más al tocar el talón) y la caída baja la de la pierna en el aire
+    (lo más a media pisada de la otra). Las dos aplanan el sube y baja: la pierna de
+    adelante alcanza el piso con la cadera más alta, y a media pisada el centro queda más
+    bajo que la cadera de apoyo."""
+
+    SEMIANCHO = 0.085  # metros del centro de la pelvis a cada articulación de la cadera
+    LEJOS = 13  # px que sube en el dibujo lo del lado lejano: está más lejos de la cámara
+    DEDOS_ARRIBA = 10  # grados que suben los dedos del pie al entrar el talón
+
+    def __init__(self, medidas, ciclo, velocidad, apoyo, peso, pie=(-17, 46, 62), balanceo=0.0, brazo=(0.0, 0.0), pelvis=(0.0, 0.0), dedos=False):
         self.medidas, self.ciclo, self.velocidad, self.apoyo, self.peso = medidas, ciclo, velocidad, apoyo, peso
         self.talon, self.despegue, self.alza = pie
-        self.balanceo, self.brazo_ = balanceo, brazo
+        self.balanceo, self.brazo_, self.pelvis, self.dedos_ = balanceo, brazo, pelvis, dedos
         self.zancada = ciclo * velocidad * medidas.metro
         self.muslo, self.tibia = medidas.rodilla[1] - medidas.cadera[1], medidas.tobillo[1] - medidas.rodilla[1]
         self.alcance = self.muslo + self.tibia - 0.5
+
+    def articulacion(self, lado, fase):
+        """(dx, dy) de la articulación de la cadera de `lado` respecto al centro de la
+        pelvis, en el mundo: adelante con el giro, abajo con la caída. Con pelvis, la
+        lejana sube `LEJOS` como su pie (sin ella, la pierna lejana tenía esos px de ventaja
+        y la cadera bajaba el doble al entrar el talón cercano que al entrar el lejano)."""
+        giro, caida = self.pelvis
+        if not (giro or caida):
+            return 0.0, 0.0
+        s = 1 if lado == "cercana" else -1
+        w = self.SEMIANCHO * self.medidas.metro
+        a = 2 * math.pi * fase
+        return (s * w * math.sin(math.radians(giro)) * math.cos(a),
+                -s * w * math.sin(math.radians(caida)) * math.sin(a) - (self.LEJOS if s < 0 else 0))
 
     def cadera(self, fase, pies):
         """Cuánto baja la cadera: `peso`, más baja con los dos pies en el suelo y el peso
         un poco después del contacto. Si la zancada pide más pierna de la que hay, baja lo
         que falte."""
         baja = self.peso[0] + self.peso[1] * math.cos(4 * math.pi * (fase - 0.07))
-        falta = max(max(0.0, y - sube - self.medidas.cadera[1] - baja - math.sqrt(max(0.0, self.alcance ** 2 - x * x))) for _, sube, (x, y, _) in pies)
+
+        def corta(lado, sube, x, y):
+            hx, hy = self.articulacion(lado, fase)
+            return max(0.0, y - sube - hy - self.medidas.cadera[1] - baja - math.sqrt(max(0.0, self.alcance ** 2 - (x - hx) ** 2)))
+        falta = max(corta(lado, sube, x, y) for lado, sube, (x, y, _) in pies)
         if falta > 0.15 * (self.muslo + self.tibia):
             raise ValueError(f"la zancada pide bajar la cadera {falta:.0f} px: más lenta o con ciclo más corto")
         return baja + falta
@@ -94,14 +123,19 @@ class Caminata:
         for i in range(round(duracion * fps) + 1):
             t = i / fps
             fase = t / self.ciclo + inicio
-            pies = [(lado, sube, self.pie((fase + desfase) % 1)) for lado, desfase, sube in (("cercana", 0.0, 0), ("lejana", 0.5, 13))]
+            pies = [(lado, sube, self.pie((fase + desfase) % 1)) for lado, desfase, sube in (("cercana", 0.0, 0), ("lejana", 0.5, self.LEJOS))]
             baja = self.cadera(fase, pies)
             pon("mueve_y", "cadera", t, baja)
             giro = self.giro(fase) if self.balanceo else 0.0
             if self.balanceo:
                 pon("rotacion", "cadera", t, giro)
             for lado, sube, (x, y, g) in pies:
-                dx, dy = x, y - sube - med.cadera[1] - baja
+                hx, hy = self.articulacion(lado, fase)
+                if hx or hy:  # la pieza se mueve en la cadera, que ya está girada `giro`
+                    mx, my = rotar((hx, hy), -giro)
+                    pon("mueve_x", f"muslo-{lado}", t, mx)
+                    pon("mueve_y", f"muslo-{lado}", t, my)
+                dx, dy = x - hx, y - sube - med.cadera[1] - baja - hy
                 d = min(math.hypot(dx, dy), alcance)
                 a = math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))
                 b = math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))
@@ -111,7 +145,25 @@ class Caminata:
                 pon("rotacion", f"muslo-{lado}", t, muslo - giro)  # el muslo hereda la pelvis
                 pon("rotacion", f"pantorrilla-{lado}", t, rodilla)
                 pon("rotacion", f"pie-{lado}", t, g - muslo - rodilla)
+                if self.dedos_:
+                    pon("rotacion", f"dedos-pie-{lado}", t, self.dedos((fase + (0.5 if lado == "lejana" else 0.0)) % 1))
         return k
+
+    def dedos(self, u):
+        """Grados de los dedos respecto al pie (negativo: hacia arriba). Pisando con el
+        talón arriba se quedan planos en el piso, doblados en la bola; al despegar se
+        sueltan en el primer tercio del aire, y antes de entrar el talón suben `DEDOS_ARRIBA`,
+        que se van aplanando mientras baja el pie."""
+        g = self.pie(u)[2]
+        if u < self.apoyo:
+            if g >= 0:
+                return -g
+            entra = self.pie(0)[2]
+            return -self.DEDOS_ARRIBA * min(1.0, g / entra) if entra < 0 else 0.0
+        t = (u - self.apoyo) / (1 - self.apoyo)
+        if t < 0.35:
+            return mezcla_suave(-max(0.0, self.pie(self.apoyo - 1e-9)[2]), 0.0, t / 0.35)
+        return mezcla_suave(0.0, -self.DEDOS_ARRIBA, (t - 0.7) / 0.3)
 
     def pisadas(self, x0, distancia, duracion, inicio=0.0, antes=40, foco_y=0.07):
         """Huellas en el mundo: las de la caminata y las que ya venía dejando."""
