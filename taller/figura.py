@@ -24,23 +24,54 @@ class Medidas:
 
 # Las del dibujo (María Constantina): 600 px son un metro, suelo en y = 1550.
 DIBUJO = Medidas(metro=600, suelo=1550, cadera=(1000, 1022), rodilla=(1000, 1274), tobillo=(1000, 1502), talon=(-28, 50), bola=(74, 44))
-CINTURA, HOMBRO, CUELLO = (995, 905), (985, 740), (1003, 700)
+CINTURA, CUELLO = (995, 905), (1003, 700)
+# El hombro es la cabeza del húmero: a media hondura del pecho y unos 5 cm bajo lo alto
+# del hombro. La clavícula gira en el esternón, adelante de la base del cuello.
+HOMBRO, ESTERNON = (990, 770), (1034, 742)
+
+# La carne, en fracciones del largo de cada tramo: (s del hueso, adelante, atrás).
+# Pierna: medida en la lámina 13 de Muybridge (`salidas/proceso/carne/`), mediana de 6 a
+# 12 lecturas por punto, desde la línea de la rodilla al tobillo centrados en la silueta.
+# El muslo va con 9 px más por lado: es el pantalón holgado, no la pierna.
+PANTORRILLA = [(0.0, 0.12, 0.13), (0.1, 0.10, 0.155), (0.3, 0.075, 0.20), (0.45, 0.075, 0.19), (0.6, 0.08, 0.175), (0.75, 0.085, 0.145), (0.9, 0.088, 0.11), (1.0, 0.088, 0.10)]
+MUSLO = [(-0.05, 0.21, 0.24), (0.25, 0.21, 0.22), (0.5, 0.19, 0.20), (0.7, 0.16, 0.20), (0.85, 0.15, 0.17), (1.0, 0.13, 0.14)]
+HOLGURA = 9
+# Brazo: la foto no alcanza (va sobre el torso, sin contraste). Masas de Bridgman,
+# *Constructive Anatomy* (1920), pp. 68-98: el deltoides cubre el hombro; bíceps adelante,
+# tríceps atrás más alto y más grueso, que acaba plano en el tendón sobre el olécranon; en
+# el antebrazo, el supinador largo se abulta adelante justo bajo el codo y la masa de los
+# flexores atrás, más baja y blanda, los dos afinándose a la muñeca.
+BRAZO = [(0.0, 0.22, 0.22), (0.2, 0.20, 0.20), (0.45, 0.16, 0.20), (0.7, 0.15, 0.15), (0.9, 0.135, 0.11), (1.0, 0.13, 0.12)]
+ANTEBRAZO = [(0.0, 0.145, 0.13), (0.2, 0.185, 0.145), (0.4, 0.16, 0.14), (0.65, 0.13, 0.115), (0.85, 0.115, 0.10), (1.0, 0.115, 0.10)]
+
+
+def carne(a, b, perfil, extra=0.0):
+    """Nudos de `miembro` de `a` a `b` con un perfil de los de arriba."""
+    l = math.dist(a, b)
+    return [(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, f * l + extra, t * l + extra) for s, f, t in perfil]
 
 
 def miembro(c, nudos, color, pasos=14):
-    """Cuerpo de grueso variable por nudos (x, y, radio)."""
-    eje = suave([(x, y) for x, y, _ in nudos], pasos, cerrada=False)
-    r = [p[0] for p in suave([(q[2], 0) for q in nudos], pasos, cerrada=False)]
-    izq, der = [], []
+    """Cuerpo de grueso variable por nudos `(x, y, radio)` o `(x, y, adelante, atrás)`:
+    la carne no es un tubo alrededor del hueso (la pantorrilla se abulta atrás, la
+    espinilla casi no tiene). Adelante es la derecha de quien va de un nudo al siguiente:
+    con el hueso hacia abajo y la figura viendo a la derecha, +x."""
+    nudos = [q if len(q) == 4 else (*q, q[2]) for q in nudos]
+    eje = suave([(x, y) for x, y, _, _ in nudos], pasos, cerrada=False)
+    ra, rb = ([p[0] for p in suave([(q[k], 0) for q in nudos], pasos, cerrada=False)] for k in (2, 3))
+    izq, der, normal = [], [], []
     for i, (x, y) in enumerate(eje):
         a, b = eje[max(i - 1, 0)], eje[min(i + 1, len(eje) - 1)]
         l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
         nx, ny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
-        izq.append((x + nx * r[i], y + ny * r[i]))
-        der.append((x - nx * r[i], y - ny * r[i]))
+        normal.append((nx, ny))
+        izq.append((x + nx * rb[i], y + ny * rb[i]))
+        der.append((x - nx * ra[i], y - ny * ra[i]))
     c.forma(izq + der[::-1], color)
-    for p, q in ((eje[0], r[0]), (eje[-1], r[-1])):
-        c.forma(elipse(*p, q, q, 40), color)
+    for i in (0, -1):  # las puntas, redondas sobre el centro de la carne
+        (x, y), (nx, ny), r = eje[i], normal[i], (ra[i] + rb[i]) / 2
+        d = (rb[i] - ra[i]) / 2
+        c.forma(elipse(x + nx * d, y + ny * d, r, r, 40), color)
     return eje
 
 
@@ -79,12 +110,12 @@ class Figura:
 
     def pantorrilla(self, lado, color):
         c = self.tramo(f"pantorrilla {lado}", "rodilla", "tobillo", padre=f"muslo-{lado}", grosor=0.7)
-        miembro(c, [(1000, 1270, 40), (994, 1350, 41), (999, 1440, 27), (1000, 1506, 25)], color)
+        miembro(c, carne((1000, 1274), (1000, 1502), PANTORRILLA), color)
         return c
 
     def muslo(self, lado, color):
         c = self.tramo(f"muslo {lado}", "cadera", "rodilla", padre="cadera", grosor=0.72)
-        miembro(c, [(1000, 1010, 70), (1002, 1120, 66), (1000, 1274, 54)], color)
+        miembro(c, carne((1000, 1022), (1000, 1274), MUSLO, HOLGURA), color)
         return c
 
     # --- De la cadera para arriba ------------------------------------------------------
@@ -111,12 +142,19 @@ class Figura:
         c = self.pieza(f"antebrazo {lado}", padre=f"brazo-{lado}", grosor=0.75, pivote=codo)
         dx, dy = mano[0] - codo[0], mano[1] - codo[1]
         en = lambda s: (codo[0] + dx * s, codo[1] + dy * s)
-        miembro(c, [(*codo, 25), (*en(0.3), 27), (*en(0.85), 17), (*en(1.0), 16)], piel)
+        miembro(c, carne(codo, mano, ANTEBRAZO), piel)
         return c, en
 
-    def brazo(self, lado, codo, piel, sombra, padre="torso"):
-        c = self.pieza(f"brazo {lado}", padre=padre, grosor=0.75, pivote=HOMBRO)
+    def clavicula(self, lado, piel):
+        """La cintura del hombro: gira en el esternón y lleva al brazo. Se pinta el
+        hombro de arriba, del cuello a la cabeza del húmero."""
+        c = self.pieza(f"clavicula {lado}", padre="torso", grosor=0.75, pivote=ESTERNON)
+        c.forma(suave([(1040, 734), (1010, 724), (976, 730), (954, 752), (962, 784), (1000, 790), (1036, 760)]), piel)
+        return c
+
+    def brazo(self, lado, codo, piel, sombra):
+        c = self.pieza(f"brazo {lado}", padre=f"clavicula-{lado}", grosor=0.75, pivote=HOMBRO)
         h = HOMBRO
-        miembro(c, [(h[0], h[1] + 4, 33), ((h[0] * 0.5 + codo[0] * 0.5), (h[1] + codo[1]) / 2, 28), (*codo, 25)], piel)
+        miembro(c, carne(h, codo, BRAZO), piel)
         c.velo([(h[0] - 40, h[1]), (h[0] - 12, h[1]), (codo[0] - 8, codo[1] + 20), (codo[0] - 40, codo[1] + 10)], sombra, 0.7, 10)
         return c

@@ -134,6 +134,40 @@ class Caminar(unittest.TestCase):
             hombros.append(hombro)
         self.assertTrue(20 < max(hombros) - min(hombros) < 35)
 
+    def test_la_carne_no_es_un_tubo(self):
+        """A media pantorrilla hay más del doble de carne atrás que adelante (lámina 13);
+        con un radio solo (contraprueba) sale igual de los dos lados."""
+        from taller.figura import PANTORRILLA, carne, miembro
+
+        def lados(nudos):
+            c = mock.Mock()
+            miembro(c, nudos, "#000000")
+            contorno = c.forma.call_args_list[0][0][0]
+            y = 1274 + 0.35 * 228
+            cerca = lambda xs: min(xs, key=lambda p: abs(p[1] - y))[0]
+            mitad = len(contorno) // 2
+            return 1000 - cerca(contorno[:mitad]), cerca(contorno[mitad:]) - 1000
+        atras, adelante = lados(carne((1000, 1274), (1000, 1502), PANTORRILLA))
+        self.assertGreater(atras, 2 * adelante)
+        atras, adelante = lados([(1000, 1274, 30), (1000, 1502, 30)])
+        self.assertAlmostEqual(atras, adelante, delta=0.5)
+
+    def test_el_hombro_se_mece_con_el_brazo(self):
+        """El brazo cuelga de la clavícula, que lleva el hombro adelante cuando el brazo
+        suelto va adelante, y el cercano, que carga la guadaña, al revés."""
+        from taller.personajes import constantina as c
+        caminata = c.CAMINATA
+        pistas = {(p["parametro"], p["pieza"]): [k["valor"] for k in p["keyframes"]] for p in c.caminar(caminata.ciclo, FPS)}
+        lejano, cercano = pistas[("mueve_x", "clavicula-lejano")], pistas[("mueve_x", "clavicula-cercano")]
+        adelante = [i for i in range(len(lejano)) if caminata.vaiven(i / FPS / caminata.ciclo) < -0.9]
+        self.assertTrue(adelante)
+        for i in adelante:
+            self.assertGreater(lejano[i], 4)
+            self.assertLess(cercano[i], -2)
+        piezas = c.cuerpo(0.1).piezas
+        self.assertEqual(piezas["brazo-lejano"]["padre"], "clavicula-lejano")
+        self.assertEqual(piezas["asta"]["padre"], "clavicula-cercano")
+
     def test_la_cadera_sube_y_baja_como_en_la_lamina(self):
         """Lo más bajo, justo después de que entra un talón; lo más alto, a media pisada; y
         menos vaivén que la cadera que solo seguía a las piernas (45 px, 7.5 cm)."""

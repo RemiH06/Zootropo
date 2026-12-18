@@ -143,7 +143,10 @@ MEDIDAS = DIBUJO  # el cuerpo de `taller.figura` está dibujado en las suyas
 # paso largo en sus piernas a 0.78 m/s y su brazo de codo doblado; la pelvis carga cada paso.
 CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5)
 INCLINA = 7.5  # grados que el torso va hacia adelante; en la lámina no se mece más que el ruido
-CODO_LEJANO, MANO_LEJANA = (968, 892), (990, 1022)  # el brazo suelto, como está dibujado
+CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como está dibujado
+# El cercano: el puño, sobre el asta; el codo, donde el brazo mide lo mismo que el suelto.
+CODO_CERCANO, MANO_CERCANA = (1042, 912), (1150, 852)
+HOMBRO_MECE = (5.0, 3.0)  # px que la clavícula lleva el hombro adelante y atrás: suelto, cargando
 
 
 def _grados(a, b):
@@ -177,6 +180,9 @@ def caminar(duracion, fps, inicio=0.0):
         v = CAMINATA.vaiven(fase, 0.14)  # la mano llega tarde
         for parte, grados in mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v)).items():
             pon("rotacion", f"{parte}-lejano", t, grados)
+        # La clavícula adelanta el hombro con el brazo; el cercano, que carga, va al revés y menos.
+        pon("mueve_x", "clavicula-lejano", t, -HOMBRO_MECE[0] * CAMINATA.vaiven(fase))
+        pon("mueve_x", "clavicula-cercano", t, HOMBRO_MECE[1] * CAMINATA.vaiven(fase))
         pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
         pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
     k[("rotacion", "hoja")] = k[("rotacion", "asta")]
@@ -189,9 +195,9 @@ def pierna(fig, lado, azar, sombra):
     c = fig.pie(lado, t(VENDA))
     vendas(c, (970, 1500), (1104, 1544), 46, 17, azar, 0.25, tuple(t(x) for x in VENDAS), TINTA)
     c = fig.pantorrilla(lado, t(PIEL))
-    vendas(c, (998, 1410), (1000, 1520), 36, 19, azar, 0.4, tuple(t(x) for x in VENDAS), TINTA)
+    vendas(c, (991, 1410), (999, 1520), 27, 19, azar, 0.4, tuple(t(x) for x in VENDAS), TINTA)
     borde = rasgado((1066, 1398), (930, 1412), azar, -44, 11)
-    c.forma([(946, 1256), (1054, 1256), (1062, 1330)] + borde + [(936, 1330)], t(TRAPO))
+    c.forma([(955, 1256), (1043, 1256), (1060, 1330)] + borde + [(938, 1330)], t(TRAPO))  # sigue al muslo en la rodilla
     c.velo([(940, 1250), (975, 1250), (965, 1420), (930, 1420)], t(TRAPO_SOMBRA), 0.85, 14)
     arrugas(c, [(950, 1270), (1050, 1390)], t(TRAPO_SOMBRA), 9, azar, 6)
     arrugas(c, [(990, 1270), (1055, 1390)], t(TRAPO_LUZ), 5, azar, 5)
@@ -272,7 +278,7 @@ def brazo(fig, lado, azar, sombra, codo, mano):
     t = lambda c: mezcla(c, TINTA, sombra)
     tonos = tuple(t(x) for x in VENDAS)
     c, en = fig.antebrazo(lado, codo, mano, t(PIEL))
-    vendas(c, en(0.2), en(0.98), 30, 17, azar, 0.5, tonos, TINTA)
+    vendas(c, en(0.2), en(0.98), 22, 17, azar, 0.5, tonos, TINTA)
     if lado == "lejano":
         mano_suelta(fig.pieza, lado, codo, mano, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
     else:  # el puño cierra sobre el asta
@@ -285,6 +291,7 @@ def cuerpo(duracion):
     fig = Figura(m, MEDIDAS)
     pieza = fig.pieza
     azar = random.Random(8)
+    fig.clavicula("lejano", mezcla(PIEL, TINTA, 0.35))
     brazo(fig, "lejano", azar, 0.35, CODO_LEJANO, MANO_LEJANA)
     pierna(fig, "lejana", azar, 0.32)
     # El manto: vuela desde los hombros y se deshace en tiras.
@@ -327,9 +334,10 @@ def cuerpo(duracion):
     c.forma(suave([(934, 896), (1000, 910), (1054, 894), (1066, 930), (1062, 966), (1000, 984), (930, 968), (926, 930)]), "#7f3f35")
     vendas(c, (996, 892), (998, 984), 76, 21, azar, 0.2, ("#7f3f35", "#b0634c", "#47211f"), TINTA)
 
-    guadana(fig, "torso", azar)
+    fig.clavicula("cercano", PIEL)
+    guadana(fig, "clavicula-cercano", azar)
     cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
-    brazo(fig, "cercano", azar, 0.0, (1030, 880), (1150, 852))
+    brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA)
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
     tela(pieza, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)
