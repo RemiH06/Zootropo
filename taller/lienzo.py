@@ -87,6 +87,11 @@ class Capa:
         self.im.paste(zona, (x0, y0))
         return self
 
+    def pixeles(self):
+        """(capa, k, ox, oy): un punto (x, y) del dibujo cae en el pixel
+        ((ox + x k) SS, (oy + y k) SS) de la imagen de la capa."""
+        return self, 1.0, 0.0, 0.0
+
     def dentro(self, dibujar):
         """Lo que pinte `dibujar` solo se queda donde la capa ya tenía pintura."""
         alfa = self.im.getchannel("A")
@@ -144,6 +149,10 @@ class Pluma:
     def dentro(self, dibujar):
         self.capa.dentro(dibujar)
         return self
+
+    def pixeles(self):
+        assert self.ky == self.k, "la mano no se estira"
+        return self.capa, self.k, self.ox, self.oy
 
 
 def previa(m, ruta, fondo="#d8c070"):

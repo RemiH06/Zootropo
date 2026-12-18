@@ -55,7 +55,7 @@ Los scripts que dibujan los personajes y escenas de ejemplo. No entran al binari
 | Paquete | Versión | Licencia | Para qué |
 |---|---|---|---|
 | Pillow | 13.0.0 | MIT-CMU | Dibujar capas y escribir los PNG de cada `.ora`. |
-| numpy | 2.5.4 | BSD-3-Clause (con partes 0BSD, MIT, Zlib y CC0-1.0) | Solo `personajes/remi.py`: máscaras del boceto como arreglos. |
+| numpy | 2.5.4 | BSD-3-Clause (con partes 0BSD, MIT, Zlib y CC0-1.0) | `personajes/remi.py`: máscaras del boceto como arreglos; `manos.py`: posar y pintar la malla de la mano. |
 | scipy | 1.18.1 | BSD-3-Clause | Solo `personajes/remi.py`: etiquetar, dilatar y rellenar las regiones del boceto (`ndimage`). |
 
 ## Programas externos
@@ -90,5 +90,13 @@ vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no 
 ## Imágenes de prueba
 
 `muestras/` es del repo: las figuras y `gato-piezas.ora` salen de `examples/muestras.rs`, `ilustracion.jpg` es `ilustracion.png` guardada con Pillow, y `dresscat.png` y `remi/boceto.png` son dibujos de RemLam. Los demás `.ora` (`retrato.ora`, `remi/personaje.ora` y los cinco de `escena/`) los dibuja `taller/` por código; María Constantina, la de `escena/constantina-*.ora`, es un personaje de RemLam. No hay imágenes de terceros en el repo.
+
+## Datos de terceros
+
+| Archivo | Fuente | Licencia |
+|---|---|---|
+| `taller/datos/mano-derecha.json` | La mano derecha de la malla base, el esqueleto por defecto y sus pesos de MakeHuman (`makehuman/data/3dobjs/base.obj`, `rigs/default.mhskel` y `rigs/default_weights.mhw` en github.com/makehumancommunity/makehuman), recortada y pasada a los ejes de la mano por `taller/datos/makehuman.py` | CC0 1.0 (`LICENSE.ASSETS.md` de ese repo) |
+
+Las proporciones y la manera de pintar por planos se estudiaron en *Constructive Anatomy* de George B. Bridgman (1920, dominio público); no se copió ninguna imagen.
 
 `muestras/externas/` está en `.gitignore`: son imágenes de terceros que se usan solo para probar en local con el banco (`examples/banco.rs`). No se suben ni se distribuyen.

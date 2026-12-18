@@ -18,13 +18,13 @@
    "id": "caminante-mano-lejano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mano-lejano",
-   "hash": "sha256:6c111df8181e921a3a6cb343315d01db7a3b8cdcb16077ae46721aafa643d997"
+   "hash": "sha256:dd00084a7f59d1da6dbc9cd3d29aada7166ec22ee2201ed1c6f0c2fea33872c8"
   },
   {
    "id": "caminante-dedos-lejano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "dedos-lejano",
-   "hash": "sha256:8ad90ce6e267faf0783158a51273e0dac32a7f6e57f36b28aa4f3b43318674b1"
+   "hash": "sha256:2cc7dae19d9805a20b46c6987853fc737e21b273129d09868562fceb54adce13"
   },
   {
    "id": "caminante-brazo-lejano",
@@ -228,7 +228,7 @@
    "id": "caminante-antebrazo-cercano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "antebrazo-cercano",
-   "hash": "sha256:25809d9dbad32760610bef31960c5807b9006569598898a815e15aa0038dddc6"
+   "hash": "sha256:2f73b73922b32e0dc2393f01f7a52529bc6033a92a6d33594c1633a42b13e618"
   },
   {
    "id": "caminante-brazo-cercano",
@@ -1114,8 +1114,8 @@
           "id": "mano-lejano",
           "fuente": "caminante-mano-lejano",
           "origen": [
-           969,
-           1013
+           974,
+           1018
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
@@ -1128,14 +1128,14 @@
           "id": "dedos-lejano",
           "fuente": "caminante-dedos-lejano",
           "origen": [
-           975,
-           1055
+           974,
+           1062
           ],
           "padre": "mano-lejano",
           "grosor": 0.6,
           "pivote": [
-           998.1360108880662,
-           1070.0764279749367
+           998.4011220353057,
+           1071.6429938449878
           ]
          },
          {
@@ -1693,7 +1693,7 @@
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
            1002,
-           796
+           802
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,
@@ -13403,8 +13403,8 @@
           "id": "mano-lejano",
           "fuente": "caminante-mano-lejano",
           "origen": [
-           969,
-           1013
+           974,
+           1018
           ],
           "padre": "antebrazo-lejano",
           "grosor": 0.6,
@@ -13417,14 +13417,14 @@
           "id": "dedos-lejano",
           "fuente": "caminante-dedos-lejano",
           "origen": [
-           975,
-           1055
+           974,
+           1062
           ],
           "padre": "mano-lejano",
           "grosor": 0.6,
           "pivote": [
-           998.1360108880662,
-           1070.0764279749367
+           998.4011220353057,
+           1071.6429938449878
           ]
          },
          {
@@ -13982,7 +13982,7 @@
           "fuente": "caminante-antebrazo-cercano",
           "origen": [
            1002,
-           796
+           802
           ],
           "padre": "brazo-cercano",
           "grosor": 0.75,

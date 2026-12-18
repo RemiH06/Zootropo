@@ -4,11 +4,12 @@
 """
 import math
 import unittest
+from unittest import mock
 from collections import defaultdict
 
 from taller.figura import DIBUJO, Figura, Medidas
 from taller.lienzo import Motivo
-from taller.manos import DEDO, PUNO, esqueleto, rodear
+from taller import manos
 from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
 
@@ -151,15 +152,31 @@ class Caminar(unittest.TestCase):
         caminata = Caminata(DIBUJO, ciclo=1.12, velocidad=0.78, apoyo=0.62, peso=(27, 9))
         self.assertGreater(resbalon(piernas(ALTA), caminata), 10 * TOLERANCIA)
 
-    def test_el_puno_rodea_el_asta(self):
-        """Cada articulación de los dedos del puño queda a un radio de asta más uno de dedo
-        del eje (con 2 % del largo de margen): ni lo atraviesa ni se despega."""
-        radio = 12.5 / 105
-        flexion, (s0, n0) = rodear(radio)
-        huesos = esqueleto(flexion, PUNO["pulgar"])
-        for dedo, (_, _, _, r, _) in DEDO.items():
-            for p in huesos[dedo][1:]:
-                self.assertAlmostEqual(math.hypot(p[0] - s0, p[2] - n0), radio + r * 1.3, delta=0.02, msg=dedo)
+    def test_el_puno_cierra(self):
+        """En el agarre, la punta de cada dedo vuelve hacia la muñeca (más de 0.08 largos de
+        mano antes de su nudillo) por el lado de la palma; en la mano suelta (contraprueba)
+        las puntas siguen más allá de los nudillos."""
+        def puntas(pose):
+            _, _, H, P, _ = manos._malla()
+            X = manos.posar(**pose)
+            for i in manos.DEDOS:
+                idx, w = P[f"finger{i}-3.R"]
+                yield H[f"finger{i}-1.R"]["cabeza"], X[idx[w > 0.5]].mean(0)
+        for nudillo, punta in puntas(manos.AGARRE):
+            self.assertLess(punta[0], nudillo[0] - 0.08)
+            self.assertLess(punta[2], -0.1)
+        for nudillo, punta in puntas(manos.SUELTA):
+            self.assertGreater(punta[0], nudillo[0])
+
+    def test_cada_brazo_tiene_su_mano(self):
+        """Ella camina a la derecha: el brazo cercano es el derecho (el puño) y el lejano
+        el izquierdo (la mano suelta). Un puño que salía izquierdo pasó por bueno a ojo."""
+        from taller.personajes import constantina as C
+        vistas = []
+        with mock.patch("taller.manos.pintar", lambda c, vista, *a, **k: vistas.append(vista)), mock.patch("taller.manos.pegar"):
+            manos.puno(None, (1150, 852), (120, -28), (C.en_asta(0), (-706, -386)), 12.5, 0, 0, 0)
+            manos.mano_suelta(lambda *a, **k: None, "lejano", C.CODO_LEJANO, C.MANO_LEJANA, 0, 0, 0)
+        self.assertEqual([v.lado() for v in vistas], ["derecha", "izquierda"])
 
 
 if __name__ == "__main__":
