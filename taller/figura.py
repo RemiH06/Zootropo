@@ -45,9 +45,10 @@ BRAZO = [(0.0, 0.22, 0.22), (0.2, 0.20, 0.20), (0.45, 0.16, 0.20), (0.7, 0.15, 0
 ANTEBRAZO = [(0.0, 0.145, 0.13), (0.2, 0.185, 0.145), (0.4, 0.16, 0.14), (0.65, 0.13, 0.115), (0.85, 0.115, 0.10), (1.0, 0.115, 0.10)]
 
 
-def carne(a, b, perfil, extra=0.0):
-    """Nudos de `miembro` de `a` a `b` con un perfil de los de arriba."""
-    l = math.dist(a, b)
+def carne(a, b, perfil, extra=0.0, largo=None):
+    """Nudos de `miembro` de `a` a `b` con un perfil de los de arriba. `largo` es el del
+    hueso: si apunta a la cámara se ve más corto, pero no adelgaza."""
+    l = largo or math.dist(a, b)
     return [(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, f * l + extra, t * l + extra) for s, f, t in perfil]
 
 
@@ -152,13 +153,13 @@ class Figura:
         c.velo([(990, 630), (1040, 640), (1034, 676), (1000, 690)], sombra, 0.85, 8)
         return c
 
-    def antebrazo(self, lado, codo, mano, piel):
+    def antebrazo(self, lado, codo, mano, piel, largo=None):
         """Del `codo` a la muñeca (`mano`). Devuelve la capa y `en(s)`, el punto a `s` del
         antebrazo, para vestirlo y ponerle la mano."""
         c = self.pieza(f"antebrazo {lado}", padre=f"brazo-{lado}", grosor=0.75, piel=True, pivote=codo)
         dx, dy = mano[0] - codo[0], mano[1] - codo[1]
         en = lambda s: (codo[0] + dx * s, codo[1] + dy * s)
-        miembro(c, carne(codo, mano, ANTEBRAZO), piel)
+        miembro(c, carne(codo, mano, ANTEBRAZO, largo=largo), piel)
         return c, en
 
     def clavicula(self, lado, piel):
@@ -168,9 +169,9 @@ class Figura:
         c.forma(suave([(1040, 734), (1010, 724), (976, 730), (954, 752), (962, 784), (1000, 790), (1036, 760)]), piel)
         return c
 
-    def brazo(self, lado, codo, piel, sombra):
+    def brazo(self, lado, codo, piel, sombra, largo=None):
         c = self.pieza(f"brazo {lado}", padre=f"clavicula-{lado}", grosor=0.75, piel=True, pivote=HOMBRO)
         h = HOMBRO
-        miembro(c, carne(h, codo, BRAZO), piel)
+        miembro(c, carne(h, codo, BRAZO, largo=largo), piel)
         c.velo([(h[0] - 40, h[1]), (h[0] - 12, h[1]), (codo[0] - 8, codo[1] + 20), (codo[0] - 40, codo[1] + 10)], sombra, 0.7, 10)
         return c

@@ -148,11 +148,13 @@ PELVIS = (4.0, 5.0)
 CAMINATA = Calco(MEDIDAS, MUYBRIDGE, velocidad=0.78, balanceo=2.5, pelvis=PELVIS, dedos=True)
 INCLINA = 7.5  # grados que el torso va hacia adelante; en la lámina no se mece más que el ruido
 CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como está dibujado
-# El cercano: el puño, sobre el asta (a `AGARRE` de ella), en diagonal sobre la palma
-# (`DIAGONAL` grados), así la muñeca no se dobla de más hacia el pulgar; el antebrazo acaba
-# en la muñeca de la mano y el codo queda donde el brazo mide lo mismo que antes.
-AGARRE, DIAGONAL = 0.02, 25.0
-CODO_CERCANO, MANO_CERCANA = (1015, 919), (1124, 861)
+# El cercano: el puño cierra a `AGARRE` del asta con los dedos a 90° de ella (`DIAGONAL`
+# 0). Para eso el antebrazo también va a 90° del asta, y solo cabe con el brazo adelante
+# (27°) si el asta se apoya en el trapecio, 50 px sobre la articulación del hombro: sobre
+# ella, la única pose sin torcer la muñeca más de sus 20° era el puño pegado al hombro.
+# Pose resuelta en 3D: codo a 59 px hacia la cámara, codo doblado 128°, muñeca recta.
+AGARRE, DIAGONAL = 0.099, 0.0
+CODO_CERCANO, MANO_CERCANA = (1054, 893), (1110, 793)
 HOMBRO_MECE = (5.0, 3.0)  # px que la clavícula lleva el hombro adelante y atrás: suelto, cargando
 
 
@@ -224,7 +226,7 @@ def pierna(fig, lado, azar, sombra):
 
 
 # Guadaña: del puño al frente hasta la cabeza, sobre el hombro.
-PUNO, CABEZA_G = (1176, 838), (470, 452)
+PUNO, CABEZA_G = (1200, 795), (496, 405)
 
 
 def en_asta(s, d=0.0):
@@ -301,13 +303,14 @@ def cadena(fig, nombre, padre, x, y, n):
     c.forma([(x, q), (x + 12, q), (x + 9, q + 40), (x, q + 62)], "#8d8b86")
 
 
-def brazo(fig, lado, azar, sombra, codo, mano):
+def brazo(fig, lado, azar, sombra, codo, mano, largos=(None, None)):
     """Antebrazo vendado; el lejano cuelga suelto y el cercano cierra el puño en el asta
-    (devuelve lo que pintó el puño)."""
+    (devuelve lo que pintó el puño). `largos` (brazo, antebrazo) son los de los huesos
+    cuando el dibujo los acorta."""
     t = lambda c: mezcla(c, TINTA, sombra)
     tonos = tuple(t(x) for x in VENDAS)
     pintura = None  # lo que pinta el puño, para su sombra en el asta
-    c, en = fig.antebrazo(lado, codo, mano, t(PIEL))
+    c, en = fig.antebrazo(lado, codo, mano, t(PIEL), largos[1])
     # La venda empieza a un tercio: su primera vuelta acaba en recto, y en el codo, que es
     # piel con el brazo, se leía como manga cortada.
     vendas(c, en(0.33), en(0.98), 22, 17, azar, 0.5, tonos, TINTA)
@@ -316,7 +319,7 @@ def brazo(fig, lado, azar, sombra, codo, mano):
     else:  # el puño cierra sobre el asta
         pintura = puno(c, mano, (mano[0] - codo[0], mano[1] - codo[1]), (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), 12.5, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ),
              diagonal=DIAGONAL, agarre=en_asta(AGARRE))
-    fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA))
+    fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA), largos[0])
     return pintura
 
 
@@ -334,7 +337,7 @@ def cuerpo(duracion):
     fig.cuello(PIEL, PIEL_SOMBRA)
     cabeza(m, 0.176, 922 + fig.dx, 512 + fig.dy, "cuello", fig.punto(CUELLO), venda=1.5)
 
-    c = fig.torso(VENDA)
+    c = torso = fig.torso(VENDA)
     vendas(c, (992, 716), (996, 940), 76, 25, azar, 0.3, VENDAS, TINTA)
     c.velo([(925, 720), (965, 720), (968, 940), (938, 940)], VENDA_SOMBRA, 0.75, 16)
 
@@ -371,16 +374,46 @@ def cuerpo(duracion):
     fig.clavicula("cercano", PIEL)
     asta = guadana(fig, "clavicula-cercano", azar)
     cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
-    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA))
+    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA, (151, 123)))
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
     tela(pieza, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)
     c = pieza("embozo", padre="torso", grosor=0.7)
-    c.forma(suave([(950, 690), (1000, 674), (1046, 682), (1062, 716), (1044, 762), (1010, 792), (966, 806), (930, 780), (924, 728)]), MANTO)
+    embozo = suave([(950, 690), (1000, 674), (1046, 682), (1062, 716), (1044, 762), (1010, 792), (966, 806), (930, 780), (924, 728)])
+    c.forma(embozo, MANTO)
     for q, tono in (([(940, 712), (1000, 726), (1052, 700)], MANTO_LUZ), ([(932, 744), (990, 762), (1048, 736)], MANTO_SOMBRA), ([(938, 772), (985, 786), (1030, 764)], MANTO_LUZ),
                     ([(952, 694), (1000, 704), (1044, 688)], MANTO_SOMBRA)):
         c.dentro(lambda q=q, tono=tono: trazo(c, q, 13, tono))
+    asta_bajo_tela(asta, c, embozo, torso)
     return m
+
+
+def cruces(poligono):
+    """Dónde entra y sale el eje del asta de un polígono, en `s`."""
+    dentro = lambda p: sum((a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+                           for a, b in zip(poligono, poligono[1:] + poligono[:1])) % 2 == 1
+    s = [k / 1000 for k in range(-100, 1001)]
+    return [b for a, b in zip(s, s[1:]) if dentro(en_asta(a)) != dentro(en_asta(b))]
+
+
+def asta_bajo_tela(asta, tela_, poligono, torso):
+    """El asta pasa bajo el embozo y sobre el pecho como algo que pesa ahí, no pegado
+    encima: la tela se arquea sobre ella en cada orilla y marca su lomo; el asta se
+    oscurece donde entra bajo la tela, y le hace sombra al torso (la luz viene de arriba y
+    de la izquierda)."""
+    sale, entra = cruces(poligono)[:2]  # del lado del puño y del lado de la cabeza
+    for s, hacia in ((sale, -1), (entra, 1)):
+        # La orilla de la tela se monta sobre el asta: un arco que la cubre un poco más.
+        tela_.forma(suave([en_asta(s - hacia * 0.004, 19), en_asta(s + hacia * 0.012, 16), en_asta(s + hacia * 0.022, 0),
+                           en_asta(s + hacia * 0.012, -16), en_asta(s - hacia * 0.004, -19)], 6, cerrada=False), MANTO)
+        tela_.forma(suave([en_asta(s + hacia * 0.004, 14), en_asta(s + hacia * 0.018, 6), en_asta(s + hacia * 0.018, -6), en_asta(s + hacia * 0.004, -14)], 6, cerrada=False), MANTO_LUZ)
+        afuera = s + hacia * 0.02
+        asta.velo([en_asta(afuera, 14), en_asta(afuera + hacia * 0.035, 14), en_asta(afuera + hacia * 0.035, -14), en_asta(afuera, -14)], TINTA, 0.7, 5)
+    # El lomo del asta bajo la tela: luz arriba, sombra abajo.
+    tela_.velo([en_asta(sale, 12), en_asta(entra, 12), en_asta(entra, 2), en_asta(sale, 2)], MANTO_LUZ, 0.55, 5)
+    tela_.velo([en_asta(sale, -10), en_asta(entra, -10), en_asta(entra, -24), en_asta(sale, -24)], MANTO_SOMBRA, 0.7, 6)
+    # Su sombra sobre el pecho, del puño a la tela.
+    torso.velo([en_asta(0.03, -16), en_asta(sale, -16), en_asta(sale, -40), en_asta(0.03, -40)], TINTA, 0.45, 6)
 
 
 def busto(duracion):

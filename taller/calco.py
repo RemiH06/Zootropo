@@ -127,6 +127,9 @@ class Referencia:
         return self._pie(u)
 
 
+PENDIENTE = 0.45  # lo más rápido que baja la cadera, en largos de pierna por ciclo
+
+
 class Calco(Caminata):
     """`Caminata` que sigue a una `Referencia`: el paso, el apoyo, el pie y el tobillo en el
     aire son los de la referencia, en el largo de pierna de `medidas`, y la cadera sube y baja
@@ -150,11 +153,14 @@ class Calco(Caminata):
     def plano(self, u):
         return self._entra - self.zancada * u
 
-    def _medida(self, n, ventana=0.06):
+    def _medida(self, n, pendiente=PENDIENTE, ventana=0.02):
         """La cadera de todo el ciclo: la forma de la referencia, con lo más alto donde la
         pierna de apoyo queda con la rodilla doblada `rodilla` grados. Donde esa forma deja
-        corta una pierna (al entrar el talón, porque aquí no hay pelvis que gire), baja lo
-        que falte: el máximo en una ventana, promediado en la ventana, para que no salte."""
+        corta una pierna (al entrar el talón), baja lo que falte, y empieza a bajar antes
+        para llegar a tiempo: lo más alto que se puede sin bajar más rápido que `pendiente`
+        (largos de pierna por ciclo), y en `ventana` el máximo promediado para que no quede
+        quiebre. Antes era el máximo en ±0.06 del ciclo: el hundimiento del talón se comía
+        media pisada y la rodilla de apoyo iba doblada 17° (en la lámina, 0 a 14°)."""
         d = math.sqrt(self.muslo ** 2 + self.tibia ** 2 + 2 * self.muslo * self.tibia * math.cos(math.radians(self.rodilla)))
         pide, baja = [], []
         for j in range(n):
@@ -169,8 +175,10 @@ class Calco(Caminata):
             baja.append(self.referencia.cadera(fase) * self.escala)
         cumbre = min(range(n), key=baja.__getitem__)
         forma = [max(pide[j], pide[cumbre] + baja[j]) for j in range(n)]
-        w = round(ventana * n)
-        alto = [max(forma[(j + i) % n] for i in range(-w, w + 1)) for j in range(n)]
+        p = pendiente * self.escala / n  # por muestra
+        cono = [max(forma[(j + i) % n] - p * abs(i) for i in range(-n // 2, n // 2)) for j in range(n)]
+        w = round(ventana * n)  # máximo y promedio en la misma ventana: nunca más alta que la forma
+        alto = [max(cono[(j + i) % n] for i in range(-w, w + 1)) for j in range(n)]
         return [sum(alto[(j + i) % n] for i in range(-w, w + 1)) / (2 * w + 1) for j in range(n)]
 
     def brazo(self, fase):
@@ -216,20 +224,24 @@ class Calco(Caminata):
 # 3 a 6 están impresas 4 % más grandes (`reticula`); las marcas de las piernas van en
 # pixeles de la celda (recortada desde y = 20 de la imagen) y las del brazo, de la imagen.
 # `oreja`: de lo alto de la oreja a la planta del pie de apoyo, leído a mano.
+# La cadera no se ve: va a 0.564 de la altura de lo alto de la oreja sobre la planta
+# (Drillis y Contini: trocánter a 0.53 de la estatura, lo alto de la oreja a 0.94), y = 348.
+# Antes iba a ojo en y = 370: el muslo salía tan largo como la espinilla (en una persona,
+# 10 a 20 % más), la pierna corta y la zancada 6 % larga.
 MUYBRIDGE = Referencia(
     cuadros=[
-        dict(cadera=(170, 370), L1=((225, 505), (205, 652), (195, 675), (285, 682)), L2=((108, 495), (45, 612), (32, 605), (75, 680)), hombro=(170, 198), mano=(232, 436), reticula=19.258, oreja=604.7),
-        dict(cadera=(180, 370), L1=((255, 500), (198, 645), (180, 672), (265, 684)), L2=((200, 510), (112, 620), (100, 615), (168, 682)), hombro=(165, 198), mano=(220, 445), reticula=19.316, oreja=609.7),
-        dict(cadera=(170, 370), L1=((150, 505), (125, 655), (108, 680), (165, 688)), L2=((255, 505), (200, 645), (175, 675), (270, 688)), hombro=(160, 198), mano=(185, 450), reticula=20.0, oreja=626.7),
-        dict(cadera=(155, 370), L1=((145, 515), (75, 650), (62, 660), (122, 690)), L2=((255, 510), (295, 650), (290, 682), (345, 670)), hombro=(150, 198), mano=(165, 460), reticula=20.084, oreja=624.3),
-        dict(cadera=(160, 370), L1=((108, 508), (55, 640), (25, 668), (70, 690)), L2=((252, 510), (260, 650), (255, 690), (345, 680)), hombro=(160, 198), mano=(165, 470), reticula=19.979, oreja=619.3),
-        dict(cadera=(180, 370), L1=((160, 520), (48, 628), (28, 630), (70, 690)), L2=((262, 505), (255, 648), (250, 680), (320, 690)), hombro=(165, 198), reticula=19.958, oreja=620.3),
-        dict(cadera=(195, 370), L1=((205, 520), (95, 620), (85, 615), (135, 680)), L2=((255, 505), (222, 648), (210, 680), (295, 690)), hombro=(175, 198), reticula=19.238, oreja=605.7),
-        dict(cadera=(170, 370), L1=((245, 515), (150, 635), (130, 648), (180, 690)), L2=((190, 520), (175, 668), (160, 690), (245, 690)), hombro=(165, 198), mano=(232, 452), reticula=19.181, oreja=606.3),
-        dict(cadera=(165, 370), L1=((255, 505), (240, 650), (230, 680), (300, 665)), L2=((160, 520), (120, 660), (95, 680), (175, 690)), hombro=(160, 198), mano=(245, 437), reticula=19.124, oreja=603.7),
-        dict(cadera=(155, 370), L1=((250, 510), (282, 650), (270, 688), (350, 670)), L2=((130, 520), (80, 650), (68, 668), (125, 690)), hombro=(150, 198), mano=(250, 440), reticula=19.2, oreja=598.3),
-        dict(cadera=(175, 370), L1=((265, 510), (268, 652), (260, 685), (340, 690)), L2=((112, 505), (50, 640), (30, 650), (80, 690)), hombro=(160, 198), mano=(270, 440), reticula=19.181, oreja=597.7),
-        dict(cadera=(190, 370), L1=((265, 510), (242, 652), (225, 685), (310, 690)), L2=((118, 500), (52, 628), (35, 625), (85, 690)), hombro=(175, 198), mano=(267, 445), reticula=19.124, oreja=603),
+        dict(cadera=(170, 348), L1=((225, 505), (205, 652), (195, 675), (285, 682)), L2=((108, 495), (45, 612), (32, 605), (75, 680)), hombro=(170, 198), mano=(232, 436), reticula=19.258, oreja=604.7),
+        dict(cadera=(180, 348), L1=((255, 500), (198, 645), (180, 672), (265, 684)), L2=((200, 510), (112, 620), (100, 615), (168, 682)), hombro=(165, 198), mano=(220, 445), reticula=19.316, oreja=609.7),
+        dict(cadera=(170, 348), L1=((150, 505), (125, 655), (108, 680), (165, 688)), L2=((255, 505), (200, 645), (175, 675), (270, 688)), hombro=(160, 198), mano=(185, 450), reticula=20.0, oreja=626.7),
+        dict(cadera=(155, 348), L1=((145, 515), (75, 650), (62, 660), (122, 690)), L2=((255, 510), (295, 650), (290, 682), (345, 670)), hombro=(150, 198), mano=(165, 460), reticula=20.084, oreja=624.3),
+        dict(cadera=(160, 348), L1=((108, 508), (55, 640), (25, 668), (70, 690)), L2=((252, 510), (260, 650), (255, 690), (345, 680)), hombro=(160, 198), mano=(165, 470), reticula=19.979, oreja=619.3),
+        dict(cadera=(180, 348), L1=((160, 520), (48, 628), (28, 630), (70, 690)), L2=((262, 505), (255, 648), (250, 680), (320, 690)), hombro=(165, 198), reticula=19.958, oreja=620.3),
+        dict(cadera=(195, 348), L1=((205, 520), (95, 620), (85, 615), (135, 680)), L2=((255, 505), (222, 648), (210, 680), (295, 690)), hombro=(175, 198), reticula=19.238, oreja=605.7),
+        dict(cadera=(170, 348), L1=((245, 515), (150, 635), (130, 648), (180, 690)), L2=((190, 520), (175, 668), (160, 690), (245, 690)), hombro=(165, 198), mano=(232, 452), reticula=19.181, oreja=606.3),
+        dict(cadera=(165, 348), L1=((255, 505), (240, 650), (230, 680), (300, 665)), L2=((160, 520), (120, 660), (95, 680), (175, 690)), hombro=(160, 198), mano=(245, 437), reticula=19.124, oreja=603.7),
+        dict(cadera=(155, 348), L1=((250, 510), (282, 650), (270, 688), (350, 670)), L2=((130, 520), (80, 650), (68, 668), (125, 690)), hombro=(150, 198), mano=(250, 440), reticula=19.2, oreja=598.3),
+        dict(cadera=(175, 348), L1=((265, 510), (268, 652), (260, 685), (340, 690)), L2=((112, 505), (50, 640), (30, 650), (80, 690)), hombro=(160, 198), mano=(270, 440), reticula=19.181, oreja=597.7),
+        dict(cadera=(190, 348), L1=((265, 510), (242, 652), (225, 685), (310, 690)), L2=((118, 500), (52, 628), (35, 625), (85, 690)), hombro=(175, 198), mano=(267, 445), reticula=19.124, oreja=603),
     ],
     contacto={"L1": 9, "L2": 3},
     apoyo=0.70,
