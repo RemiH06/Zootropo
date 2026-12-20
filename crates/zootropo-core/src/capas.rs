@@ -252,7 +252,7 @@ impl Capa {
         if let Some(d) = self.bloque("dunas", &self.dunas, TipoCapa::Dunas)? {
             d.validar(toma).map_err(|e| error!("capa {}: {e}", self.id))?;
         }
-        let piezas = self.volumen.iter().flat_map(|v| &v.piezas).map(|p| &p.fuente);
+        let piezas = self.volumen.iter().flat_map(|v| &v.piezas).flat_map(|p| std::iter::once(&p.fuente).chain(&p.malla));
         for fuente in std::iter::once(&self.fuente)
             .filter(|f| !f.is_empty())
             .chain(&self.destinos)

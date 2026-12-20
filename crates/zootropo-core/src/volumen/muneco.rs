@@ -4,6 +4,7 @@
 use super::inflado::{Alturas, Inflado};
 use super::malla::{self, Malla};
 use super::pose::normalizar;
+use super::rigida::MallaRigida;
 use super::tela::Tela;
 use super::{pincel, relieve};
 use crate::capas::volumen::PuntoRelieve;
@@ -53,6 +54,9 @@ pub struct Pieza {
     pub(super) textura: Imagen,
     /// Bisel o lámina: tiene una cara plana.
     pub(super) con_cara: bool,
+    /// Trae su forma de una malla (`rigida`): la normal es la de la malla y no lleva
+    /// pinceladas, que se apoyan en el frente y la espalda en espejo de las infladas.
+    pub(super) rigida: bool,
     /// Un fondo que llena su imagen (un cielo): las demás no le hacen sombra.
     pub(super) fondo: bool,
     /// z del plano medio, en pixeles del lienzo.
@@ -169,6 +173,8 @@ pub struct EntradaPieza {
     pub pivote: Option<[f64; 2]>,
     /// Misma piel que el padre: entre ellos la profundidad no cuenta el sesgo.
     pub piel: bool,
+    /// Su forma en 3D, en vez de inflarse; la imagen solo da el color.
+    pub malla: Option<Rc<MallaRigida>>,
 }
 
 /// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
@@ -232,7 +238,10 @@ impl Muneco {
         let mut piezas: Vec<Pieza> = Vec::with_capacity(n);
         for (i, ((malla, inflado, textura), e)) in preparadas.into_iter().zip(&entradas).enumerate() {
             let d = geometrica(i)?;
-            let mut pieza = Pieza::nueva(malla, &inflado, textura, e.origen, e.grosor, d);
+            let mut pieza = match &e.malla {
+                Some(r) => Pieza::rigida(r, textura, e.origen, e.grosor, d),
+                None => Pieza::nueva(malla, &inflado, textura, e.origen, e.grosor, d),
+            };
             // Un fondo que llena la imagen sí es plano.
             if e.imagen.completa {
                 pieza.fondo = true;
@@ -412,6 +421,45 @@ impl Pieza {
             frente,
             textura,
             con_cara: f.con_cara,
+            rigida: false,
+            fondo: false,
+            profundidad,
+            sesgo: 0.0,
+            pivote: [0.0, 0.0, profundidad],
+            padre: None,
+            piel: 0,
+            tela: None,
+            trazos: Mutex::new(None),
+            hechos: Arc::default(),
+            detalles: Vec::new(),
+        }
+    }
+}
+
+impl Pieza {
+    /// Una pieza con la forma de `m`, con z desde su plano medio (`profundidad`) por
+    /// `grosor`; su color, el de la imagen en el mismo punto visto de frente.
+    fn rigida(m: &MallaRigida, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
+        let vertices = m
+            .vertices
+            .iter()
+            .zip(&m.normales)
+            .map(|(v, n)| Vertice {
+                p: [v[0], v[1], profundidad + grosor * v[2]],
+                n: normalizar([n[0], n[1], n[2] / grosor]),
+                uv: [v[0] - origen[0], v[1] - origen[1]],
+                u: 0.0,
+                g: [0.0; 2],
+                comba: [0.0; 2],
+            })
+            .collect();
+        Pieza {
+            vertices,
+            triangulos: m.triangulos.clone(),
+            frente: m.triangulos.len(),
+            textura,
+            con_cara: false,
+            rigida: true,
             fondo: false,
             profundidad,
             sesgo: 0.0,

@@ -224,7 +224,7 @@ pub fn actualizar(proyecto: &mut Proyecto, toma: &str, capa: &str, nuevo: Import
 }
 
 fn fuentes(c: &zootropo_core::capas::Capa) -> Vec<String> {
-    let piezas = c.volumen.iter().flat_map(|v| &v.piezas).map(|q| &q.fuente);
+    let piezas = c.volumen.iter().flat_map(|v| &v.piezas).flat_map(|q| std::iter::once(&q.fuente).chain(&q.malla));
     std::iter::once(&c.fuente)
         .chain(&c.destinos)
         .chain(piezas)

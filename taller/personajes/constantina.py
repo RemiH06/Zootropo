@@ -8,6 +8,7 @@ guadaña, flauta); el cuerpo, la cara, las manos y la ropa en general son de `ta
 
     python -m taller.personajes.constantina busto salida.png
 """
+import functools
 import math
 import random
 import sys
@@ -17,6 +18,7 @@ from taller.cara import de_perfil, oreja
 from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
 from taller.lienzo import SS, Motivo, Pluma, elipse, previa, suave
 from taller.manos import mano_suelta, mezclar, puno
+from taller import cabeza3d
 from taller.calco import MUYBRIDGE, Calco
 from taller.paleta import mezcla
 from taller.pincel import mechones, trazo
@@ -40,6 +42,18 @@ LABIOS = ("#6b2f2c", "#8f4a3f", "#d58d72")
 PERFIL = [(668, 150), (742, 235), (782, 330), (796, 398), (778, 448), (792, 490), (826, 548), (868, 600), (884, 632), (868, 662),
           (826, 674), (818, 692), (846, 716), (862, 744), (852, 766), (830, 776), (850, 792), (856, 820), (838, 846), (808, 866),
           (812, 898), (818, 936), (800, 976), (752, 1000), (690, 990), (600, 946), (500, 880), (430, 790), (400, 660)]
+
+
+# Dónde cae cada hito de `cabeza3d` en este dibujo: los del frente, por su punto de
+# `PERFIL`; los demás, a ojo sobre el cráneo que tapa el pelo.
+HITOS = dict(glabela=3, nasion=4, nariz=8, subnasal=10, labio_sup=13, boca=15, labio_inf=17, surco=19, menton=21)
+OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja=(462, 620), base=(752, 1000), gonion=(440, 800))
+
+
+@functools.cache
+def cabeza_3d():
+    """La cabeza de MakeHuman ajustada a `PERFIL`, en la medida de la cabeza."""
+    return cabeza3d.ajustar(suave(PERFIL[:24], 6, cerrada=False), {n: PERFIL[i] for n, i in HITOS.items()}, OTROS_HITOS)
 
 
 def marcas(c):
@@ -71,9 +85,10 @@ def venda_ojos(c, azar):
     c.velo(elipse(380, 500, 90, 40), "#7a5f4c", 0.4, 30)
 
 
-def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
+def cabeza(m, k, ox, oy, padre, pivote, venda=1.0, malla=False):
     """Pelo de atrás, colas de la venda, cara, venda y mechones, en sus piezas.
-    `venda`: ancho de las colas; de lejos se exageran o no se leen."""
+    `venda`: ancho de las colas; de lejos se exageran o no se leen. `malla`: la cara
+    toma su forma de `cabeza_3d` en vez de inflarse, y el dibujo solo le da color."""
     azar = random.Random(31)
     p = lambda x, y: [round(ox + x * k, 2), round(oy + y * k, 2)]
 
@@ -103,8 +118,12 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0):
     mechones(c, [([(260, 380), (190, 560), (170, 700), (205, 800)], 92), ([(340, 460), (300, 640), (290, 760), (330, 846)], 84),
                  ([(200, 300), (100, 440), (60, 570), (20, 640)], 88), ([(420, 520), (400, 660), (392, 750), (420, 806)], 60)], PELO, azar)
 
-    c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
-              relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
+    if malla:
+        c = pluma("cabeza", padre=padre, pivote=pivote, malla=cabeza3d.asset(*cabeza_3d(), k, ox, oy))
+        c.forma(cabeza3d.envolvente(*cabeza_3d()), PIEL)  # la malla se sale del dibujo: toda toma color
+    else:
+        c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
+                  relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
     de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
     marcas(c)
     c = pluma("oreja", padre="cabeza", perfil="bisel", radio=max(2, 16 * k))
@@ -416,7 +435,7 @@ def asta_bajo_tela(asta, tela_, poligono, torso):
     torso.velo([en_asta(0.03, -16), en_asta(sale, -16), en_asta(sale, -40), en_asta(0.03, -40)], TINTA, 0.45, 6)
 
 
-def busto(duracion):
+def busto(duracion, malla=False):
     """De cerca: cabeza, cuello, embozo y el asta que cruza detrás."""
     m = Motivo(2700, 1700, duracion)
     azar = random.Random(17)
@@ -439,7 +458,7 @@ def busto(duracion):
     c.velo([(1480, 800), (1800, 900), (1760, 1060), (1600, 1080), (1500, 980)], PIEL_SOMBRA, 0.9, 34)
     trazo(c, [(1500, 850), (1600, 1080), (1680, 1260)], 24, mezcla(PIEL, PIEL_LUZ, 0.4))
     trazo(c, [(1520, 860), (1618, 1080), (1700, 1260)], 14, PIEL_SOMBRA)
-    cabeza(m, k, ox, oy, "cuello", [1570, 960])
+    cabeza(m, k, ox, oy, "cuello", [1570, 960], malla=malla)
     # Embozo: vueltas de manto que tapan hombros y barbilla baja.
     c = Pluma(m.pieza("embozo", grosor=0.45), 1.12, -186, -290)
     c.forma(suave([(1180, 1260), (1330, 1130), (1560, 1170), (1770, 1120), (1890, 1180), (1960, 1330), (2060, 1500), (2090, 1690), (900, 1690), (960, 1480), (1060, 1350)]), MANTO)

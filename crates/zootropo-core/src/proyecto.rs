@@ -40,7 +40,9 @@ use std::path::Path;
 ///   asset es el archivo completo, como antes.
 /// - 10: la `piel` de una pieza de un muñeco, que se une con su padre sin ganarle
 ///   encima. Sin ella, todo sale como antes.
-pub const VERSION: u32 = 10;
+/// - 11: la `malla` de una pieza, que trae su forma en 3D en vez de inflarse. Sin ella,
+///   todo sale como antes.
+pub const VERSION: u32 = 11;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -112,7 +114,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // De la 1 a la 9: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 10: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)

@@ -260,6 +260,10 @@ fn direcciones<'a>(
                 .iter()
                 .enumerate()
                 .map(|(i, v)| {
+                    // Una malla trae la normal entera: va toda aquí, sin altura ni comba.
+                    if pieza.rigida {
+                        return girar(w, v.n);
+                    }
                     let (x, y) = (-v.g[0], -v.g[1]);
                     match tela {
                         Some(d) => {

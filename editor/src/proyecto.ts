@@ -102,6 +102,8 @@ export interface PiezaVolumen {
   relieve?: PuntoRelieve[];
   /** Ondea como tela desde su pivote. Se edita en el archivo. */
   onda?: { direccion: number; amplitud: number; largo: number; velocidad: number; fase?: number };
+  /** Id de un asset JSON con su forma en 3D: no se infla. */
+  malla?: string;
 }
 
 export interface ParametrosVolumen {
@@ -191,7 +193,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 10;
+export const VERSION = 11;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';

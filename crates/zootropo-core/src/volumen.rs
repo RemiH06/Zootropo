@@ -7,7 +7,8 @@
 //! Todo en `f64` con sumas en orden fijo y senos de `libm`: el mismo cuadro da los
 //! mismos bytes en nativo y en WASM (RNF-V2-01). La cámara es ortográfica.
 //!
-//! - `muneco`: las piezas, su profundidad y sus detalles; `inflado`, su perfil.
+//! - `muneco`: las piezas, su profundidad y sus detalles; `inflado`, su perfil;
+//!   `rigida`, la forma de una pieza que trae su malla en 3D.
 //! - `pose`: la vista y el giro de cada pieza.
 //! - `lienzo`: el cuadro y su estilo; `franja`, el rasterizador y la luz del acabado
 //!   vinilo; `acabado`, la del pintado, con las pinceladas de `pincel`.
@@ -21,9 +22,11 @@ mod muneco;
 pub mod pincel;
 mod pose;
 pub mod relieve;
+mod rigida;
 mod tela;
 
 pub use lienzo::{Estilo, Lienzo, MUESTREO};
 pub use muneco::{Base, Detalle, EntradaPieza, Muneco, Pieza};
 pub use pose::{Pose, Vista};
+pub use rigida::MallaRigida;
 pub use tela::Tela;

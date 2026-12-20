@@ -71,6 +71,7 @@ def escribir(nombre, m):
     for q in capa["volumen"]["piezas"]:
         if not q.get("detalle"):
             ajustes = m.piezas[q["id"]]
+            assert "malla" not in ajustes, "una malla va por `capa_volumen`"
             usadas.add(q["id"])
             # El padre es el que se dijo, o ninguno: la profundidad a mano manda.
             q.pop("padre", None)
@@ -80,9 +81,26 @@ def escribir(nombre, m):
     print(f"{nombre}: {len(m.capas)} capas")
 
 
+def malla_asset(ident, corto, malla, ora, assets):
+    """Escribe la `malla` de una pieza (el dict de `cabeza3d.asset`) junto al `.ora`, como
+    `<ora>-<pieza>.malla.json`, y devuelve el id de su asset."""
+    datos = json.dumps(malla, separators=(",", ":")).encode()
+    archivo = ora.with_name(f"{ora.stem}-{corto}.malla.json")
+    ruta = Path(os.path.relpath(archivo, EJEMPLOS)).as_posix()
+    suma = "sha256:" + hashlib.sha256(datos).hexdigest()
+    ya = next((a for a in assets if a["ruta"] == ruta), None)
+    if ya:
+        assert ya["hash"] == suma, f"{ident}: la malla de «{corto}» no es la que ya está en {ruta}"
+        return ya["id"]
+    archivo.write_bytes(datos)
+    assets.append(dict(id=f"{ident}-{corto}-malla", ruta=ruta, hash=suma))
+    return assets[-1]["id"]
+
+
 def capa_volumen(m, ident, ora, assets, **parametros):
     """Guarda el dibujo de un motivo en `ora` y devuelve su capa `volumen`. Si otra toma ya
-    lo guardó, usa sus assets: tiene que ser el mismo dibujo."""
+    lo guardó, usa sus assets: tiene que ser el mismo dibujo. Una pieza con `malla` (ver
+    `malla_asset`) la guarda también."""
     piezas, solida = [], None
     m.caja = caja_de(m)
     ruta = Path(os.path.relpath(ora, EJEMPLOS)).as_posix()
@@ -102,6 +120,8 @@ def capa_volumen(m, ident, ora, assets, **parametros):
             asset = dict(id=f"{ident}-{corto}", ruta=ruta, capa=en_ora, hash=suma)
             assets.append(asset)
         q = dict(id=corto, fuente=asset["id"], origen=origen, **m.piezas.get(corto, {}))
+        if "malla" in q:
+            q["malla"] = malla_asset(ident, corto, q["malla"], ora, assets)
         if detalle:
             q.update(detalle=True, padre=solida)
         else:

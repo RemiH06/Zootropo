@@ -7,7 +7,7 @@ use super::{Capa, Comun, Contexto, Cuadro, Preparada, contenido, es_cero};
 use crate::color::Rgba;
 use crate::pistas::{Parametro, Pista};
 use crate::raster::{Formato, Imagen};
-use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Tela, Vista};
+use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, MallaRigida, Muneco, Pose, Tela, Vista};
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
@@ -135,6 +135,11 @@ pub struct PiezaVolumen {
     /// Ondea como tela desde su pivote (una venda, un mechón). Sin ella es rígida.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onda: Option<Onda>,
+    /// Id de un asset JSON con su forma en 3D (`vertices` en pixeles del lienzo, z hacia
+    /// quien mira desde su plano medio, y `triangulos`): no se infla, y su imagen solo
+    /// da el color, visto de frente. Sin perfil, radio, relieve ni onda.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub malla: Option<String>,
 }
 
 /// La onda que recorre una pieza de tela, del pivote a la punta suelta.
@@ -240,6 +245,7 @@ impl PiezaVolumen {
             radio: None,
             relieve: Vec::new(),
             onda: None,
+            malla: None,
         }
     }
 }
@@ -315,6 +321,14 @@ impl ParametrosVolumen {
                 if p.detalle {
                     return Err(error!("volumen: {}: un detalle no lleva «onda»", p.id));
                 }
+            }
+            if p.malla.is_some()
+                && (p.detalle || p.onda.is_some() || p.radio.is_some() || !p.relieve.is_empty() || p.perfil != Perfil::Globo)
+            {
+                return Err(error!(
+                    "volumen: pieza {}: una pieza con malla no es detalle ni lleva perfil, radio, relieve ni onda",
+                    p.id
+                ));
             }
             if let Some(r) = p.radio {
                 if p.perfil == Perfil::Globo {
@@ -484,6 +498,8 @@ pub(super) struct CapaVolumen {
 
 /// Imágenes ya preparadas, por asset y si cuentan completas.
 type Bases = BTreeMap<(String, bool), Rc<Base>>;
+/// La malla de cada asset que la usa como forma.
+type Mallas = BTreeMap<String, Rc<MallaRigida>>;
 
 fn clave(q: &PiezaVolumen) -> (String, bool) {
     (q.fuente.clone(), q.completa)
@@ -495,6 +511,7 @@ struct VolumenPreparado {
     muneco: Muneco,
     /// Imagen, malla y textura de cada asset, para rearmar el muñeco sin triangular.
     bases: Bases,
+    mallas: Mallas,
     /// Id de cada pieza del muñeco (sin los detalles), para sus pistas.
     ids: Vec<String>,
     /// Cómo está cada detalle en `muneco`, en el orden de `parametros.piezas`.
@@ -548,7 +565,7 @@ fn detalles_de(p: &ParametrosVolumen, bases: &Bases, padre: &str, estado: &[Esta
 
 /// El muñeco de `p` y el id de cada una de sus piezas sólidas, con las imágenes de
 /// `bases` (todas las que usa `p`). Los detalles, todos visibles y en su lugar.
-fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> {
+fn armar(p: &ParametrosVolumen, bases: &Bases, mallas: &Mallas) -> Result<(Vec<String>, Muneco)> {
     let quietos = detalles_quietos(p);
     let solidas: Vec<&PiezaVolumen> = p.piezas.iter().filter(|q| !q.detalle).collect();
     let indice = |id: &str| solidas.iter().position(|q| q.id == id);
@@ -568,6 +585,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases) -> Result<(Vec<String>, Muneco)> 
             padre: pieza.padre.as_deref().and_then(indice),
             pivote: pieza.pivote,
             piel: pieza.piel,
+            malla: pieza.malla.as_ref().map(|m| mallas[m].clone()),
         })
         .collect();
     Ok((solidas.iter().map(|q| q.id.clone()).collect(), Muneco::nuevo(entradas)?))
@@ -591,13 +609,21 @@ impl VolumenPreparado {
             let imagen = Imagen::decodificar(datos).map_err(|e| error!("pieza {}: {e}", pieza.id))?;
             bases.insert(clave(pieza), Base::nueva(imagen, pieza.completa));
         }
-        let (ids, muneco) = armar(p, &bases)?;
+        let mut mallas: Mallas = BTreeMap::new();
+        for id in p.piezas.iter().filter_map(|q| q.malla.as_ref()) {
+            if !mallas.contains_key(id) {
+                let m = MallaRigida::de_json(contenido(id)?).map_err(|e| error!("asset {id}: {e}"))?;
+                mallas.insert(id.clone(), Rc::new(m));
+            }
+        }
+        let (ids, muneco) = armar(p, &bases, &mallas)?;
         Ok(VolumenPreparado {
             detalles: detalles_quietos(p),
             poses: vec![[0.0; 5]; ids.len()],
             ids,
             muneco,
             bases,
+            mallas,
             parametros: p.clone(),
             sombra: Rgba([0; 4]),
             tinta: Rgba([0; 4]),
@@ -691,10 +717,15 @@ impl Preparada for CapaVolumen {
             return Ok(true);
         }
         let bases = &self.volumen.bases;
-        if !nuevo.piezas.iter().all(|q| bases.contains_key(&clave(q))) {
+        let mallas = &self.volumen.mallas;
+        if !nuevo
+            .piezas
+            .iter()
+            .all(|q| bases.contains_key(&clave(q)) && q.malla.as_ref().is_none_or(|m| mallas.contains_key(m)))
+        {
             return Ok(false);
         }
-        let armado = armar(nuevo, bases).map_err(|e| error!("capa {}: {e}", capa.id))?;
+        let armado = armar(nuevo, bases, mallas).map_err(|e| error!("capa {}: {e}", capa.id))?;
         self.rearmado = Some((geometria, armado));
         Ok(true)
     }

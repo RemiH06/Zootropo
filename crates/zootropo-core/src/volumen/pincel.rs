@@ -233,6 +233,12 @@ fn mayor(v: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
 impl Trazos {
     /// `lado`: del muñeco, en pixeles del dibujo. `tamano` multiplica las brochas.
     pub fn de(pieza: &Pieza, lado: f64, tamano: f64, semilla: u32) -> Trazos {
+        if pieza.rigida {
+            return Trazos {
+                puntos: Vec::new(),
+                trazos: Vec::new(),
+            };
+        }
         let (tw, th) = (pieza.textura.ancho as usize, pieza.textura.alto as usize);
         let uv = |t: &[u32; 3]| t.map(|i| pieza.vertices[i as usize].uv);
         let dentro = mapa(pieza, tw, th);

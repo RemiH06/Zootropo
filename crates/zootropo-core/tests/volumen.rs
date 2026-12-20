@@ -516,7 +516,8 @@ mod piezas {
     use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
     use zootropo_core::color::Rgba;
     use zootropo_core::raster::Imagen;
-    use zootropo_core::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, Muneco, Pose, Vista};
+    use std::rc::Rc;
+    use zootropo_core::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, MallaRigida, Muneco, Pose, Vista};
 
     const LADO: u32 = 512;
 
@@ -571,6 +572,7 @@ mod piezas {
                 padre: (cosido && i != 1).then_some(1),
                 piel: piel && i == 2,
                 pivote: None,
+                malla: None,
                 detalles: if i == 2 {
                     vec![Detalle {
                         imagen: Base::nueva(ojos.clone(), false),
@@ -753,5 +755,55 @@ mod piezas {
             distintos < lado * lado / 1000,
             "{distintos} pixeles no siguieron a la pieza"
         );
+    }
+
+    /// Una pieza con malla trae su forma: una caja de 100 de ancho y 200 de fondo se ve
+    /// de 100 de frente y de 200 de lado; inflado, el mismo dibujo (un disco de 100) de
+    /// lado no pasa de su ancho.
+    #[test]
+    fn una_malla_tiene_su_fondo() {
+        let (x0, x1, y0, y1, z) = (206.0, 306.0, 206.0, 306.0, 100.0);
+        let v: Vec<String> = (0..8)
+            .map(|i| {
+                let x = if i & 1 == 0 { x0 } else { x1 };
+                let y = if i & 2 == 0 { y0 } else { y1 };
+                let w = if i & 4 == 0 { -z } else { z };
+                format!("[{x},{y},{w}]")
+            })
+            .collect();
+        // Las caras de la caja, en cualquier sentido: el núcleo las orienta.
+        let caras = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+        let t: Vec<String> = caras
+            .iter()
+            .flat_map(|c| [format!("[{},{},{}]", c[0], c[1], c[2]), format!("[{},{},{}]", c[0], c[2], c[3])])
+            .collect();
+        let json = format!(r#"{{"vertices":[{}],"triangulos":[{}]}}"#, v.join(","), t.join(","));
+        let caja = Rc::new(MallaRigida::de_json(json.as_bytes()).unwrap());
+        let armar = |malla: Option<Rc<MallaRigida>>| {
+            Muneco::nuevo(vec![EntradaPieza {
+                imagen: Base::nueva(ovalo(256.0, 256.0, 50.0, 50.0, 0xc98060), false),
+                origen: [0.0, 0.0],
+                grosor: 1.0,
+                profundidad: None,
+                bisel: None,
+                relieve: Vec::new(),
+                padre: None,
+                piel: false,
+                pivote: None,
+                malla,
+                detalles: Vec::new(),
+            }])
+            .unwrap()
+        };
+        let ancho = |m: &Muneco, giro: f64| {
+            let im = dibujar(m, giro);
+            let fila = 256 * LADO as usize * 4;
+            (0..LADO as usize).filter(|x| im[fila + x * 4 + 3] > 127).count()
+        };
+        let malla = armar(Some(caja));
+        assert!((ancho(&malla, 0.0) as i64 - 100).abs() <= 2, "de frente: {}", ancho(&malla, 0.0));
+        assert!((ancho(&malla, 90.0) as i64 - 200).abs() <= 3, "de lado: {}", ancho(&malla, 90.0));
+        assert!(ancho(&armar(None), 90.0) <= 110, "inflada de lado: {}", ancho(&armar(None), 90.0));
+        assert_eq!(dibujar(&malla, 37.0), dibujar(&malla, 37.0));
     }
 }

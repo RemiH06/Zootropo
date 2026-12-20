@@ -1,0 +1,111 @@
+//! Malla rígida: una pieza que trae su forma en 3D en vez de inflarse (una cabeza
+//! sacada de una malla base y ajustada al dibujo). Su imagen sigue dando el color,
+//! proyectada de frente, y todo lo demás del muñeco (giro, profundidad, luz, contorno)
+//! la trata como a cualquier pieza.
+
+use super::pose::normalizar;
+use crate::{Result, error};
+use serde::Deserialize;
+
+/// Lo que se lee del asset (JSON): vértices en pixeles del lienzo del personaje (x a la
+/// derecha, y hacia abajo, z hacia quien mira, relativa al plano medio de la pieza) y
+/// triángulos por índice.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Archivo {
+    vertices: Vec<[f64; 3]>,
+    triangulos: Vec<[u32; 3]>,
+}
+
+/// La malla lista: triángulos orientados hacia afuera y normal por vértice.
+pub struct MallaRigida {
+    pub(super) vertices: Vec<[f64; 3]>,
+    pub(super) normales: Vec<[f64; 3]>,
+    pub(super) triangulos: Vec<[u32; 3]>,
+}
+
+/// Más que esto no es una pieza, es un error de archivo.
+const MAXIMO: usize = 2_000_000;
+
+impl MallaRigida {
+    pub fn de_json(datos: &[u8]) -> Result<MallaRigida> {
+        let a: Archivo = serde_json::from_slice(datos).map_err(|e| error!("malla inválida: {e}"))?;
+        let n = a.vertices.len();
+        if a.triangulos.is_empty() || n > MAXIMO || a.triangulos.len() > MAXIMO {
+            return Err(error!("malla: {} vértices y {} triángulos", n, a.triangulos.len()));
+        }
+        if !a.vertices.iter().flatten().all(|v| v.is_finite()) {
+            return Err(error!("malla: los vértices deben ser números finitos"));
+        }
+        if let Some(t) = a.triangulos.iter().find(|t| t.iter().any(|&i| i as usize >= n)) {
+            return Err(error!("malla: el triángulo {t:?} usa un vértice que no existe"));
+        }
+        Ok(MallaRigida::nueva(a.vertices, a.triangulos))
+    }
+
+    /// Orienta los triángulos hacia afuera (con y hacia abajo, la cara que mira a quien
+    /// ve tiene área positiva en pantalla, como el frente de una pieza inflada) y suma
+    /// la normal de cada cara, pesada por su área, en sus tres vértices.
+    fn nueva(vertices: Vec<[f64; 3]>, mut triangulos: Vec<[u32; 3]>) -> MallaRigida {
+        let cara = |t: &[u32; 3]| {
+            let [a, b, c] = t.map(|i| vertices[i as usize]);
+            let (u, v) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| c[k] - a[k]));
+            [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+        };
+        let n = vertices.len() as f64;
+        let centro = [0, 1, 2].map(|k| vertices.iter().map(|v| v[k]).sum::<f64>() / n);
+        // Hacia afuera en conjunto: las normales se alejan del centro.
+        let afuera: f64 = triangulos
+            .iter()
+            .map(|t| {
+                let c = cara(t);
+                let m = [0, 1, 2].map(|k| t.iter().map(|&i| vertices[i as usize][k]).sum::<f64>() / 3.0 - centro[k]);
+                c[0] * m[0] + c[1] * m[1] + c[2] * m[2]
+            })
+            .sum();
+        if afuera < 0.0 {
+            for t in &mut triangulos {
+                t.swap(1, 2);
+            }
+        }
+        let mut normales = vec![[0.0; 3]; vertices.len()];
+        for t in &triangulos {
+            let c = cara(t);
+            for &i in t {
+                for k in 0..3 {
+                    normales[i as usize][k] += c[k];
+                }
+            }
+        }
+        let normales = normales.into_iter().map(normalizar).collect();
+        MallaRigida {
+            vertices,
+            normales,
+            triangulos,
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    /// Un tetraedro con todas sus caras hacia adentro: se voltean.
+    #[test]
+    fn orienta_hacia_afuera() {
+        let json = br#"{"vertices": [[0,0,0],[10,0,0],[0,10,0],[0,0,10]],
+                         "triangulos": [[0,1,2],[0,3,1],[0,2,3],[1,3,2]]}"#;
+        let m = MallaRigida::de_json(json).unwrap();
+        let centro = [2.5, 2.5, 2.5];
+        for (v, n) in m.vertices.iter().zip(&m.normales) {
+            let d: f64 = (0..3).map(|k| (v[k] - centro[k]) * n[k]).sum();
+            assert!(d > 0.0, "{v:?} {n:?}");
+        }
+    }
+
+    #[test]
+    fn rechaza_indices_fuera() {
+        assert!(MallaRigida::de_json(br#"{"vertices": [[0,0,0]], "triangulos": [[0,0,1]]}"#).is_err());
+        assert!(MallaRigida::de_json(br#"{"vertices": [], "triangulos": []}"#).is_err());
+    }
+}
