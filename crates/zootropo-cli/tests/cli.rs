@@ -853,3 +853,77 @@ fn importar_ora_y_carpeta() {
     assert!(texto_proyecto.contains("\"pngs/1-cuerpo.png\"") && !texto_proyecto.contains("\"capa\""));
     render(&c.join("pngs.zoo.json"));
 }
+
+/// RF-K-01 sobre imagen: mismo hash en dos corridas y el PNG sale con su tamaño.
+#[test]
+fn filtrar_una_imagen_es_determinista() {
+    let c = carpeta("filtrar");
+    let finish = c.join("efectos.json");
+    std::fs::write(&finish, r#"{"grain": 0.1, "vignette": 0.4}"#).unwrap();
+    let filtrar = |salida: &str, semilla: &str| {
+        let o = zootropo(&[
+            "filtrar",
+            c.join("dresscat.png").to_str().unwrap(),
+            c.join(salida).to_str().unwrap(),
+            "--finish",
+            finish.to_str().unwrap(),
+            "--semilla",
+            semilla,
+        ]);
+        assert!(o.status.success(), "{}", texto(&o));
+        hash(&o)
+    };
+    let uno = filtrar("a.png", "1");
+    assert_eq!(uno, filtrar("b.png", "1"));
+    assert_ne!(uno, filtrar("c.png", "2"));
+    assert_eq!(std::fs::read(c.join("a.png")).unwrap(), std::fs::read(c.join("b.png")).unwrap());
+
+    std::fs::write(&finish, r#"{"sepia": 1}"#).unwrap();
+    let o = zootropo(&[
+        "filtrar",
+        c.join("dresscat.png").to_str().unwrap(),
+        c.join("d.png").to_str().unwrap(),
+        "--finish",
+        finish.to_str().unwrap(),
+    ]);
+    assert!(!o.status.success() && texto(&o).contains("sepia"), "{}", texto(&o));
+}
+
+/// RF-K-01 sobre video: un MP4 generado por código, con audio, sale filtrado, con los mismos
+/// cuadros y el mismo archivo en dos corridas.
+#[test]
+#[ignore = "necesita ffmpeg"]
+fn filtrar_un_video_es_determinista() {
+    let c = carpeta("filtrar-video");
+    let entrada = c.join("entrada.mp4");
+    let ok = Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=180x320:rate=30:duration=1"])
+        .args(["-f", "lavfi", "-i", "sine=duration=1", "-pix_fmt", "yuv420p", "-shortest"])
+        .arg(&entrada)
+        .status()
+        .unwrap();
+    assert!(ok.success());
+    let finish = c.join("efectos.json");
+    std::fs::write(&finish, r#"{"grain": 0.1, "vignette": 0.4}"#).unwrap();
+    let filtrar = |salida: &str| {
+        let ruta = c.join(salida);
+        let o = zootropo(&[
+            "filtrar",
+            entrada.to_str().unwrap(),
+            ruta.to_str().unwrap(),
+            "--finish",
+            finish.to_str().unwrap(),
+            "--crf",
+            "12",
+        ]);
+        assert!(o.status.success() && texto(&o).contains("30 cuadros"), "{}", texto(&o));
+        (hash(&o), std::fs::read(ruta).unwrap())
+    };
+    assert_eq!(filtrar("a.mp4"), filtrar("b.mp4"));
+    let o = Command::new("ffprobe")
+        .args(["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0"])
+        .arg(c.join("a.mp4"))
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&o.stdout).contains("audio"));
+}

@@ -6,6 +6,7 @@ pub mod capas;
 pub mod cine;
 pub mod color;
 pub mod contorno;
+pub mod efectos;
 pub mod fourier;
 mod hilos;
 pub mod morph;

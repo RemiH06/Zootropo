@@ -9,6 +9,9 @@
 # cmd.exe: se encadena con &&. Corre con prioridad baja y deja libres 4 hilos, porque
 # Pixilate también se usa en persona. La copia se borra y se rehace cada vez; lo
 # compilado vive aparte (~/zootropo-target) y se reusa. Necesita Rust en Pixilate.
+#
+# Dos sesiones a la vez se pisan: la segunda borra la copia de la primera. La segunda
+# usa la suya con ZOOTROPO_REMOTO=zootropo-<algo> (carpeta y target propios).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 traer=()
@@ -17,7 +20,15 @@ while [ "${1:-}" = "-t" ]; do
   shift 2
 done
 comando=${1:?uso: scripts/remoto.sh [-t ruta]... '<comando>'}
-remoto=zootropo-dev
+remoto=${ZOOTROPO_REMOTO:-zootropo-dev}
+compilado=zootropo-target
+[ "$remoto" != zootropo-dev ] && compilado=$remoto-target
+# Borrar una copia con algo corriendo la deja a medias (y rompe lo que sigue en esa cadena).
+ocupado=$(ssh pixilate "@(Get-CimInstance Win32_Process | Where-Object { \$_.ProcessId -ne \$PID -and \$_.CommandLine -like '*cd $remoto; tar -xzf*' }).Count" | tr -d '\r')
+if [ "${ocupado:-0}" != 0 ]; then
+  echo "remoto.sh: hay otra corrida en $remoto; usa ZOOTROPO_REMOTO=zootropo-<algo>" >&2
+  exit 1
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -30,7 +41,7 @@ cat >"$tmp/correr.cmd" <<CMD
 @echo off
 chcp 65001 >nul
 set "PATH=%USERPROFILE%\\.cargo\\bin;%PATH%"
-set "CARGO_TARGET_DIR=%USERPROFILE%\\zootropo-target"
+set "CARGO_TARGET_DIR=%USERPROFILE%\\$compilado"
 set CARGO_BUILD_JOBS=12
 set CARGO_TERM_COLOR=never
 $comando

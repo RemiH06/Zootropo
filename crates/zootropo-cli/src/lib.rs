@@ -2,6 +2,7 @@
 //! cuadro) y guardar rutas de assets relativas al proyecto. Al exportar desde el editor
 //! corre este mismo código, así que da el mismo hash que `zootropo render`.
 
+pub mod filtrar;
 pub mod importar;
 pub mod lote;
 pub mod video;

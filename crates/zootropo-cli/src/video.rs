@@ -13,7 +13,21 @@ pub struct Codificador {
 
 impl Codificador {
     /// Con `transparente`, los cuadros llegan en RGBA directo y el video guarda el alfa.
-    pub fn abrir(salida: &Path, [ancho, alto]: [u32; 2], fps: u32, transparente: bool) -> Result<Codificador> {
+    pub fn abrir(salida: &Path, tamano: [u32; 2], fps: u32, transparente: bool) -> Result<Codificador> {
+        Codificador::abrir_con(salida, tamano, &fps.to_string(), transparente, None, &[])
+    }
+
+    /// Como `abrir`, con los fps como los da ffprobe (`30000/1001`), el audio de `audio`
+    /// copiado tal cual si lo tiene, y `extra` al final de las opciones del codificador
+    /// (lo último gana: `-crf 12`, `-preset veryfast`).
+    pub fn abrir_con(
+        salida: &Path,
+        [ancho, alto]: [u32; 2],
+        fps: &str,
+        transparente: bool,
+        audio: Option<&Path>,
+        extra: &[String],
+    ) -> Result<Codificador> {
         let extension = salida.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
         // Formato de pixel de salida y opciones del codificador.
         let (formato, codec): (&str, &[&str]) = match (extension.as_deref(), transparente) {
@@ -65,7 +79,6 @@ impl Codificador {
             std::fs::create_dir_all(carpeta).map_err(|e| error!("no se pudo crear {}: {e}", carpeta.display()))?;
         }
         let tamano = format!("{ancho}x{alto}");
-        let fps = fps.to_string();
         let mut comando = Command::new("ffmpeg");
         comando
             .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y"])
@@ -77,10 +90,17 @@ impl Codificador {
                 "-s",
                 &tamano,
                 "-framerate",
-                &fps,
+                fps,
                 "-i",
                 "-",
-            ])
+            ]);
+        if let Some(audio) = audio {
+            comando
+                .arg("-i")
+                .arg(audio)
+                .args(["-map", "0:v:0", "-map", "1:a?", "-c:a", "copy"]);
+        }
+        comando
             // RGB a YUV con la matriz BT.709 y etiquetado igual, para que los reproductores no cambien los colores.
             .args(["-vf", &filtro])
             .args([
@@ -94,6 +114,7 @@ impl Codificador {
                 "tv",
             ])
             .args(codec)
+            .args(extra)
             // Sin fecha ni versión del codificador en el archivo: mismo proyecto, mismo video.
             .args(["-map_metadata", "-1", "-fflags", "+bitexact", "-flags:v", "+bitexact"])
             .arg(salida)

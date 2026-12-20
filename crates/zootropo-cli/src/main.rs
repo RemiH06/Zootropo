@@ -5,12 +5,13 @@ use std::process::ExitCode;
 use std::time::Instant;
 use zootropo::importar::{self, Importado};
 use zootropo::lote::{self, Lote, Reporte};
-use zootropo::{Salidas, elegir_toma, renderizar, ruta_relativa};
+use zootropo::{Salidas, elegir_toma, filtrar, renderizar, ruta_relativa};
 use zootropo_core::capas::TipoCapa;
 use zootropo_core::capas::trazo::{Orden, ParametrosFourier};
 use zootropo_core::capas::volumen::{Acabado, ParametrosVolumen};
 use zootropo_core::color::Rgba;
 use zootropo_core::contorno::Figura;
+use zootropo_core::efectos::{self, Efectos};
 use zootropo_core::pistas::{Curva, Keyframe, Parametro, Pista};
 use zootropo_core::proyecto::{Asset, Proyecto};
 use zootropo_core::raster::{Formato, Imagen};
@@ -88,6 +89,18 @@ USO
       imprime la ruta del lote dentro de CARPETA. Las rutas del lote deben
       ser relativas.
 
+  zootropo filtrar <entrada> <salida> --finish efectos.json [--semilla N]
+                   [--crf N] [--preset NOMBRE]
+      Aplica efectos a algo que ya existe: de un PNG o JPG sale un PNG; de un
+      video, un video (.mp4, .webm o .mov) con su audio. efectos.json es el
+      objeto «finish» del contrato (zootropo efectos --json), por ejemplo
+      {\"grain\": 0.08, \"vignette\": 0.35}. El grano cambia en cada cuadro y sale
+      de --semilla (0). --crf y --preset van al codificador. Imprime el SHA-256
+      de los pixeles filtrados: la misma entrada da el mismo hash.
+
+  zootropo efectos --json
+      El schema de los efectos que acepta filtrar (los que aún faltan se rechazan).
+
   zootropo ayuda
 ";
 
@@ -100,6 +113,8 @@ fn main() -> ExitCode {
         Some("render") => render(&args[1..]),
         Some("vectorizar") => vectorizar_cmd(&args[1..]),
         Some("lote") => lote_cmd(&args[1..]),
+        Some("filtrar") => filtrar_cmd(&args[1..]),
+        Some("efectos") => efectos_cmd(&args[1..]),
         None | Some("ayuda" | "-h" | "--help") => {
             print!("{AYUDA}");
             Ok(())
@@ -170,7 +185,7 @@ impl Argumentos {
 }
 
 /// Opciones que no llevan valor.
-const BANDERAS: [&str; 2] = ["--con-fondo", "--transparente"];
+const BANDERAS: [&str; 3] = ["--con-fondo", "--transparente", "--json"];
 const OPCIONES_VECTORIZACION: [&str; 6] = [
     "--modo",
     "--colores",
@@ -221,6 +236,51 @@ fn vectorizar_imagen(datos: &[u8], p: &ParametrosVectorizacion) -> Result<(Image
         inicio.elapsed().as_secs_f64()
     );
     Ok((imagen, figuras, fondo))
+}
+
+fn filtrar_cmd(args: &[String]) -> Result<()> {
+    let args = Argumentos::leer(args, &["--finish", "--semilla", "--crf", "--preset"])?;
+    let [entrada, salida] = args.posicionales.as_slice() else {
+        return Err(error!("filtrar pide la entrada y la salida"));
+    };
+    let (entrada, salida) = (Path::new(entrada), Path::new(salida));
+    if entrada == salida {
+        return Err(error!("la salida no puede ser la misma que la entrada"));
+    }
+    let finish = args.opcion("--finish").ok_or_else(|| error!("falta --finish efectos.json"))?;
+    let texto = std::fs::read_to_string(finish).map_err(|e| error!("no se pudo leer {finish}: {e}"))?;
+    let efectos = Efectos::desde_json(&texto)?;
+    let semilla: u32 = args.numero("--semilla")?.unwrap_or(0);
+    let mut primeros = [0u8; 8];
+    let leidos = std::fs::File::open(entrada)
+        .and_then(|mut f| std::io::Read::read(&mut f, &mut primeros))
+        .map_err(|e| error!("no se pudo leer {}: {e}", entrada.display()))?;
+    let inicio = Instant::now();
+    let hash = if Formato::de(&primeros[..leidos]) == Formato::Svg {
+        let codec: Vec<String> = ["--crf", "--preset"]
+            .iter()
+            .filter_map(|o| args.opcion(o).map(|v| [o[1..].to_string(), v.to_string()]))
+            .flatten()
+            .collect();
+        let (hash, cuadros) = filtrar::video(entrada, salida, &efectos, semilla, &codec)?;
+        let segundos = inicio.elapsed().as_secs_f64();
+        eprintln!("{cuadros} cuadros en {segundos:.1} s");
+        hash
+    } else {
+        let datos = std::fs::read(entrada).map_err(|e| error!("no se pudo leer {}: {e}", entrada.display()))?;
+        filtrar::imagen(&datos, salida, &efectos, semilla)?
+    };
+    println!("sha256 {hash}");
+    Ok(())
+}
+
+fn efectos_cmd(args: &[String]) -> Result<()> {
+    let args = Argumentos::leer(args, &["--json"])?;
+    if args.opcion("--json").is_none() || !args.posicionales.is_empty() {
+        return Err(error!("usa `zootropo efectos --json`"));
+    }
+    print!("{}", efectos::SCHEMA);
+    Ok(())
 }
 
 fn vectorizar_cmd(args: &[String]) -> Result<()> {

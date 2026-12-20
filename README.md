@@ -31,6 +31,7 @@ Estructura del repo:
 
 - `crates/zootropo-core`: el núcleo. `proyecto.rs` lee y guarda el formato; `render.rs` ordena y compone las capas; `capas.rs` define el contrato que cumple cada tipo de capa, y cada tipo vive en su módulo de `capas/` (`trazo.rs` para Fourier y morph, `volumen.rs`, `humo.rs`, `dunas.rs`). El motor de los muñecos está en `volumen/` (piezas, inflado, pose, cuadro por pasos, rasterizado por franjas, acabado y pinceladas).
 - `crates/zootropo-cli`: el binario `zootropo`. `crates/zootropo-wasm`: el núcleo para el navegador.
+- `contrato/`: el contrato de efectos por cuadro, copiado de Proun (ver `contrato/ORIGEN.md`).
 - `editor/`: editor de escritorio (Tauri 2 y React).
 - `taller/`: biblioteca de dibujo por código (paleta, lienzo, pincel, figura, ropa, cara, manos, caminata, actuación y armado de proyectos), con `personajes/` y `escenas/`.
 - `ejemplos/`: proyectos y lotes. `muestras/`: entradas (SVG, PNG, JPG y `.ora`). `scripts/`: render remoto, WASI y memoria.
@@ -187,6 +188,18 @@ En el editor, la barra de arriba crea, abre, guarda y exporta; a la izquierda va
 
 Sin `--salida` ni `--cuadros` solo calcula el hash. Siempre imprime el SHA-256 de todos los cuadros.
 
+`zootropo filtrar <entrada> <salida> --finish efectos.json` pone efectos sobre algo que ya existe: de un PNG o JPG sale un PNG; de un video, un `.mp4`, `.webm` o `.mov` con el mismo audio. `efectos.json` es el objeto `finish` del contrato:
+
+```json
+{ "vignette": 0.45, "grain": 0.2 }
+```
+
+- Hoy: `brightness`, `contrast`, `saturation`, `vignette`, `grain`, `shift`, `halftone` y `dither`, en ese orden (el del contrato). Los demás del contrato se rechazan hasta que existan.
+- `--semilla <n>` la del grano (0); además cambia con el número de cuadro.
+- `--crf <n>` y `--preset <nombre>` van al codificador (por omisión, 18 y `medium` en MP4).
+
+La misma entrada da el mismo SHA-256, en nativo y en WASM. `zootropo efectos --json` imprime el schema.
+
 `zootropo lote <lote.json>` renderiza varias tomas en una corrida. El lote es JSON con sus rutas relativas a él:
 
 ```json
@@ -234,7 +247,7 @@ Cada trabajo lleva `proyecto` y, si el proyecto tiene más de una toma, `toma`; 
 
 - Caminata que baja la cadera o acorta el paso cuando la zancada no alcanza, y manos con poses con nombre.
 - Guía de estilo y biblioteca de movimientos, manos y caras con parámetros.
-- Filtros por cuadro sobre fotos y video (semitono, grano, LUT, kernels, Kuwahara) con el contrato de efectos de Proun.
+- Más filtros por cuadro del contrato de Proun: LUT, kernels y Kuwahara.
 - Trazo vivo: línea que tiembla, pasadas de pintura y textura de crayón, deterministas por semilla.
 - Personajes con volumen: puntos de vista más allá de ±30° con una hoja de modelo, y piezas que se doblan.
 
