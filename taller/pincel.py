@@ -52,11 +52,16 @@ def mechon(capa, puntos, ancho, tonos, azar, hebras=9):
             trazo(capa, q, azar.uniform(1.6, 4.5), tono, pasos=6)
 
 
+def perfil_mechon(t):
+    """El ancho de un mechón en bloque, de la raíz a la punta."""
+    return min(1, 0.5 + 2.4 * t) * (1 - t ** 2.1)
+
+
 def mechones(capa, lista, tonos, azar):
     """Pelo en bloques con punta, no hebra por hebra: cada uno con su lado claro.
     `lista`: (puntos, ancho) de cada bloque."""
     oscuro, medio, claro = tonos
-    perfil = lambda t: min(1, 0.5 + 2.4 * t) * (1 - t ** 2.1)
+    perfil = perfil_mechon
     for puntos, ancho in lista:
         trazo(capa, puntos, ancho + 9, oscuro, perfil)
         trazo(capa, puntos, ancho, medio, perfil)

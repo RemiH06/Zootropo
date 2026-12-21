@@ -157,10 +157,11 @@ def boca(m, cara, nombre, piel, ancho, abre=0, sonrie=0, dientes=False, lengua=F
 
 # --- De perfil, en la medida de la cabeza ------------------------------------------------
 
-def de_perfil(c, perfil, piel, labios, tinta):
+def de_perfil(c, perfil, piel, labios, tinta, malla=False):
     """Cráneo por el `perfil` (de la frente a la nuca), con los planos que la luz de lado
     tiene que encontrar, nariz y labios llenos y cerrados. `piel`: base, luz y sombra;
-    `labios`: arriba, abajo y brillo."""
+    `labios`: arriba, abajo y brillo. `malla`: el dibujo da color a una cabeza en 3D, que
+    ya trae el pliegue bajo el labio: su línea, vista de frente, cruzaría la barbilla."""
     base, luz, sombra = piel
     c.forma(suave(perfil + [(330, 620), (210, 560), (160, 420), (190, 250), (300, 120), (480, 60)], 10), base)
     # Planos: sien, hueco de la mejilla, mandíbula, costado de la nariz.
@@ -180,7 +181,8 @@ def de_perfil(c, perfil, piel, labios, tinta):
     c.dentro(lambda: c.forma(suave([(746, 780), (796, 777), (832, 777), (862, 800), (858, 832), (826, 842), (784, 820)]), abajo))
     c.velo(elipse(836, 808, 17, 9), brillo, 0.8, 5)
     trazo(c, [(734, 786), (768, 777), (806, 778), (842, 775)], 8, tinta, lambda t: 0.5 + 0.5 * math.sin(math.pi * t))
-    trazo(c, [(776, 862), (800, 868), (814, 864)], 9, sombra)
+    if not malla:
+        trazo(c, [(776, 862), (800, 868), (814, 864)], 9, sombra)
 
 
 OREJA = [(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)]

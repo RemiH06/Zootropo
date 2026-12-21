@@ -261,8 +261,16 @@ fn direcciones<'a>(
                 .enumerate()
                 .map(|(i, v)| {
                     // Una malla trae la normal entera: va toda aquí, sin altura ni comba.
+                    // Si ondea, gira en su plano con la tela.
                     if pieza.rigida {
-                        return girar(w, v.n);
+                        let [x, y, z] = v.n;
+                        return match tela {
+                            Some(d) => {
+                                let (s, c) = d[i].giro;
+                                girar(w, [x * c - y * s, x * s + y * c, z])
+                            }
+                            None => girar(w, v.n),
+                        };
                     }
                     let (x, y) = (-v.g[0], -v.g[1]);
                     match tela {

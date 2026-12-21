@@ -47,6 +47,12 @@ impl MallaRigida {
         Ok(MallaRigida::nueva(a.vertices, a.triangulos, a.centro))
     }
 
+    /// Lo que mide de fondo (en z).
+    pub(super) fn fondo(&self) -> f64 {
+        let z = |f: fn(f64, f64) -> f64, i| self.vertices.iter().map(|v| v[2]).fold(i, f);
+        z(f64::max, f64::MIN) - z(f64::min, f64::MAX)
+    }
+
     /// Orienta los triángulos hacia afuera (con y hacia abajo, la cara que mira a quien
     /// ve tiene área positiva en pantalla, como el frente de una pieza inflada) y suma
     /// la normal de cada cara, pesada por su área, en sus tres vértices.

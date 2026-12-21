@@ -8,7 +8,7 @@ from unittest import mock
 from collections import defaultdict
 
 from taller.figura import DIBUJO, Figura, Medidas
-from taller.lienzo import Motivo
+from taller.lienzo import Motivo, suave
 from taller import manos
 from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
@@ -263,6 +263,28 @@ class Caminar(unittest.TestCase):
             manos.puno(None, (1150, 852), (120, -28), (C.en_asta(0), (-706, -386)), 12.5, 0, 0, 0)
             manos.mano_suelta(lambda *a, **k: None, "lejano", C.CODO_LEJANO, C.MANO_LEJANA, 0, 0, 0)
         self.assertEqual([v.lado() for v in vistas], ["derecha", "izquierda"])
+
+    def test_la_cabeza_sigue_al_perfil_dibujado(self):
+        """RF-A-03: del perfil dibujado al contorno de la malla ajustada hay menos del 2 %
+        del alto de la cabeza (de la frente al mentón, lo que no tapa el pelo)."""
+        import numpy as np
+        from taller.personajes import constantina as C
+        V, T = C.cabeza_3d()
+        lados = np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]
+        a, b = V[lados[:, 0], :2], V[lados[:, 1], :2]
+        dy = np.where(a[:, 1] == b[:, 1], 1e-9, b[:, 1] - a[:, 1])
+        ys = np.arange(300, 960, 0.5)
+        borde = []
+        for y in ys:
+            t = (y - a[:, 1]) / dy
+            m = (t >= 0) & (t <= 1)
+            borde.append((a[m, 0] + t[m] * (b[m, 0] - a[m, 0])).max())
+        # Entre renglones el borde puede ser casi horizontal (bajo la nariz): se rellena.
+        fino = np.linspace(0, len(ys) - 1, 8 * len(ys))
+        borde = np.c_[np.interp(fino, np.arange(len(ys)), borde), np.interp(fino, np.arange(len(ys)), ys)]
+        perfil = [q for q in suave(C.PERFIL[:24], 6, cerrada=False) if 310 < q[1] < 940]
+        error = max(np.hypot(*(borde - q).T).min() for q in perfil) / np.ptp(V[np.unique(T), 1])
+        self.assertLess(error, 0.02)
 
 
 if __name__ == "__main__":

@@ -108,7 +108,7 @@
    "id": "caminante-cabeza",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "cabeza",
-   "hash": "sha256:75ad4ac09ef9fef0820458fdf0c87fd4b47f6481d39f501fc961bb8f412fe3e1"
+   "hash": "sha256:c8cfc4132541cffb49b2e06e9a7115aea2a2e6356c062b6ead478c808e7ec434"
   },
   {
    "id": "caminante-cabeza-malla",
@@ -119,12 +119,12 @@
    "id": "caminante-pelo",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pelo",
-   "hash": "sha256:ab3effd619ca593e96376078f2d79ea157530afcdaa9ca66729068a6f95da8ca"
+   "hash": "sha256:d9edef3a8eba831976c71c21fc53e99558902efe82b35a6f2fb9023a80bbf3ba"
   },
   {
    "id": "caminante-pelo-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-pelo.malla.json",
-   "hash": "sha256:8640f8fdeef557a035a9be2f26beef58bfd98074fca6313d6b6674f05352e97c"
+   "hash": "sha256:14e657f1bf06cc7a1a06c56a152aacfff166ae68044a74f6f30029661b118b2b"
   },
   {
    "id": "caminante-venda",
@@ -152,25 +152,45 @@
    "id": "caminante-mechon-1",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mechon-1",
-   "hash": "sha256:5e554a9b2c136e9e83bd9b6cb7ac0c85c3a22f2a9a5ccd4cae82a7fdba2b8d1e"
+   "hash": "sha256:9eac8ad601727f778ef44c2d1981d8ed55bc2a74f321ae7c854678c89938ffae"
+  },
+  {
+   "id": "caminante-mechon-1-malla",
+   "ruta": "../muestras/escena/constantina-cuerpo-mechon-1.malla.json",
+   "hash": "sha256:b7c308b9d5c6cf0c65c7cec4948f8d33d27644f40da1a86fa7b9349ec176d9a8"
   },
   {
    "id": "caminante-mechon-2",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mechon-2",
-   "hash": "sha256:fd9543d8645d4d31b37c0e81dd35189b60330512350d5f701da4eed91b602356"
+   "hash": "sha256:d14e4a6822f5e9ecd8f4cb071d29ff5fa3e55a47c8bbf24cad74ca18e769f962"
+  },
+  {
+   "id": "caminante-mechon-2-malla",
+   "ruta": "../muestras/escena/constantina-cuerpo-mechon-2.malla.json",
+   "hash": "sha256:8ce882bcd1c921ca561c10a20eb98577d6835a2ec2d0e842e59681a437556897"
   },
   {
    "id": "caminante-mechon-3",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mechon-3",
-   "hash": "sha256:55ede82ca930b26ed343812b8034d54e8776db103d6a383c64c4ef595c8358ec"
+   "hash": "sha256:8d0e361bae9f31816fd223466dbd2e079d8cbb526bb0ab312af6c5916ee1846f"
+  },
+  {
+   "id": "caminante-mechon-3-malla",
+   "ruta": "../muestras/escena/constantina-cuerpo-mechon-3.malla.json",
+   "hash": "sha256:ebea71595e06ae827236b2bd81de443b05f1cb809424d682e84728301433e7a5"
   },
   {
    "id": "caminante-mechon-4",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "mechon-4",
-   "hash": "sha256:6644d4b78fb2762183478d276f4e7d346030bd40097053be1a1094ef8efa2019"
+   "hash": "sha256:42810fad881065fda38c63b32523b50ffea7570bb8804edc2b16d1f29455c574"
+  },
+  {
+   "id": "caminante-mechon-4-malla",
+   "ruta": "../muestras/escena/constantina-cuerpo-mechon-4.malla.json",
+   "hash": "sha256:694c243cb3ca0e24b796ebc9d4d53c83319a2b27faf1ac6c354133c8cda6763d"
   },
   {
    "id": "caminante-torso",
@@ -338,7 +358,7 @@
    "id": "constantina-cerca-cabeza",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "cabeza",
-   "hash": "sha256:afae708d39c2aab8ce0146eeba159a0c43b1ffb964e65f50c81401567020b13d"
+   "hash": "sha256:c65333cb66138811a0fb36543c5202932ebe7a90ebfe8551ad8b7934cbd6bbe3"
   },
   {
    "id": "constantina-cerca-cabeza-malla",
@@ -349,12 +369,12 @@
    "id": "constantina-cerca-pelo",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "pelo",
-   "hash": "sha256:afd35b1193a6f72a68399baf7764bcd57a04c29fb38e2f58ee08b2cbb91f9fa2"
+   "hash": "sha256:778663918f08ef50f9f140d93d030f6dd7ac28648f3ffe031b8a4bcfb97eed63"
   },
   {
    "id": "constantina-cerca-pelo-malla",
    "ruta": "../muestras/escena/constantina-busto-pelo.malla.json",
-   "hash": "sha256:2bf785c33d9860d6dbbe68706e5ab2b3c1389fd53efe058db66947c3748d52f0"
+   "hash": "sha256:725d10457ca60bb3597e4cbf64d5e08725f4005684ef680de6f68a635de50226"
   },
   {
    "id": "constantina-cerca-venda",
@@ -382,25 +402,45 @@
    "id": "constantina-cerca-mechon-1",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "mechon-1",
-   "hash": "sha256:2b49faa8df8a603222cc381788b185ebbe43e8c6bd16825bd8a6324ead7665f1"
+   "hash": "sha256:44201101a8cf1f36897e65402360883ec7911380a075266c13c9930bb57fe448"
+  },
+  {
+   "id": "constantina-cerca-mechon-1-malla",
+   "ruta": "../muestras/escena/constantina-busto-mechon-1.malla.json",
+   "hash": "sha256:dd93963fa4a43242ec464a8e154d3d64887f3dbae7763e1c185cc548f1e1cc67"
   },
   {
    "id": "constantina-cerca-mechon-2",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "mechon-2",
-   "hash": "sha256:22df259914095abb9dd2c6d33d209e9dd91687fe0f7bd10e53be24dc8db93475"
+   "hash": "sha256:799f2ed25e2c10e2c1584af02d8d12a90f8fe838a858f13483c320143b25f0ec"
+  },
+  {
+   "id": "constantina-cerca-mechon-2-malla",
+   "ruta": "../muestras/escena/constantina-busto-mechon-2.malla.json",
+   "hash": "sha256:66e4431db8836e04776217435774c309ad5c4643d088e1c82f20063f991f4e07"
   },
   {
    "id": "constantina-cerca-mechon-3",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "mechon-3",
-   "hash": "sha256:53523058a3ee46694c2421749ff69d65c6d6ace70a7efee11f08e757bd38706f"
+   "hash": "sha256:ace916a35bd742bf156dd0c5af9708e2247774199e1fbd02c749cf334c6def58"
+  },
+  {
+   "id": "constantina-cerca-mechon-3-malla",
+   "ruta": "../muestras/escena/constantina-busto-mechon-3.malla.json",
+   "hash": "sha256:6f43f2f8b89f0f45b466af1bd2eef1ed32cca86e306f2775b1c45fd983a174e5"
   },
   {
    "id": "constantina-cerca-mechon-4",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "mechon-4",
-   "hash": "sha256:e5f893ab006bc45409722513ca80454be4883435b586ad2412dba31ea356946f"
+   "hash": "sha256:3026891b958d3acdaf23a56fbe28dca75f4a49db29d8ce6875e2011de4b5f91c"
+  },
+  {
+   "id": "constantina-cerca-mechon-4-malla",
+   "ruta": "../muestras/escena/constantina-busto-mechon-4.malla.json",
+   "hash": "sha256:c9d306bea80425498e0656eab03c088ec813d9671211c2a5ebe7c036c571a662"
   },
   {
    "id": "constantina-cerca-embozo",
@@ -1464,8 +1504,7 @@
            537
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-1-malla",
           "pivote": [
            1043.44,
            541.92
@@ -1486,8 +1525,7 @@
            532
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-2-malla",
           "pivote": [
            1034.64,
            536.64
@@ -1508,8 +1546,7 @@
            541
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-3-malla",
           "pivote": [
            1020.56,
            545.44
@@ -1530,8 +1567,7 @@
            542
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-4-malla",
           "pivote": [
            1045.2,
            547.2
@@ -18698,8 +18734,7 @@
            537
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-1-malla",
           "pivote": [
            1043.44,
            541.92
@@ -18720,8 +18755,7 @@
            532
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-2-malla",
           "pivote": [
            1034.64,
            536.64
@@ -18742,8 +18776,7 @@
            541
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-3-malla",
           "pivote": [
            1020.56,
            545.44
@@ -18764,8 +18797,7 @@
            542
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 2.816,
+          "malla": "caminante-mechon-4-malla",
           "pivote": [
            1045.2,
            547.2
@@ -41915,8 +41947,7 @@
            293
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 12.8,
+          "malla": "constantina-cerca-mechon-1-malla",
           "pivote": [
            1782.0,
            306.0
@@ -41934,11 +41965,10 @@
           "fuente": "constantina-cerca-mechon-2",
           "origen": [
            1722,
-           270
+           269
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 12.8,
+          "malla": "constantina-cerca-mechon-2-malla",
           "pivote": [
            1742.0,
            282.0
@@ -41956,11 +41986,10 @@
           "fuente": "constantina-cerca-mechon-3",
           "origen": [
            1658,
-           312
+           310
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 12.8,
+          "malla": "constantina-cerca-mechon-3-malla",
           "pivote": [
            1678.0,
            322.0
@@ -41981,8 +42010,7 @@
            317
           ],
           "padre": "cabeza",
-          "perfil": "bisel",
-          "radio": 12.8,
+          "malla": "constantina-cerca-mechon-4-malla",
           "pivote": [
            1790.0,
            330.0

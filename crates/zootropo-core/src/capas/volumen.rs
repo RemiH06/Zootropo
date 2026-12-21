@@ -137,8 +137,9 @@ pub struct PiezaVolumen {
     pub onda: Option<Onda>,
     /// Id de un asset JSON con su forma en 3D (`vertices` en pixeles del lienzo, z hacia
     /// quien mira desde su plano medio, y `triangulos`): no se infla, y su imagen solo
-    /// da el color, visto de frente. Sin perfil, radio, relieve ni onda. Cosida a otra
-    /// pieza con malla (el pelo sobre la cabeza), la tapa o no solo por su geometría.
+    /// da el color, visto de frente. Sin perfil, radio ni relieve. Cosida a otra
+    /// pieza con malla (el pelo sobre la cabeza), la tapa o no solo por su geometría; si
+    /// ondea (un mechón), manda el orden del dibujo: al doblarse no sigue la superficie.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub malla: Option<String>,
 }
@@ -324,10 +325,10 @@ impl ParametrosVolumen {
                 }
             }
             if p.malla.is_some()
-                && (p.detalle || p.onda.is_some() || p.radio.is_some() || !p.relieve.is_empty() || p.perfil != Perfil::Globo)
+                && (p.detalle || p.radio.is_some() || !p.relieve.is_empty() || p.perfil != Perfil::Globo)
             {
                 return Err(error!(
-                    "volumen: pieza {}: una pieza con malla no es detalle ni lleva perfil, radio, relieve ni onda",
+                    "volumen: pieza {}: una pieza con malla no es detalle ni lleva perfil, radio ni relieve",
                     p.id
                 ));
             }
@@ -587,6 +588,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases, mallas: &Mallas) -> Result<(Vec<S
             pivote: pieza.pivote,
             piel: pieza.piel,
             malla: pieza.malla.as_ref().map(|m| mallas[m].clone()),
+            suelta: pieza.onda.is_some(),
         })
         .collect();
     Ok((solidas.iter().map(|q| q.id.clone()).collect(), Muneco::nuevo(entradas)?))

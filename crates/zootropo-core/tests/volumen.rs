@@ -573,6 +573,7 @@ mod piezas {
                 piel: piel && i == 2,
                 pivote: None,
                 malla: None,
+                suelta: false,
                 detalles: if i == 2 {
                     vec![Detalle {
                         imagen: Base::nueva(ojos.clone(), false),
@@ -791,6 +792,7 @@ mod piezas {
                 piel: false,
                 pivote: None,
                 malla,
+                suelta: false,
                 detalles: Vec::new(),
             }])
             .unwrap()
@@ -805,5 +807,48 @@ mod piezas {
         assert!((ancho(&malla, 90.0) as i64 - 200).abs() <= 3, "de lado: {}", ancho(&malla, 90.0));
         assert!(ancho(&armar(None), 90.0) <= 110, "inflada de lado: {}", ancho(&armar(None), 90.0));
         assert_eq!(dibujar(&malla, 37.0), dibujar(&malla, 37.0));
+    }
+
+    /// Un mechón de malla cosido a una cabeza de malla: hundido un poco en ella (como al
+    /// doblarse) sigue a la vista si ondea, y si no, lo tapa; por la espalda no se ve
+    /// nunca, aunque el dibujo lo ponga encima.
+    #[test]
+    fn un_mechon_no_se_ve_a_traves_de_la_cabeza() {
+        let caja = |r: f64, z0: f64, z1: f64| {
+            let v: Vec<String> = (0..8)
+                .map(|i| {
+                    let lado = |bit: i32| if i & bit == 0 { 256.0 - r } else { 256.0 + r };
+                    format!("[{},{},{}]", lado(1), lado(2), if i & 4 == 0 { z0 } else { z1 })
+                })
+                .collect();
+            let caras = "[0,1,3],[0,3,2],[4,6,7],[4,7,5],[0,4,5],[0,5,1],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]";
+            let json = format!(r#"{{"vertices":[{}],"triangulos":[{caras}]}}"#, v.join(","));
+            Some(Rc::new(MallaRigida::de_json(json.as_bytes()).unwrap()))
+        };
+        let azules = |suelta: bool, giro: f64| {
+            let pieza = |r: f64, color: u32, malla, padre, suelta| EntradaPieza {
+                imagen: Base::nueva(ovalo(256.0, 256.0, r as f32, r as f32, color), false),
+                origen: [0.0, 0.0],
+                grosor: 1.0,
+                profundidad: None,
+                bisel: None,
+                relieve: Vec::new(),
+                padre,
+                piel: false,
+                pivote: None,
+                malla,
+                suelta,
+                detalles: Vec::new(),
+            };
+            let m = Muneco::nuevo(vec![
+                pieza(80.0, 0xd02010, caja(50.0, -100.0, 100.0), None, false),
+                pieza(30.0, 0x1020d0, caja(15.0, 60.0, 80.0), Some(0), suelta),
+            ])
+            .unwrap();
+            dibujar(&m, giro).chunks(4).filter(|p| p[3] > 127 && p[2] > p[0]).count()
+        };
+        assert!(azules(true, 0.0) > 400, "de frente: {}", azules(true, 0.0));
+        assert_eq!(azules(false, 0.0), 0);
+        assert_eq!(azules(true, 180.0), 0);
     }
 }

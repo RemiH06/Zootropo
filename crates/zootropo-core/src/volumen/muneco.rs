@@ -175,6 +175,8 @@ pub struct EntradaPieza {
     pub piel: bool,
     /// Su forma en 3D, en vez de inflarse; la imagen solo da el color.
     pub malla: Option<Rc<MallaRigida>>,
+    /// Ondea: al doblarse no sigue la superficie de su padre.
+    pub suelta: bool,
 }
 
 /// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
@@ -250,9 +252,15 @@ impl Muneco {
                 }
             }
             // Una malla cosida a otra malla (el pelo sobre la cabeza) trae su lugar en 3D:
-            // decide la geometría, sin la ventaja del dibujo.
-            let geometria = e.malla.is_some() && e.padre.is_some_and(|p| entradas[p].malla.is_some());
-            pieza.sesgo = if geometria { 0.0 } else { prueba[i] - d };
+            // decide la geometría, sin la ventaja del dibujo. Una que ondea se mete en la
+            // superficie al doblarse: conserva la ventaja, hasta un cuarto del fondo de su
+            // padre, para que no se vea a través de él desde el otro lado.
+            let padre = e.padre.and_then(|p| entradas[p].malla.as_ref().map(|m| m.fondo() * entradas[p].grosor));
+            pieza.sesgo = match (&e.malla, padre) {
+                (Some(_), Some(fondo)) if e.suelta => (prueba[i] - d).clamp(0.0, fondo / 4.0),
+                (Some(_), Some(_)) => 0.0,
+                _ => prueba[i] - d,
+            };
             pieza.padre = e.padre;
             // Sin ciclos: los padres ya se recorrieron arriba.
             let mut j = i;

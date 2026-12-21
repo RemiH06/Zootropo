@@ -17,6 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
+from taller.lienzo import suave
+
 DATOS = Path(__file__).with_name("datos") / "cabeza.json"
 FRENTE = ("glabela", "nasion", "nariz", "subnasal", "labio_sup", "boca", "labio_inf", "surco", "menton")
 OTROS = ("coronilla", "nuca", "frente_alta", "oreja_arriba", "oreja_abajo", "oreja_adelante", "oreja_atras", "base", "gonion")
@@ -231,18 +233,45 @@ def casco(V, T, cuales, grueso, suavizado=8, alguno=False):
     return P, S
 
 
-def a_la_linea(P, S, linea, alcance):
+def a_la_linea(P, S, linea, alcance, desde=-math.inf):
     """Lleva en vertical a la `linea` dibujada ([(x, y)], x creciente) los vértices de la
     orilla del cascarón que estén a menos de `alcance` de ella: la orilla deja de seguir
-    a los triángulos de la malla en zigzag."""
+    a los triángulos de la malla en zigzag. Solo de x = `desde` hacia el frente."""
     pares, veces = np.unique(np.sort(np.r_[S[:, [0, 1]], S[:, [1, 2]], S[:, [2, 0]]], 1), axis=0, return_counts=True)
     orilla = np.unique(pares[veces == 1])
     x, y = np.array(linea, float).T
     meta = np.interp(P[orilla, 0], x, y)
-    cerca = np.abs(P[orilla, 1] - meta) < alcance
+    cerca = (np.abs(P[orilla, 1] - meta) < alcance) & (P[orilla, 0] > desde)
     P = P.copy()
     P[orilla[cerca], 1] = meta[cerca]
     return P
+
+
+def mecha(puntos, ancho, perfil, grueso=0.6, pasos=8, lados=10):
+    """Un mechón con cuerpo a lo largo de `puntos` [(x, y, z)]: `ancho` en el plano del
+    dibujo por `perfil(t)` (de 0 a 1, de la raíz a la punta) y `grueso` veces eso de
+    fondo. Devuelve (vértices, triángulos), cerrado en las dos puntas."""
+    P = np.array(puntos, float)
+    lista = lambda a, b: suave([(float(x), float(y)) for x, y in zip(a, b)], pasos, cerrada=False)
+    C = np.c_[np.array(lista(P[:, 0], P[:, 1])), np.array(lista(P[:, 2], P[:, 2]))[:, 0]]
+    V, T, n = [], [], len(C)
+    for i, c in enumerate(C):
+        d = C[min(i + 1, n - 1)] - C[max(i - 1, 0)]
+        d /= np.linalg.norm(d)
+        lado = np.array([-d[1], d[0], 0.0])
+        lado /= max(np.linalg.norm(lado), 1e-9)
+        fondo = np.cross(d, lado)
+        r = ancho / 2 * max(perfil(i / (n - 1)), 0.02)
+        for j in range(lados):
+            a = 2 * math.pi * j / lados
+            V.append(c + r * math.cos(a) * lado + grueso * r * math.sin(a) * fondo)
+    for i in range(n - 1):
+        for j in range(lados):
+            a, b = i * lados + j, i * lados + (j + 1) % lados
+            T += [(a, a + lados, b), (b, a + lados, b + lados)]
+    for i, orden in ((0, 1), (n - 1, -1)):  # las tapas
+        T += [(i * lados, i * lados + j, i * lados + j + 1)[::orden] for j in range(1, lados - 1)]
+    return np.array(V), np.array(T)
 
 
 def torno(perfil, centro, z, lados=12):
