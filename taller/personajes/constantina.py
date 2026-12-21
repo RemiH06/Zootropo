@@ -65,15 +65,14 @@ COPETE = [(640, 92), (742, 190), (770, 300), (700, 360), (560, 372), (430, 420),
 # Las cuatro vueltas de la venda juntas: su orilla de arriba y la de abajo.
 VENDA_ARRIBA, VENDA_ABAJO = [(100, 408), (480, 398), (860, 328)], [(100, 550), (480, 592), (860, 580)]
 VENDA_ZONA = VENDA_ARRIBA + VENDA_ABAJO[::-1]
-MARCAS_ZONA = [(660, 540), (800, 540), (800, 690), (660, 690)]
 
 
 @functools.cache
 def vestido():
-    """Pelo, venda, marcas y arete sobre `cabeza_3d`, en la medida de la cabeza: cada uno
+    """Pelo, venda y arete sobre `cabeza_3d`, en la medida de la cabeza: cada uno
     (vértices, triángulos). El pelo crece hacia la coronilla y la nuca, delgado en la
-    frente y junto a la venda; la venda se tiende sobre los ojos; las marcas son de un
-    solo lado (el que se ve de perfil); el arete cuelga del lóbulo."""
+    frente y bajo la venda; la venda se tiende sobre los ojos; el arete cuelga del
+    lóbulo."""
     V, T = cabeza_3d()
     xy = V[:, :2]
     oreja_ = lambda m: cabeza3d.dentro(xy, [(x + m * (x - 462), y + m * (y - 620)) for x, y in OREJA]) & (V[:, 2] > 0.6 * V[:, 2].max())
@@ -86,10 +85,9 @@ def vestido():
     for linea in (VENDA_ARRIBA, VENDA_ABAJO):
         P = cabeza3d.a_la_linea(P, S, linea, 90)
     venda_casco = P, S
-    marca = cabeza3d.casco(V, T, cabeza3d.dentro(xy, MARCAS_ZONA) & (V[:, 2] > 0), 0.6, suavizado=0)
     lobulo = V[(np.hypot(V[:, 0] - 440, V[:, 1] - 712) < 30) & (V[:, 2] > 0), 2].max()
     gota = [(704, 1.5), (708, 7), (716, 9), (724, 4), (732, 6), (746, 16), (768, 24), (790, 22), (812, 17), (822, 9), (826, 1.5)]
-    return pelo, venda_casco, marca, cabeza3d.torno(gota, 442, lobulo + 5)
+    return pelo, venda_casco, cabeza3d.torno(gota, 442, lobulo + 5)
 
 
 def marcas(c):
@@ -179,8 +177,9 @@ def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
     c = pluma("cabeza", padre=padre, pivote=pivote, malla=cabeza3d.asset(V, T, k, ox, oy))
     c.forma(cabeza3d.envolvente(V, T), PIEL)  # la malla se sale del dibujo: toda toma color
     de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
+    marcas(c)  # de lado, caen en las dos mejillas
     oreja(c, PIELES, TINTA)  # sobre la oreja de la malla, que el ajuste puso bajo la dibujada
-    pelo, venda_casco, marca, gota = vestido()
+    pelo, venda_casco, gota = vestido()
 
     def casco(nombre, forma, color, abierta=True, **a):
         c = pluma(nombre, padre="cabeza", malla=cabeza3d.asset(*forma, k, ox, oy, centro if abierta else None), **a)
@@ -189,10 +188,6 @@ def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
     pelo_atras(c, random.Random(41))
     copete(c, random.Random(37))
     venda_ojos(casco("venda", venda_casco, VENDA), random.Random(43))
-    # La misma piel con las marcas, del lado que se ve; sin línea entre ellas.
-    c = casco("marcas", marca, PIEL, piel=True)
-    de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
-    marcas(c)
     arete(casco("arete", gota, CITRINO, abierta=False, pivote=p(442, 706)))
     mechones_sueltos(pluma, k, p, onda, azar)
 
@@ -420,7 +415,7 @@ def brazo(fig, lado, azar, sombra, codo, mano, largos=(None, None)):
     return pintura
 
 
-def cuerpo(duracion):
+def cuerpo(duracion, malla=False):
     m = Motivo(ANCHO, ALTO, duracion)
     fig = Figura(m, MEDIDAS)
     pieza = fig.pieza
@@ -432,7 +427,7 @@ def cuerpo(duracion):
     tela(pieza, "manto 2", "torso", (985, 720), ([(990, 706), (880, 730), (740, 800), (590, 850)], [(975, 800), (900, 900), (800, 1010), (690, 1080)]),
          tuple(mezcla(x, TINTA, 0.3) for x in (MANTO, MANTO_LUZ, MANTO_SOMBRA)), dict(direccion=152, amplitud=46, largo=420, velocidad=0.8, fase=0.5), azar, 110)
     fig.cuello(PIEL, PIEL_SOMBRA)
-    cabeza(m, 0.176, 922 + fig.dx, 512 + fig.dy, "cuello", fig.punto(CUELLO), venda=1.5)
+    cabeza(m, 0.176, 922 + fig.dx, 512 + fig.dy, "cuello", fig.punto(CUELLO), venda=1.5, malla=malla)
 
     c = torso = fig.torso(VENDA)
     vendas(c, (992, 716), (996, 940), 76, 25, azar, 0.3, VENDAS, TINTA)

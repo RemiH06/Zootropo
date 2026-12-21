@@ -3,7 +3,9 @@
 1. `lejos`: ella chica contra las dunas.
 2. `paso`: de perfil, la cámara a su paso, contra el viento. Al final el viento se corta.
 3. `cerca`: sin viento no «ve». El pelo le cae sobre la venda; el viento vuelve, del
-   otro lado, y ella voltea hacia él.
+   otro lado, y ella voltea hacia él: la cabeza gira de verdad (en 3D, `cabeza_3d`).
+
+La cabeza es la de malla en las tres tomas, para que sea la misma de lejos y de cerca.
 
 La caminata es `CAMINATA` de Constantina, calcada de Muybridge (`taller.calco`): los pies no patinan.
 
@@ -30,7 +32,7 @@ def dunas(ident, pistas, x, y, foco, **d):
 
 
 def andante(ident, assets, duracion, distancia, foco, camara_y, horizonte, x, inicio=0.0, luz=(80, 26), extra=(), viento=None):
-    m = cuerpo(duracion)
+    m = cuerpo(duracion, malla=True)
     m.volumen = dict(LUZ, luz_azimut=luz[0], luz_altura=luz[1])
     m.pistas = caminar(duracion, FPS, inicio) + list(extra)
     px = foco * ALTO / distancia / METRO
@@ -90,12 +92,15 @@ def paso(assets):
 def cerca(assets):
     dura = 7.0
     vuelve = 3.6
-    m = busto(dura)
+    m = busto(dura, malla=True)
     m.volumen = dict(LUZ, luz_azimut=74, luz_altura=24, contorno=2.2)
     pistas = [
         # Respira; al volver el viento, la cabeza va hacia él, tarde y despacio.
         pista("mueve_y", *[(t / 2, round(3.5 * math.sin(2 * math.pi * t / 2 / 3.4), 2)) for t in range(round(dura * 2) + 1)], pieza="embozo"),
         pista("rotacion", (0, 3), (1.3, 5), (vuelve, 5.5), (vuelve + 0.35, 4), (vuelve + 1.2, -7), (dura, -8), pieza="cabeza"),
+        # Y se vuelve hacia el viento, que llega de atrás: la cara pasa por la cámara.
+        pista("giro", (0, 0), (vuelve + 0.25, 0), (vuelve + 1.0, -22), (vuelve + 1.8, -44), (dura, -50), pieza="cabeza"),
+        pista("giro", (0, 0), (vuelve + 0.4, 0), (vuelve + 1.8, -8), (dura, -10), pieza="cuello"),
         pista("rotacion", (0, 1), (vuelve + 0.2, 1.5), (vuelve + 1.3, -2), (dura, -2), pieza="cuello"),
         pista("rotacion", (0, 0), (0.5, 9), (1.1, -6), (1.8, 3), (2.6, 0), (vuelve, 0), (vuelve + 0.4, -20), (vuelve + 0.9, -8), (vuelve + 1.5, -16), (dura, -12), pieza="arete"),
     ]
@@ -130,7 +135,7 @@ def main():
         tomas.append(f(assets))
     # El humo sale de abajo del cuadro.
     tomas[2]["capas"][2]["parametros"].update(x=-0.3, y=0.5)
-    proyecto = dict(version=10, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
+    proyecto = dict(version=11, fps=FPS, resolucion=[ANCHO, ALTO], semilla=7, fondo="#3c1b2c", assets=assets,
                     escenas=[dict(id="desierto", nombre="Páramo carmesí", tomas=tomas)])
     (EJEMPLOS / "desierto.zoo.json").write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(assets)} piezas")
