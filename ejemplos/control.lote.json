@@ -48,14 +48,14 @@
       "toma": "lejos",
       "resolucion": [480, 202],
       "fps": 1,
-      "sha256": "97c5acc247317b9531eef2371648a002f4be06ca8ceadbfa9e164325916823e5"
+      "sha256": "23fc6a65d1511a7ac2706f1663680adb59ef8cff7661ae202048cb9c4bca5c51"
     },
     {
       "proyecto": "desierto.zoo.json",
       "toma": "paso",
       "resolucion": [480, 202],
       "fps": 1,
-      "sha256": "5b07b1191d7c1e3c71406e4448de0ccb7195730f4e687cb5b63809fb57ff832f"
+      "sha256": "d45eca15498c4e71c70fbf9c627fa9f0138cb8d6f8193a06674a1168b41b69dc"
     },
     {
       "proyecto": "desierto.zoo.json",

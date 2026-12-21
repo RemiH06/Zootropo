@@ -38,6 +38,9 @@ pub fn renderizar(
     let assets = proyecto.leer_assets(carpeta)?;
     let mut renderizador = Renderizador::preparar(proyecto, toma, &assets, ajustes)?;
     renderizador.transparente(salidas.transparente);
+    for a in renderizador.avisos() {
+        eprintln!("aviso: {a}");
+    }
     let total = renderizador.cuadros();
     if let Some(c) = salidas.cuadros {
         std::fs::create_dir_all(c).map_err(|e| error!("no se pudo crear {}: {e}", c.display()))?;

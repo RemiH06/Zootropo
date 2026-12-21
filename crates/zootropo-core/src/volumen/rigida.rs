@@ -3,6 +3,7 @@
 //! proyectada de frente, y todo lo demás del muñeco (giro, profundidad, luz, contorno)
 //! la trata como a cualquier pieza.
 
+use super::huesos::{Angulos, Esqueleto, Hueso};
 use super::pose::normalizar;
 use crate::{Result, error};
 use serde::Deserialize;
@@ -12,6 +13,7 @@ use serde::Deserialize;
 /// triángulos por índice. `centro`: el punto del que se alejan sus caras, en las mismas
 /// medidas; hace falta en una malla abierta (un cascarón sobre una cabeza, una marca en
 /// la mejilla), que no rodea a su propio centro. Sin él, el centro de sus vértices.
+/// `huesos`: los que la posan (un brazo con su mano).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Archivo {
@@ -19,6 +21,8 @@ struct Archivo {
     triangulos: Vec<[u32; 3]>,
     #[serde(default)]
     centro: Option<[f64; 3]>,
+    #[serde(default)]
+    huesos: Vec<Hueso>,
 }
 
 /// La malla lista: triángulos orientados hacia afuera y normal por vértice.
@@ -26,10 +30,36 @@ pub struct MallaRigida {
     pub(super) vertices: Vec<[f64; 3]>,
     pub(super) normales: Vec<[f64; 3]>,
     pub(super) triangulos: Vec<[u32; 3]>,
+    pub esqueleto: Esqueleto,
 }
 
 /// Más que esto no es una pieza, es un error de archivo.
 const MAXIMO: usize = 2_000_000;
+
+/// La normal de un triángulo, del doble de su área.
+fn cara(vertices: &[[f64; 3]], t: &[u32; 3]) -> [f64; 3] {
+    let [a, b, c] = t.map(|i| vertices[i as usize]);
+    let (u, v) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| c[k] - a[k]));
+    [
+        u[1] * v[2] - u[2] * v[1],
+        u[2] * v[0] - u[0] * v[2],
+        u[0] * v[1] - u[1] * v[0],
+    ]
+}
+
+/// La normal de cada vértice: la suma de las de sus caras, pesadas por su área.
+fn normales(vertices: &[[f64; 3]], triangulos: &[[u32; 3]]) -> Vec<[f64; 3]> {
+    let mut suma = vec![[0.0; 3]; vertices.len()];
+    for t in triangulos {
+        let c = cara(vertices, t);
+        for &i in t {
+            for k in 0..3 {
+                suma[i as usize][k] += c[k];
+            }
+        }
+    }
+    suma.into_iter().map(normalizar).collect()
+}
 
 impl MallaRigida {
     pub fn de_json(datos: &[u8]) -> Result<MallaRigida> {
@@ -44,7 +74,10 @@ impl MallaRigida {
         if let Some(t) = a.triangulos.iter().find(|t| t.iter().any(|&i| i as usize >= n)) {
             return Err(error!("malla: el triángulo {t:?} usa un vértice que no existe"));
         }
-        Ok(MallaRigida::nueva(a.vertices, a.triangulos, a.centro))
+        Ok(MallaRigida {
+            esqueleto: Esqueleto::nuevo(a.huesos, n).map_err(|e| error!("malla: {e}"))?,
+            ..MallaRigida::nueva(a.vertices, a.triangulos, a.centro)
+        })
     }
 
     /// Lo que mide de fondo (en z).
@@ -53,15 +86,10 @@ impl MallaRigida {
         z(f64::max, f64::MIN) - z(f64::min, f64::MAX)
     }
 
-    /// Orienta los triángulos hacia afuera (con y hacia abajo, la cara que mira a quien
-    /// ve tiene área positiva en pantalla, como el frente de una pieza inflada) y suma
-    /// la normal de cada cara, pesada por su área, en sus tres vértices.
+    /// Orienta los triángulos hacia afuera: con y hacia abajo, la cara que mira a quien
+    /// ve tiene área positiva en pantalla, como el frente de una pieza inflada.
     fn nueva(vertices: Vec<[f64; 3]>, mut triangulos: Vec<[u32; 3]>, centro: Option<[f64; 3]>) -> MallaRigida {
-        let cara = |t: &[u32; 3]| {
-            let [a, b, c] = t.map(|i| vertices[i as usize]);
-            let (u, v) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| c[k] - a[k]));
-            [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-        };
+        let cara = |t: &[u32; 3]| cara(&vertices, t);
         let n = vertices.len() as f64;
         let centro = centro.unwrap_or_else(|| [0, 1, 2].map(|k| vertices.iter().map(|v| v[k]).sum::<f64>() / n));
         // Hacia afuera en conjunto: las normales se alejan del centro.
@@ -78,21 +106,19 @@ impl MallaRigida {
                 t.swap(1, 2);
             }
         }
-        let mut normales = vec![[0.0; 3]; vertices.len()];
-        for t in &triangulos {
-            let c = cara(t);
-            for &i in t {
-                for k in 0..3 {
-                    normales[i as usize][k] += c[k];
-                }
-            }
-        }
-        let normales = normales.into_iter().map(normalizar).collect();
         MallaRigida {
+            normales: normales(&vertices, &triangulos),
             vertices,
-            normales,
             triangulos,
+            esqueleto: Esqueleto::default(),
         }
+    }
+
+    /// Lugar y normal de cada vértice con los huesos en `angulos`.
+    pub(super) fn posar(&self, angulos: &[Angulos]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
+        let v = self.esqueleto.posar(&self.vertices, angulos);
+        let n = normales(&v, &self.triangulos);
+        (v, n)
     }
 }
 

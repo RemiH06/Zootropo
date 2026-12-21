@@ -821,6 +821,7 @@ mod pruebas {
             c.pistas = vec![Pista {
                 parametro: Parametro::Rotacion,
                 pieza: None,
+                hueso: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,
@@ -847,6 +848,7 @@ mod pruebas {
             c.pistas = vec![Pista {
                 parametro: Parametro::Color,
                 pieza: None,
+                hueso: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,

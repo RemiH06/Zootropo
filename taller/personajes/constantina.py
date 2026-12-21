@@ -17,10 +17,11 @@ import numpy as np
 
 from taller.actuacion import pista
 from taller.cara import OREJA, de_perfil, oreja
-from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
-from taller.lienzo import SS, Motivo, Pluma, elipse, previa, suave
-from taller.manos import mano_suelta, mezclar, puno
-from taller import cabeza3d
+from taller.esqueleto import limitar
+from taller.figura import ANTEBRAZO, BRAZO, CUELLO, DIBUJO, HOMBRO, Figura, carne, miembro
+from taller.lienzo import Motivo, Pluma, elipse, previa, suave
+from taller.manos import ASTA, mezclar, puno
+from taller import brazo3d, cabeza3d
 from taller.calco import MUYBRIDGE, Calco
 from taller.paleta import mezcla
 from taller.pincel import mechones, perfil_mechon, trazo
@@ -294,15 +295,14 @@ CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como est�
 # 0). Para eso el antebrazo también va a 90° del asta, y solo cabe con el brazo adelante
 # (27°) si el asta se apoya en el trapecio, 50 px sobre la articulación del hombro: sobre
 # ella, la única pose sin torcer la muñeca más de sus 20° era el puño pegado al hombro.
-# Pose resuelta en 3D: codo a 59 px hacia la cámara, codo doblado 128°, muñeca recta.
+# El codo queda hacia la cámara lo que le falta al húmero para medir lo que el lejano; los
+# ángulos los saca `brazo3d.alcanzar`.
 AGARRE, DIAGONAL = 0.099, 0.0
 CODO_CERCANO, MANO_CERCANA = (1054, 893), (1110, 793)
+HUMERO = math.dist(HOMBRO, CODO_LEJANO)
+MANOS = dict(lejano=92, cercano=105)  # el largo de cada mano, como están dibujadas
+VUELTA = 25  # grados que la palma de la mano suelta ve hacia adelante
 HOMBRO_MECE = (5.0, 3.0)  # px que la clavícula lleva el hombro adelante y atrás: suelto, cargando
-
-
-def _grados(a, b):
-    """De `a` a `b`, grados desde la vertical, positivos hacia adelante."""
-    return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
 
 
 def caminar(duracion, fps, inicio=0.0):
@@ -313,6 +313,10 @@ def caminar(duracion, fps, inicio=0.0):
 
     def pon(parametro, pieza, t, v):
         k.setdefault((parametro, pieza), []).append((t, round(v, 3)))
+    huesos, suelta = {}, brazo3d.pose_de_la_mano("SUELTA")
+
+    def dobla(hueso, giro, t, v):
+        huesos.setdefault((hueso, giro), []).append((t, round(v, 3)))
     for i in range(round(duracion * fps) + 1):
         t = i / fps
         fase = t / CAMINATA.ciclo + inicio
@@ -321,23 +325,38 @@ def caminar(duracion, fps, inicio=0.0):
         pon("rotacion", "torso", t, INCLINA - CAMINATA.giro(fase))
         pon("rotacion", "cuello", t, -1.5 - 0.6 * doble)
         pon("rotacion", "cabeza", t, -2.5 - 0.9 * math.sin(4 * math.pi * fase + 0.1))
-        # El brazo, a los ángulos de la lámina en el mundo: se descuenta lo que ya gira el
-        # torso y la pose dibujada (las rotaciones van en sentido horario, al revés que
-        # los grados hacia adelante de un miembro que cuelga).
+        # El brazo, a los ángulos de la lámina en el mundo: se descuenta lo que se inclina
+        # el torso que lo lleva.
         hombro, antebrazo = CAMINATA.brazo(fase)
-        h0, a0 = _grados(HOMBRO, CODO_LEJANO), _grados(CODO_LEJANO, MANO_LEJANA)
-        pon("rotacion", "brazo-lejano", t, h0 - hombro - INCLINA)
-        pon("rotacion", "antebrazo-lejano", t, a0 - h0 - (antebrazo - hombro))
+        dobla("humero", "flexion", t, hombro + INCLINA)
+        dobla("antebrazo", "flexion", t, antebrazo - hombro)
         v = CAMINATA.vaiven(fase, 0.14)  # la mano llega tarde
-        for parte, grados in mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v)).items():
-            pon("rotacion", f"{parte}-lejano", t, grados)
+        mece = mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v))
+        dobla("mano", "abduccion", t, mece["mano"])
+        for q in ("indice-1", "medio-1", "anular-1", "menique-1"):
+            dobla(q, "abduccion", t, suelta[q, "abduccion"] - mece["dedos"])
         # La clavícula adelanta el hombro con el brazo; el cercano, que carga, va al revés y menos.
         pon("mueve_x", "clavicula-lejano", t, -HOMBRO_MECE[0] * CAMINATA.vaiven(fase))
         pon("mueve_x", "clavicula-cercano", t, HOMBRO_MECE[1] * CAMINATA.vaiven(fase))
         pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
         pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
     k[("rotacion", "hoja")] = k[("rotacion", "asta")]
-    return [pista(p, *v, pieza=q, curva="lineal") for (p, q), v in k.items()]
+    quietos = {q: v for q, v in {**suelta, ("radio", "torsion"): VUELTA}.items() if q not in huesos}
+    return ([pista(p, *v, pieza=q, curva="lineal") for (p, q), v in k.items()]
+            + [dict(pista(g, *v, pieza="brazo-lejano", curva="lineal"), hueso=h) for (h, g), v in huesos.items()]
+            + brazo3d.pose("brazo-lejano", quietos) + brazo3d.pose("brazo-cercano", agarre()[0]))
+
+
+@functools.cache
+def agarre():
+    """El brazo cercano con el puño en el asta: (ángulos por hueso, largo del antebrazo).
+    El asta va en el plano del hombro (z = 0)."""
+    antebrazo = [b - a for a, b in zip(CODO_CERCANO, MANO_CERCANA)]
+    vista = puno(MANO_CERCANA, antebrazo, (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), MANOS["cercano"], diagonal=DIAGONAL, agarre=en_asta(AGARRE))
+    codo = (*CODO_CERCANO, math.sqrt(HUMERO ** 2 - math.dist(HOMBRO, CODO_CERCANO) ** 2))
+    muneca = (*vista.o, -vista((ASTA[0], 0.0, ASTA[1]))[2])
+    angulos = brazo3d.alcanzar((*HOMBRO, 0.0), codo, muneca, (vista.es, vista.ew, vista.en))
+    return {**angulos, **brazo3d.pose_de_la_mano("DIAGONAL" if DIAGONAL else "AGARRE")}, math.dist(codo, muneca)
 
 
 def pierna(fig, lado, azar, sombra):
@@ -396,7 +415,8 @@ def guadana(fig, padre, azar):
     c.forma([en_asta(1.0, 3), en_asta(1.07, 4), en_asta(1.26, 0), en_asta(1.07, -22), en_asta(1.0, -12)], FILO)
     c.forma([en_asta(0.88, 17), en_asta(1.01, 20), en_asta(1.01, -20), en_asta(0.88, -17)], HIERRO_SOMBRA)
 
-    c = fig.pieza("asta", padre=padre, grosor=0.8, pivote=HOMBRO)
+    # Misma piel que el brazo: entre la mano y el asta decide la geometría, dedo por dedo.
+    c = fig.pieza("asta", padre=padre, grosor=0.8, piel=True, pivote=HOMBRO)
     c.linea([en_asta(-0.06), en_asta(0.93)], 13, "#3c3a3e")  # alma de cadena, debajo
     cortes = [(-0.10, 0.17), (0.21, 0.45), (0.49, 0.69), (0.73, 0.92)]
     for a, b in cortes:
@@ -413,21 +433,16 @@ def guadana(fig, padre, azar):
     return c
 
 
-def sombra_de_puno(asta, pintura):
+def sombra_de_puno(asta, malla):
     """Sombra de contacto: el asta se oscurece donde entra y sale del puño, como si la
     mano la apretara. Una franja difusa del tramo que tapa la mano, un poco más ancha:
     lo de debajo no se ve y a los lados queda la sombra que se desvanece."""
-    im, ids, (x0, y0) = pintura
-    _, k, ox, oy = asta.pixeles()
     dx, dy = CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1]
     l = math.hypot(dx, dy)
-    ys, xs = (ids >= 0).nonzero()
-    tramo = []
-    for x, y in zip(xs, ys):  # de pixel de la capa a punto del dibujo, sobre el eje del asta
-        px, py = ((x0 + x + 0.5) / SS - ox) / k - PUNO[0], ((y0 + y + 0.5) / SS - oy) / k - PUNO[1]
-        if abs(px * dy - py * dx) / l < 12.5:
-            tramo.append((px * dx + py * dy) / l / l)
-    a, b = min(tramo) - 0.012, max(tramo) + 0.012
+    mano = np.unique([v for h in malla["huesos"][3:] for v, w in h["pesos"] if w > 0.5])
+    x, y = brazo3d.posada(malla, agarre()[0])[mano, :2].T - np.array([PUNO]).T
+    tramo = ((x * dx + y * dy) / l / l)[np.abs(x * dy - y * dx) / l < 12.5]
+    a, b = tramo.min() - 0.012, tramo.max() + 0.012
     asta.velo([en_asta(a, 14), en_asta(b, 14), en_asta(b, -14), en_asta(a, -14)], TINTA, 0.75, 7)
 
 
@@ -445,24 +460,25 @@ def cadena(fig, nombre, padre, x, y, n):
     c.forma([(x, q), (x + 12, q), (x + 9, q + 40), (x, q + 62)], "#8d8b86")
 
 
-def brazo(fig, lado, azar, sombra, codo, mano, largos=(None, None)):
-    """Antebrazo vendado; el lejano cuelga suelto y el cercano cierra el puño en el asta
-    (devuelve lo que pintó el puño). `largos` (brazo, antebrazo) son los de los huesos
-    cuando el dibujo los acorta."""
+def brazo(fig, lado, azar, sombra):
+    """El brazo entero, del hombro a los dedos, con el antebrazo vendado: una malla en
+    reposo que cuelga derecha. La pose, el brazo suelto o el puño en el asta, va en las
+    pistas de sus huesos (`caminar`). Devuelve la malla."""
     t = lambda c: mezcla(c, TINTA, sombra)
-    tonos = tuple(t(x) for x in VENDAS)
-    pintura = None  # lo que pinta el puño, para su sombra en el asta
-    c, en = fig.antebrazo(lado, codo, mano, t(PIEL), largos[1])
-    # La venda empieza a un tercio: su primera vuelta acaba en recto, y en el codo, que es
-    # piel con el brazo, se leía como manga cortada.
-    vendas(c, en(0.33), en(0.98), 22, 17, azar, 0.5, tonos, TINTA)
-    if lado == "lejano":
-        mano_suelta(fig.pieza, lado, codo, mano, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ))
-    else:  # el puño cierra sobre el asta
-        pintura = puno(c, mano, (mano[0] - codo[0], mano[1] - codo[1]), (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), 12.5, t(PIEL), t(PIEL_SOMBRA), t(PIEL_LUZ),
-             diagonal=DIAGONAL, agarre=en_asta(AGARRE))
-    fig.brazo(lado, codo, t(PIEL), t(PIEL_SOMBRA), largos[0])
-    return pintura
+    largo = agarre()[1] if lado == "cercano" else math.dist(CODO_LEJANO, MANO_LEJANA)
+    visto = math.dist(*((CODO_CERCANO, MANO_CERCANA) if lado == "cercano" else (CODO_LEJANO, MANO_LEJANA)))
+    hombro = fig.punto(HOMBRO)
+    malla = brazo3d.asset(HUMERO, largo, MANOS[lado], hombro, izquierdo=lado == "lejano")
+    c = fig.pieza(f"brazo {lado}", padre=f"clavicula-{lado}", piel=True, pivote=HOMBRO, malla=malla)
+    # La imagen da el color (la venda, a las mismas vueltas que escorzada): cubre la silueta de la malla con 3 px de más.
+    (x, y), codo, mano = HOMBRO, (HOMBRO[0], HOMBRO[1] + HUMERO), (HOMBRO[0], HOMBRO[1] + HUMERO + largo)
+    V, T = np.array(malla["vertices"]) - [fig.dx, fig.dy, 0], np.array(malla["triangulos"])
+    c.linea(cabeza3d.envolvente(V, T[V[T][:, :, 1].min(1) > mano[1] - 8]) * 2, 6, t(PIEL))
+    c.forma(cabeza3d.envolvente(V, T[V[T][:, :, 1].min(1) > mano[1] - 8]), t(PIEL))
+    miembro(c, carne(codo, mano, ANTEBRAZO, 3), t(PIEL))
+    vendas(c, (x, codo[1] + largo * 0.33), (x, codo[1] + largo * 0.98), 24, 17 * largo / visto, azar, 0.5, tuple(t(q) for q in VENDAS), TINTA)
+    miembro(c, carne(HOMBRO, codo, BRAZO, 3), t(PIEL))
+    return malla
 
 
 def cuerpo(duracion, malla=False):
@@ -471,7 +487,7 @@ def cuerpo(duracion, malla=False):
     pieza = fig.pieza
     azar = random.Random(8)
     fig.clavicula("lejano", mezcla(PIEL, TINTA, 0.35))
-    brazo(fig, "lejano", azar, 0.35, CODO_LEJANO, MANO_LEJANA)
+    brazo(fig, "lejano", azar, 0.35)
     pierna(fig, "lejana", azar, 0.32)
     # El manto: vuela desde los hombros y se deshace en tiras.
     tela(pieza, "manto 2", "torso", (985, 720), ([(990, 706), (880, 730), (740, 800), (590, 850)], [(975, 800), (900, 900), (800, 1010), (690, 1080)]),
@@ -516,7 +532,7 @@ def cuerpo(duracion, malla=False):
     fig.clavicula("cercano", PIEL)
     asta = guadana(fig, "clavicula-cercano", azar)
     cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
-    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0, CODO_CERCANO, MANO_CERCANA, (151, 123)))
+    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0))
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
     tela(pieza, "manto", "torso", (990, 720), ([(1010, 690), (900, 715), (780, 770), (650, 790)], [(985, 800), (905, 860), (800, 930), (700, 960)]),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)
@@ -527,7 +543,7 @@ def cuerpo(duracion, malla=False):
                     ([(952, 694), (1000, 704), (1044, 688)], MANTO_SOMBRA)):
         c.dentro(lambda q=q, tono=tono: trazo(c, q, 13, tono))
     asta_bajo_tela(asta, c, embozo, torso)
-    return m
+    return limitar(m)
 
 
 def cruces(poligono):
@@ -603,7 +619,7 @@ def busto(duracion, malla=False):
     for _ in range(60):  # hilos jalados y polvo
         x, y = azar.uniform(960, 2050), azar.uniform(1180, 1680)
         c.dentro(lambda: c.linea([(x, y), (x + azar.uniform(10, 34), y + azar.uniform(-6, 6))], 3, mezcla(MANTO_LUZ, "#c0704f", azar.uniform(0, 0.8))))
-    return m
+    return limitar(m)
 
 
 if __name__ == "__main__":

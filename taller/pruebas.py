@@ -2,6 +2,7 @@
 
     python -m taller.pruebas
 """
+import functools
 import math
 import unittest
 from unittest import mock
@@ -17,6 +18,13 @@ from taller.movimiento import Caminata, rotar
 ALTA = Medidas(metro=660, suelo=1640, cadera=(1040, 980), rodilla=(1040, 1300), tobillo=(1040, 1588), talon=(-31, 52), bola=(82, 46))
 FPS, DURACION, INICIO = 24, 3.0, 0.55
 TOLERANCIA = 0.1  # pixeles del dibujo
+
+
+@functools.cache
+def cuerpo():
+    """El cuerpo de Constantina, dibujado una vez para todas las pruebas que lo leen."""
+    from taller.personajes import constantina
+    return constantina.cuerpo(0.1)
 
 
 def piernas(medidas):
@@ -156,18 +164,26 @@ class Caminar(unittest.TestCase):
         pelvis, y el brazo suelto da los ángulos de la lámina, con el codo doblado de 25° a
         50° y de 20° a 35° de mecido del hombro al codo (la caminata a mano mecía 38° con el
         codo casi estirado)."""
-        from taller.figura import HOMBRO
+        from taller import brazo3d
         from taller.personajes import constantina as c
         caminata = c.CAMINATA
-        pistas = {p["pieza"]: [k["valor"] for k in p["keyframes"]] for p in c.caminar(caminata.ciclo, FPS) if p["parametro"] == "rotacion"}
-        h0, a0 = c._grados(HOMBRO, c.CODO_LEJANO), c._grados(c.CODO_LEJANO, c.MANO_LEJANA)
+        todas = c.caminar(caminata.ciclo, FPS)
+        pistas = {p["pieza"]: [k["valor"] for k in p["keyframes"]] for p in todas if p["parametro"] == "rotacion"}
+        huesos = {(p["hueso"], p["parametro"]): [k["valor"] for k in p["keyframes"]] for p in todas if p["pieza"] == "brazo-lejano"}
+        l2 = math.dist(c.CODO_LEJANO, c.MANO_LEJANA)
+        malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["lejano"], (0, 0), izquierdo=True)
+        # Dos puntos sin piel, uno en cada hueso, para leer hacia dónde apuntan ya posados.
+        malla = dict(malla, vertices=[[0, 100, 0], [0, c.HUMERO, 0], [0, c.HUMERO + 50, 0]],
+                     huesos=[dict(h, pesos={"humero": [[0, 1], [1, 1]], "antebrazo": [[2, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
         hombros = []
-        for i, (cadera, torso, brazo, antebrazo) in enumerate(zip(*(pistas[q] for q in ("cadera", "torso", "brazo-lejano", "antebrazo-lejano")))):
+        for i, (cadera, torso) in enumerate(zip(pistas["cadera"], pistas["torso"])):
             self.assertAlmostEqual(cadera + torso, c.INCLINA, delta=0.002)
             hombro, mano = caminata.brazo(i / FPS / caminata.ciclo)
-            # Los grados hacia adelante de un miembro que cuelga bajan con cada rotación horaria.
-            self.assertAlmostEqual(h0 - (cadera + torso + brazo), hombro, delta=0.01)
-            self.assertAlmostEqual(a0 - (cadera + torso + brazo + antebrazo), mano, delta=0.01)
+            p = brazo3d.posada(malla, {q: v[min(i, len(v) - 1)] for q, v in huesos.items()})
+            for (a, b), grados in (((p[0], p[1]), hombro), ((p[1], p[2]), mano)):
+                # Los grados hacia adelante de un miembro que cuelga bajan con cada rotación horaria.
+                adelante = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) - (cadera + torso)
+                self.assertAlmostEqual(adelante, grados, delta=0.01)
             self.assertTrue(25 < mano - hombro < 50)
             hombros.append(hombro)
         self.assertTrue(20 < max(hombros) - min(hombros) < 35)
@@ -191,17 +207,16 @@ class Caminar(unittest.TestCase):
         self.assertAlmostEqual(atras, adelante, delta=0.5)
 
     def test_las_articulaciones_son_piel(self):
-        """Hombro, codo, muñeca, rodilla, tobillo, dedos del pie y cuello se unen con su
-        padre sin costura; la cabeza, los dedos de la mano y la ropa siguen encima."""
-        from taller.personajes import constantina as c
-        piezas = c.cuerpo(0.1).piezas
+        """Hombro, rodilla, tobillo, dedos del pie y cuello se unen con su padre sin
+        costura, y el asta con el hombro, para que entre ella y la mano decida la geometría;
+        la cabeza y la ropa siguen encima. Codo, muñeca y dedos son huesos de una malla."""
+        piezas = cuerpo().piezas
         piel = {n for n, a in piezas.items() if a.get("piel")}
-        self.assertIn("mano-lejano", piel)  # la muñeca; el puño cercano va pintado en el antebrazo
-        self.assertNotIn("dedos-lejano", piel)
         for lado, l2 in (("lejano", "lejana"), ("cercano", "cercana")):
-            self.assertLessEqual({f"brazo-{lado}", f"antebrazo-{lado}", f"pantorrilla-{l2}", f"pie-{l2}", f"dedos-pie-{l2}"}, piel)
-        self.assertIn("cuello", piel)
-        self.assertTrue(piel.isdisjoint({"cabeza", "asta", "embozo", "muslo-cercana"}))
+            self.assertLessEqual({f"brazo-{lado}", f"pantorrilla-{l2}", f"pie-{l2}", f"dedos-pie-{l2}"}, piel)
+            self.assertIn("mano", {h["id"] for h in piezas[f"brazo-{lado}"]["malla"]["huesos"]})
+        self.assertLessEqual({"cuello", "asta"}, piel)
+        self.assertTrue(piel.isdisjoint({"cabeza", "embozo", "muslo-cercana"}))
         self.assertTrue(all(piezas[n].get("padre") for n in piel))
 
     def test_el_hombro_se_mece_con_el_brazo(self):
@@ -216,7 +231,7 @@ class Caminar(unittest.TestCase):
         for i in adelante:
             self.assertGreater(lejano[i], 4)
             self.assertLess(cercano[i], -2)
-        piezas = c.cuerpo(0.1).piezas
+        piezas = cuerpo().piezas
         self.assertEqual(piezas["brazo-lejano"]["padre"], "clavicula-lejano")
         self.assertEqual(piezas["asta"]["padre"], "clavicula-cercano")
 
@@ -257,12 +272,72 @@ class Caminar(unittest.TestCase):
     def test_cada_brazo_tiene_su_mano(self):
         """Ella camina a la derecha: el brazo cercano es el derecho (el puño) y el lejano
         el izquierdo (la mano suelta). Un puño que salía izquierdo pasó por bueno a ojo."""
-        from taller.personajes import constantina as C
-        vistas = []
-        with mock.patch("taller.manos.pintar", lambda c, vista, *a, **k: vistas.append(vista)), mock.patch("taller.manos.pegar"):
-            manos.puno(None, (1150, 852), (120, -28), (C.en_asta(0), (-706, -386)), 12.5, 0, 0, 0)
-            manos.mano_suelta(lambda *a, **k: None, "lejano", C.CODO_LEJANO, C.MANO_LEJANA, 0, 0, 0)
-        self.assertEqual([v.lado() for v in vistas], ["derecha", "izquierda"])
+        from taller import brazo3d
+        for izquierdo in (False, True):
+            malla = brazo3d.asset(180, 130, 100, (0, 0), izquierdo)
+            c = {h["id"]: h["cabeza"] for h in malla["huesos"]}
+            s, w = ([b - a for a, b in zip(c[p], c[q])] for p, q in (("mano", "medio-1"), ("menique-1", "indice-1")))
+            # La palma mira al cuerpo: el dorso, en z, sale hacia quien mira solo en la derecha.
+            vista = manos.Vista((0, 0), 1, (0, 1), 0, (1, 0))
+            vista.es, vista.ew, vista.en = s, w, (0, 0, -1 if izquierdo else 1)
+            self.assertEqual(vista.lado(), "izquierda" if izquierdo else "derecha")
+        piezas = cuerpo().piezas
+        eje = lambda lado: piezas[f"brazo-{lado}"]["malla"]["huesos"][0]["torsion"]["eje"][1]
+        self.assertLess(eje("cercano"), 0)
+        self.assertGreater(eje("lejano"), 0)
+
+    def test_la_silueta_del_brazo_es_la_dibujada(self):
+        """RF-A-03 para el brazo: de perfil, la malla mide lo que `figura.BRAZO` y
+        `ANTEBRAZO` a cada altura, con menos del 2 % de su largo de diferencia."""
+        import numpy as np
+        from taller import brazo3d
+        l1, l2 = 188, 132
+        V, T, _ = brazo3d.malla(l1, l2, 92)
+        ys = np.linspace(5, l1 + 0.9 * l2, 80)
+        atras, adelante = brazo3d._anchos(V, T, ys)
+        f, a = brazo3d._perfil(ys, l1, l2)
+        self.assertLess(max(abs(adelante - f).max(), abs(-atras - a).max()) / (l1 + l2), 0.02)
+
+    def test_el_puno_llega_a_donde_se_dibujo(self):
+        """Los ángulos del brazo que carga dejan el codo y el agarre en su lugar del dibujo."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        angulos, l2 = c.agarre()
+        malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["cercano"], c.HOMBRO)
+        cabeza = {h["id"]: h["cabeza"] for h in malla["huesos"]}
+        s, w, n = np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, 1])
+        agarre = cabeza["mano"] + c.MANOS["cercano"] * (manos.ASTA[0] * s + manos.ASTA[1] * n)
+        marcas = dict(malla, vertices=[cabeza["antebrazo"], agarre],
+                      huesos=[dict(h, pesos={"humero": [[0, 1]], "mano": [[1, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
+        codo, puno = brazo3d.posada(marcas, angulos)
+        self.assertLess(math.dist(codo[:2], c.CODO_CERCANO), 0.5)
+        self.assertLess(math.dist(puno, (*c.en_asta(c.AGARRE), 0.0)), 0.5)
+
+    def test_ninguna_pista_pasa_de_su_limite(self):
+        """RF-A-05: la caminata entera cabe en la tabla de límites, y cada límite dice de
+        dónde sale. El núcleo recorta y avisa; aquí se ve que no tenga que hacerlo."""
+        from taller.esqueleto import LIMITES
+        from taller.personajes import constantina as c
+        for (articulacion, giro), (a, b, fuente) in LIMITES.items():
+            self.assertTrue(a <= 0 <= b and a < b and fuente, (articulacion, giro))
+        piezas, vistas = cuerpo().piezas, 0
+        for p in c.caminar(c.CAMINATA.ciclo, FPS):
+            pieza, giro = piezas[p["pieza"]], p["parametro"]
+            if "hueso" in p:
+                limite = next(h for h in pieza["malla"]["huesos"] if h["id"] == p["hueso"])[giro]["limite"]
+            else:
+                limite = pieza.get("limites", {}).get(giro)
+            if limite:
+                vistas += 1
+                for k in p["keyframes"]:
+                    self.assertTrue(limite[0] <= k["valor"] <= limite[1], (p["pieza"], p.get("hueso"), giro, k["valor"], limite))
+        self.assertGreater(vistas, 50)
+
+    def test_la_mano_fija_esta_al_dia(self):
+        """RF-A-06: lo que compara el núcleo (`tests/mano.rs`) es la mano de hoy."""
+        from taller.datos import mano_fija
+        self.assertEqual(mano_fija.FIJA.read_text(encoding="utf-8"), mano_fija.fija())
 
     def test_la_cabeza_sigue_al_perfil_dibujado(self):
         """RF-A-03: del perfil dibujado al contorno de la malla ajustada hay menos del 2 %

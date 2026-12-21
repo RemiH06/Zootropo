@@ -392,6 +392,7 @@ fn nuevo(args: &[String]) -> Result<()> {
     let mut pistas = vec![Pista {
         parametro: Parametro::Avance,
         pieza: None,
+        hueso: None,
         // Sola: dibuja la figura en el 80 % del tiempo y la deja completa el resto. En
         // morph, dibuja la primera en el 30 % y el resto es para transformarla.
         keyframes: vec![lineal(0.0, 0.0), lineal(duracion * if morph { 0.3 } else { 0.8 }, 1.0)],
@@ -411,6 +412,7 @@ fn nuevo(args: &[String]) -> Result<()> {
         pistas.push(Pista {
             parametro: Parametro::Forma,
             pieza: None,
+            hueso: None,
             keyframes,
         });
     }
@@ -460,6 +462,7 @@ fn importar_cmd(args: &[String]) -> Result<()> {
     let giro = Pista {
         parametro: Parametro::Giro,
         pieza: None,
+        hueso: None,
         keyframes: [(0.0, -30.0, Curva::EaseInOut), (duracion, 30.0, Curva::Lineal)]
             .map(|(t, valor, curva)| Keyframe {
                 t,

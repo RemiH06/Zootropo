@@ -33,7 +33,7 @@ def hoja(nombre):
         eje = m.piezas["cabeza"]["pivote"]
         p = poner(m, eje, 0.6, (PASO * (i + 0.5), 370), CUADRO)
         capas.append(capa_volumen(m, f"{nombre}-{vista}", MUESTRAS / "escena" / f"{nombre}-cabeza.ora", assets, **p))
-    proyecto = dict(version=11, fps=FPS, resolucion=list(CUADRO), semilla=7, fondo="#b9a99a", assets=assets,
+    proyecto = dict(version=12, fps=FPS, resolucion=list(CUADRO), semilla=7, fondo="#b9a99a", assets=assets,
                     escenas=[dict(id="hoja", nombre=f"Hoja de modelo: {nombre}", tomas=[dict(id="vistas", duracion=dura, capas=capas)])])
     ruta = EJEMPLOS / f"hoja-{nombre}.zoo.json"
     ruta.write_text(json.dumps(proyecto, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

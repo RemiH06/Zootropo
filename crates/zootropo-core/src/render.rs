@@ -50,6 +50,7 @@ impl Renderizador {
             toma,
             semilla: proyecto.semilla,
             resolucion: ajustes.resolucion,
+            fps: ajustes.fps,
         };
         let capas = toma
             .capas
@@ -95,6 +96,7 @@ impl Renderizador {
             toma,
             semilla: proyecto.semilla,
             resolucion: ajustes.resolucion,
+            fps: ajustes.fps,
         };
         for (capa, preparada) in toma.capas.iter().zip(&mut self.capas) {
             preparada.retocar(capa, &contexto)?;
@@ -108,6 +110,11 @@ impl Renderizador {
         self.fondo = fondo;
         self.cine = toma.cine.clone();
         Ok(true)
+    }
+
+    /// Las pistas que pasan del límite de su articulación: se dibujan recortadas a él.
+    pub fn avisos(&self) -> impl Iterator<Item = &str> {
+        self.capas.iter().flat_map(|c| c.avisos()).map(String::as_str)
     }
 
     pub fn cuadros(&self) -> u64 {
@@ -191,6 +198,7 @@ mod pruebas {
         let pistas = vec![Pista {
             parametro: Parametro::Avance,
             pieza: None,
+            hueso: None,
             keyframes: vec![
                 Keyframe {
                     t: 0.0,

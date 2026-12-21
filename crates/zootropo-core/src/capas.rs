@@ -9,6 +9,7 @@
 
 pub mod dunas;
 pub mod humo;
+pub mod limites;
 pub mod trazo;
 pub mod volumen;
 
@@ -94,6 +95,7 @@ pub(crate) struct Contexto<'a> {
     /// La del proyecto.
     pub semilla: u64,
     pub resolucion: [u32; 2],
+    pub fps: u32,
 }
 
 /// El cuadro que se dibuja.
@@ -138,6 +140,11 @@ pub(crate) trait Preparada {
     }
 
     fn dibujar(&mut self, cuadro: &Cuadro, lienzo: &mut Pixmap);
+
+    /// Las pistas que piden más de lo que deja su límite, y por cuánto.
+    fn avisos(&self) -> &[String] {
+        &[]
+    }
 }
 
 pub(crate) fn preparar(capa: &Capa, c: &Contexto, assets: &BTreeMap<String, Vec<u8>>) -> Result<Box<dyn Preparada>> {
@@ -307,7 +314,7 @@ impl Capa {
         let mut animados = HashSet::new();
         for p in &self.pistas {
             p.validar().map_err(|e| error!("capa {}: {e}", self.id))?;
-            if !animados.insert((p.parametro, p.pieza.clone())) {
+            if !animados.insert((p.parametro, p.pieza.clone(), p.hueso.clone())) {
                 return Err(error!("capa {}: dos pistas para {:?}", self.id, p.parametro));
             }
         }

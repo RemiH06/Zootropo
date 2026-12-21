@@ -42,7 +42,9 @@ use std::path::Path;
 ///   encima. Sin ella, todo sale como antes.
 /// - 11: la `malla` de una pieza, que trae su forma en 3D en vez de inflarse. Sin ella,
 ///   todo sale como antes.
-pub const VERSION: u32 = 11;
+/// - 12: los `limites` de una pieza y las pistas de un `hueso` (`flexion`, `abduccion`,
+///   `torsion`), con los huesos en el asset de la malla. Sin ellos, todo sale como antes.
+pub const VERSION: u32 = 12;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -114,7 +116,7 @@ impl Proyecto {
             return Err(error!("versión de formato 0 inválida"));
         }
         let mut proyecto: Proyecto = serde_json::from_str(texto).map_err(|e| error!("proyecto inválido: {e}"))?;
-        // De la 1 a la 10: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
+        // De la 1 a la 11: solo agregan campos o curvas con valor por omisión; serde ya los llenó.
         proyecto.version = VERSION;
         proyecto.validar()?;
         Ok(proyecto)

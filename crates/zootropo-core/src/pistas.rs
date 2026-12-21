@@ -56,6 +56,13 @@ pub enum Parametro {
     Onda,
     /// Solo en una pieza con `onda`: grados que se dobla de su pivote a la punta.
     Dobla,
+    /// Solo en un hueso de la malla de una pieza: grados que dobla la articulación (el
+    /// codo, un nudillo), desde la malla en reposo.
+    Flexion,
+    /// Igual, hacia los lados: el brazo que se abre, la muñeca que se desvía.
+    Abduccion,
+    /// Igual, sobre su propio eje: el antebrazo que voltea la palma.
+    Torsion,
 }
 
 impl Parametro {
@@ -76,7 +83,12 @@ impl Parametro {
                 | Parametro::MueveY
                 | Parametro::Onda
                 | Parametro::Dobla
-        )
+        ) || self.es_de_hueso()
+    }
+
+    /// Los que giran un hueso de una malla.
+    pub fn es_de_hueso(self) -> bool {
+        matches!(self, Parametro::Flexion | Parametro::Abduccion | Parametro::Torsion)
     }
 }
 
@@ -184,6 +196,9 @@ pub struct Pista {
     /// sobre su pivote). Sin ella, la pista anima la capa entera.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pieza: Option<String>,
+    /// El hueso de la malla de `pieza` que anima (`flexion`, `abduccion` o `torsion`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hueso: Option<String>,
     pub keyframes: Vec<Keyframe>,
 }
 
@@ -271,6 +286,7 @@ mod pruebas {
         Pista {
             parametro: Parametro::Avance,
             pieza: None,
+            hueso: None,
             keyframes: vec![
                 Keyframe {
                     t: 1.0,

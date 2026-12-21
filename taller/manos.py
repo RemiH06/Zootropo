@@ -1,5 +1,5 @@
-"""Manos: sostener algo con las dos manos, puño cerrado sobre un asta y mano suelta, y
-sus poses con nombre (`POSES`) con la mezcla entre ellas.
+"""Manos: sostener algo con las dos (`sostener`), con sus poses con nombre (`POSES`), y las
+poses de la mano de MakeHuman que `brazo3d` pone en el brazo: puño sobre un asta y mano suelta.
 
 Al sostener, cada dedo es una pieza, así que su volumen y sus sombras los pone el motor.
 """
@@ -139,7 +139,6 @@ DIAGONAL = dict(AGARRE, dedos={**AGARRE["dedos"], 4: (60, 65, 45), 5: (38, 75, 4
 # meten en ella, y como el asta tapa lo que queda detrás, en la imagen no se ve.
 ASTA = (0.42, -0.2)
 GRUESO = 1.25  # los dedos de Constantina, más gruesos que los de la malla
-CORTE = 0.06  # hasta aquí (en largos de mano desde la muñeca) la orilla no lleva línea
 
 
 def _norma(v):
@@ -174,6 +173,20 @@ class Vista:
         return tuple((self.o[i] if i < 2 else 0.0) + self.k * (s * self.es[i] + w * self.ew[i] + n * self.en[i]) for i in range(3))
 
 
+def engrosar(V, huesos, duenio):
+    """Los dedos, más gruesos: la piel se aleja de su hueso. `duenio`: el índice del hueso
+    que más pesa en cada vértice."""
+    V = V.copy()
+    for j, k in enumerate(huesos):
+        if k.startswith("finger"):
+            a, b = huesos[k]["cabeza"], huesos[k]["cola"]
+            v = duenio == j
+            t = np.clip((V[v] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            eje = a + t[:, None] * (b - a)
+            V[v] = eje + (V[v] - eje) * GRUESO
+    return V
+
+
 @functools.cache
 def _malla():
     d = json.loads(DATOS.read_bytes())
@@ -185,13 +198,7 @@ def _malla():
         tabla[pesos[k][0], j] = pesos[k][1]
     nombres = list(huesos)
     duenio = tabla.argmax(1)
-    for j, k in enumerate(nombres):  # los dedos, más gruesos: la piel se aleja de su hueso
-        if k.startswith("finger"):
-            a, b = huesos[k]["cabeza"], huesos[k]["cola"]
-            v = duenio == j
-            t = np.clip((V[v] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            eje = a + t[:, None] * (b - a)
-            V[v] = eje + (V[v] - eje) * GRUESO
+    V = engrosar(V, huesos, duenio)
     dedo = np.array([nombres[j].startswith(tuple(f"finger{i}-" for i in DEDOS_MH)) for j in duenio])
     T = T[V[T][:, :, 0].min(1) > 0.0]  # de la muñeca para atrás lo pone el antebrazo
     return V, T, huesos, pesos, dedo[T].sum(1) >= 2  # el último: los triángulos de los cuatro dedos
@@ -219,7 +226,9 @@ def posar(dedos, pulgar, junta=0.0):
         abre = _giro(n, -junta * math.degrees(math.atan2(d[1], d[0])))
         for j, g in zip((1, 2, 3), f):
             b = H[f"finger{i}-{j}.R"]
-            local[f"finger{i}-{j}.R"] = _giro(np.cross(n, abre @ (b["cola"] - b["cabeza"])), g) @ (abre if j == 1 else np.eye(3))
+            dobla = _giro(np.cross(n, b["cola"] - b["cabeza"]), g)
+            # El abanico va solo en el nudillo: lo que sigue ya lo hereda, con todo y su eje.
+            local[f"finger{i}-{j}.R"] = abre @ dobla if j == 1 else dobla
     opone, cierra, medio, punta = pulgar
     local["finger1-1.R"] = _giro(s, opone) @ _giro(n, -cierra)
     for j, g in ((2, medio), (3, punta)):
@@ -242,27 +251,13 @@ def posar(dedos, pulgar, junta=0.0):
     return (suma + resto[:, None] * V) / (pesa + resto)[:, None]
 
 
-def pintar(c, vista, V, T, piel, sombra, luz, asta=None):
+def pintar(c, vista, V, T, piel, sombra, luz):
     """Pinta la malla `V`, `T` (en los ejes de la mano) a través de `vista`, para la capa
     `c`. Cada pixel se queda con lo más cercano y toma uno de tres tonos según la luz; la
-    línea va en el borde y donde salta la profundidad (un dedo sobre otro). `asta`: (s, n,
-    radio[, diagonal]), un cilindro a lo largo de `w` (o girado `diagonal` radianes hacia
-    `s`) que tapa lo que queda detrás y no se pinta (lo pinta su pieza). La línea no va
-    en el corte de la muñeca: ahí sigue el antebrazo. Devuelve la imagen, qué triángulo
-    quedó en cada pixel (-1: ninguno) y la esquina, para `pegar`."""
+    línea va en el borde y donde salta la profundidad (un dedo sobre otro). El núcleo la pinta
+    por su cuenta: esta es la referencia contra la que se compara, y la previa. Devuelve la
+    imagen, qué triángulo quedó en cada pixel (-1: ninguno) y la esquina."""
     _, k, ox, oy = c.pixeles()
-    if asta is not None:  # el asta entra a la profundidad como triángulos con índice -1
-        s0, n0, r, b = (*asta, 0.0)[:4]
-        a = np.linspace(0, 2 * np.pi, 33)[:-1]
-        d, u = np.array([math.sin(b), math.cos(b), 0.0]), np.array([math.cos(b), -math.sin(b), 0.0])
-        anillo = np.array([s0, 0.0, n0]) + r * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * [0.0, 0.0, 1.0])
-        tubo = np.vstack([anillo - 0.8 * d, anillo + 0.8 * d])
-        m, b = len(a), len(V)
-        T = np.vstack([T, [[b + i, b + (i + 1) % m, b + m + i] for i in range(m)] + [[b + (i + 1) % m, b + m + (i + 1) % m, b + m + i] for i in range(m)]])
-        V = np.vstack([V, tubo])
-        mano = len(T) - 2 * m
-    else:
-        mano = len(T)
     M = np.array([vista.es, vista.ew, vista.en])
     Q = V @ M * vista.k
     Q[:, 0] = (ox + (vista.o[0] + Q[:, 0]) * k) * SS
@@ -270,17 +265,16 @@ def pintar(c, vista, V, T, piel, sombra, luz, asta=None):
     Q[:, 2] *= k * SS
     N = np.zeros_like(V)
     cara = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    if np.sum(cara[:mano] * (V[T[:mano]].mean(1) - V[T[:mano]].mean((0, 1)))) < 0:  # hacia afuera
+    if np.sum(cara * (V[T].mean(1) - V[T].mean((0, 1)))) < 0:  # hacia afuera
         cara = -cara
     for i in range(3):
         np.add.at(N, T[:, i], cara)
     N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12) @ M
-    usados = Q[np.unique(T[:mano])]
+    usados = Q[np.unique(T)]
     x0, y0 = np.floor(usados[:, :2].min(0)).astype(int) - 2
     x1, y1 = np.ceil(usados[:, :2].max(0)).astype(int) + 2
     alto, ancho = y1 - y0, x1 - x0
-    zb, nb, ids = np.full((alto, ancho), -np.inf), np.zeros((alto, ancho, 3)), np.full((alto, ancho), -2)
-    sb = np.zeros((alto, ancho))  # qué tan lejos de la muñeca, en largos de mano
+    zb, nb, ids = np.full((alto, ancho), -np.inf), np.zeros((alto, ancho, 3)), np.full((alto, ancho), -1)
     X, Y, Z = Q[:, 0] - x0, Q[:, 1] - y0, Q[:, 2]
     for t, (a, b_, d) in enumerate(T):
         xs, ys = X[[a, b_, d]], Y[[a, b_, d]]
@@ -298,8 +292,7 @@ def pintar(c, vista, V, T, piel, sombra, luz, asta=None):
         gana = (l0 >= 0) & (l1 >= 0) & (l2 >= 0) & (z > zb[zona])
         zb[zona][gana] = z[gana]
         nb[zona][gana] = (l0[..., None] * N[a] + l1[..., None] * N[b_] + l2[..., None] * N[d])[gana]
-        sb[zona][gana] = (l0 * V[a, 0] + l1 * V[b_, 0] + l2 * V[d, 0])[gana]
-        ids[zona][gana] = t if t < mano else -1
+        ids[zona][gana] = t
     lleno = ids >= 0
     foco = np.array(LUZ) / np.linalg.norm(LUZ)
     brillo = np.clip((nb / np.maximum(np.linalg.norm(nb, axis=2, keepdims=True), 1e-12)) @ foco, 0, 1)
@@ -307,51 +300,25 @@ def pintar(c, vista, V, T, piel, sombra, luz, asta=None):
     im = np.zeros((alto, ancho, 4), np.uint8)
     im[..., :3] = np.array([color(x) for x in (sombra, piel, luz)])[np.digitize(brillo, BANDAS)]
     im[..., 3] = lleno * 255
-    algo = ids > -2
-    zf = np.where(algo, zb, -1e18)
+    zf = np.where(lleno, zb, -1e18)
     salto = 0.06 * vista.k * k * SS  # 6 % del largo de la mano
     borde = np.zeros_like(lleno)
     for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
         vecino = np.roll(np.roll(zf, dy, 0), dx, 1)
-        borde |= lleno & ((zf - vecino > salto) | ~np.roll(np.roll(algo, dy, 0), dx, 1) & (sb > CORTE))
+        borde |= lleno & ((zf - vecino > salto) | ~np.roll(np.roll(lleno, dy, 0), dx, 1))
     im[borde, :3] = color(mezcla(sombra, "#000000", 0.55))
-    return im, np.where(lleno, ids, -1), (int(x0), int(y0))
+    return im, ids, (int(x0), int(y0))
 
 
-def pegar(c, pintura, cuales=None):
-    """Pone en la capa `c` lo que dio `pintar`; con `cuales` (máscara de triángulos), solo
-    sus pixeles: así dos piezas se reparten una sola mano sin línea en el corte."""
-    im, ids, esquina = pintura
-    if cuales is not None:
-        im = im.copy()
-        im[~((ids >= 0) & cuales[np.maximum(ids, 0)]), 3] = 0
-    c.pixeles()[0].im.alpha_composite(Image.fromarray(im), esquina)
-
-
-def mano_suelta(pieza, lado, codo, mano, piel, sombra, luz, largo=92, giro=-25):
-    """La mano que cuelga a medio cerrar, vista desde la palma (es la del lado lejano): la
-    palma con el pulgar (pieza `mano-<lado>`, gira en la muñeca, misma piel que el
-    antebrazo) y los cuatro dedos
-    (pieza `dedos-<lado>`, giran en los nudillos, encima). El antebrazo va del `codo` a
-    la `mano`."""
-    _, T, H, _, dedos = _malla()
-    vista = Vista(mano, largo, (mano[0] - codo[0], mano[1] - codo[1]), giro, (1, 0))
-    c = pieza(f"mano {lado}", padre=f"antebrazo-{lado}", grosor=0.6, piel=True, pivote=list(mano))
-    pintura = pintar(c, vista, posar(**SUELTA), T, piel, sombra, luz)
-    pegar(c, pintura, ~dedos)
-    nudillo = vista(H["finger3-1.R"]["cabeza"])
-    pegar(pieza(f"dedos {lado}", padre=f"mano-{lado}", grosor=0.6, pivote=[nudillo[0], nudillo[1]]), pintura, dedos)
-
-
-def puno(c, muneca, antebrazo, asta, radio, piel, sombra, luz, largo=105, giro=25, lado="derecha", diagonal=0.0, agarre=None):
-    """Puño cerrado sobre un asta (`asta`: un punto y hacia dónde sigue; el índice va de ese
-    lado), que cruza el agarre por `ASTA`. La mano agarra el asta donde le queda más cerca
-    la `muneca`, del lado del `antebrazo` (dx, dy). `giro`: grados que el puño rueda sobre
-    el asta (positivo: se ven más los nudillos). `lado`: qué mano es; con el índice hacia la
-    cabeza del asta, eso decide si se ve el dorso o la palma. `radio` es el del asta: la
-    pose `AGARRE` deja ese hueco. `diagonal`: grados que el asta cruza la palma en
-    diagonal (agarre de fuerza), girando la mano hacia el antebrazo. `agarre`: el punto
-    del asta que cierra el puño, si no es el más cercano a la muñeca."""
+def puno(muneca, antebrazo, asta, largo=105, giro=25, lado="derecha", diagonal=0.0, agarre=None):
+    """La `Vista` de un puño cerrado sobre un asta (`asta`: un punto y hacia dónde sigue;
+    el índice va de ese lado), que cruza el agarre por `ASTA`. La mano agarra el asta donde
+    le queda más cerca la `muneca`, del lado del `antebrazo` (dx, dy). `giro`: grados que
+    el puño rueda sobre el asta (positivo: se ven más los nudillos). `lado`: qué mano es;
+    con el índice hacia la cabeza del asta, eso decide si se ve el dorso o la palma.
+    `diagonal`: grados que el asta cruza la palma en diagonal (agarre de fuerza), girando la
+    mano hacia el antebrazo. `agarre`: el punto del asta que cierra el puño, si no es el más
+    cercano a la muñeca."""
     (ox, oy), d = asta
     ax, ay = _norma(d)
     if agarre is None:
@@ -376,6 +343,4 @@ def puno(c, muneca, antebrazo, asta, radio, piel, sombra, luz, largo=105, giro=2
     vista.ew = tuple(-math.sin(b) * x + math.cos(b) * y for x, y in zip(es, ew))
     q = vista((ASTA[0], 0.0, ASTA[1]))
     vista.o = (agarre[0] - q[0], agarre[1] - q[1])
-    pintura = pintar(c, vista, posar(**(DIAGONAL if diagonal else AGARRE)), _malla()[1], piel, sombra, luz, asta=(*ASTA, radio / largo, b))
-    pegar(c, pintura)
-    return pintura
+    return vista

@@ -96,6 +96,7 @@ vtracer (MIT) y potrace (GPL-2.0-or-later) se revisaron en la iteración 2 y no 
 | Archivo | Fuente | Licencia |
 |---|---|---|
 | `taller/datos/mano-derecha.json` | La mano derecha de la malla base, el esqueleto por defecto y sus pesos de MakeHuman (`makehuman/data/3dobjs/base.obj`, `rigs/default.mhskel` y `rigs/default_weights.mhw` en github.com/makehumancommunity/makehuman), recortada y pasada a los ejes de la mano por `taller/datos/makehuman.py` | CC0 1.0 (`LICENSE.ASSETS.md` de ese repo) |
+| `taller/datos/brazo-derecho.json`, `crates/zootropo-core/tests/fixtures/mano.json` | El brazo derecho con su mano, de los mismos archivos de MakeHuman y por el mismo script; la segunda es la mano de arriba lista para el núcleo (`taller/datos/mano_fija.py`) | CC0 1.0 (`LICENSE.ASSETS.md` de ese repo) |
 
 Las proporciones y la manera de pintar por planos se estudiaron en *Constructive Anatomy* de George B. Bridgman (1920, dominio público); no se copió ninguna imagen.
 

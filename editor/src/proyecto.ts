@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 8), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 12), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -28,7 +28,10 @@ export type Parametro =
   | 'mueve_x'
   | 'mueve_y'
   | 'onda'
-  | 'dobla';
+  | 'dobla'
+  | 'flexion'
+  | 'abduccion'
+  | 'torsion';
 
 export interface Keyframe {
   t: number;
@@ -41,6 +44,8 @@ export interface Pista {
   parametro: Parametro;
   /** Solo en capas `volumen`: la pieza que gira sobre su pivote. Sin ella, la capa entera. */
   pieza?: string;
+  /** Con `flexion`, `abduccion` o `torsion`: el hueso de la malla de `pieza`. Se edita en el archivo. */
+  hueso?: string;
   keyframes: Keyframe[];
 }
 
@@ -104,6 +109,8 @@ export interface PiezaVolumen {
   onda?: { direccion: number; amplitud: number; largo: number; velocidad: number; fase?: number };
   /** Id de un asset JSON con su forma en 3D: no se infla. */
   malla?: string;
+  /** Hasta dónde gira, en grados desde como está dibujada; una pista que se pasa se dibuja en el límite. */
+  limites?: Partial<Record<'giro' | 'inclinacion' | 'rotacion', [number, number]>>;
 }
 
 export interface ParametrosVolumen {
@@ -193,7 +200,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 11;
+export const VERSION = 12;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
@@ -201,10 +208,16 @@ export function esDeVolumen(p: Parametro): p is ParametroVolumen {
   return p === 'giro' || p === 'inclinacion' || p === 'luz_azimut' || p === 'luz_altura';
 }
 
+/** Los giros de un hueso de la malla de una pieza. */
+export type ParametroHueso = 'flexion' | 'abduccion' | 'torsion';
+export function esDeHueso(p: Parametro): p is ParametroHueso {
+  return p === 'flexion' || p === 'abduccion' || p === 'torsion';
+}
+
 /** Los que solo tienen sentido en una pieza: siempre van con pista. */
-export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y' | 'onda' | 'dobla';
+export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y' | 'onda' | 'dobla' | ParametroHueso;
 export function esDePieza(p: Parametro): p is ParametroPieza {
-  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y' || p === 'onda' || p === 'dobla';
+  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y' || p === 'onda' || p === 'dobla' || esDeHueso(p);
 }
 
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */

@@ -516,7 +516,7 @@ mod piezas {
     use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Transform};
     use zootropo_core::color::Rgba;
     use zootropo_core::raster::Imagen;
-    use std::rc::Rc;
+    use std::sync::Arc;
     use zootropo_core::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, MallaRigida, Muneco, Pose, Vista};
 
     const LADO: u32 = 512;
@@ -779,8 +779,8 @@ mod piezas {
             .flat_map(|c| [format!("[{},{},{}]", c[0], c[1], c[2]), format!("[{},{},{}]", c[0], c[2], c[3])])
             .collect();
         let json = format!(r#"{{"vertices":[{}],"triangulos":[{}]}}"#, v.join(","), t.join(","));
-        let caja = Rc::new(MallaRigida::de_json(json.as_bytes()).unwrap());
-        let armar = |malla: Option<Rc<MallaRigida>>| {
+        let caja = Arc::new(MallaRigida::de_json(json.as_bytes()).unwrap());
+        let armar = |malla: Option<Arc<MallaRigida>>| {
             Muneco::nuevo(vec![EntradaPieza {
                 imagen: Base::nueva(ovalo(256.0, 256.0, 50.0, 50.0, 0xc98060), false),
                 origen: [0.0, 0.0],
@@ -823,7 +823,7 @@ mod piezas {
                 .collect();
             let caras = "[0,1,3],[0,3,2],[4,6,7],[4,7,5],[0,4,5],[0,5,1],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]";
             let json = format!(r#"{{"vertices":[{}],"triangulos":[{caras}]}}"#, v.join(","));
-            Some(Rc::new(MallaRigida::de_json(json.as_bytes()).unwrap()))
+            Some(Arc::new(MallaRigida::de_json(json.as_bytes()).unwrap()))
         };
         let azules = |suelta: bool, giro: f64| {
             let pieza = |r: f64, color: u32, malla, padre, suelta| EntradaPieza {

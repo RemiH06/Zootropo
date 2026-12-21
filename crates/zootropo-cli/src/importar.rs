@@ -359,6 +359,7 @@ mod pruebas {
         let giro = |pieza: &str| Pista {
             parametro: Parametro::Rotacion,
             pieza: Some(pieza.into()),
+            hueso: None,
             keyframes: vec![Keyframe {
                 t: 0.0,
                 valor: 5.0.into(),

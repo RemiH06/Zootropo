@@ -37,7 +37,7 @@ Estructura del repo:
 - `ejemplos/`: proyectos y lotes. `muestras/`: entradas (SVG, PNG, JPG y `.ora`). `scripts/`: render remoto, WASI y memoria.
 
 ```diff
-- v1 cerrada y v2 en curso: el formato puede cambiar de versión (hoy la 9; las anteriores se abren y se migran).
+- v1 cerrada y v2 en curso: el formato puede cambiar de versión (hoy la 12; las anteriores se abren y se migran).
 - El video requiere ffmpeg en el PATH (con libx264 para MP4, libsvtav1 para WebM, libvpx-vp9 para WebM con alfa y prores_ks para MOV).
 ```
 

@@ -1,5 +1,5 @@
-"""Saca la mano derecha y la cabeza de la malla base de MakeHuman (CC0) a
-`mano-derecha.json` y `cabeza.json`.
+"""Saca la mano derecha, el brazo derecho y la cabeza de la malla base de MakeHuman (CC0)
+a `mano-derecha.json`, `brazo-derecho.json` y `cabeza.json`.
 
     python -m taller.datos.makehuman <carpeta>
 
@@ -13,7 +13,13 @@ largo de la mano, de la muñeca a la punta del medio, como unidad.
 De la cabeza, las caras que pesan algo (más de 0.02) en el hueso `head` o en los que
 cuelgan de él (quijada, lengua, párpados, labios), sin ojos, dientes ni lengua, que
 son otros grupos: el cuello lo corta quien la usa (`taller.cabeza3d`), por los hitos
-del dibujo. Ejes como un dibujo de perfil que ve a la derecha: x hacia adelante, y
+del dibujo.
+
+Del brazo, del hombro a la punta de los dedos, las caras que pesan más de la mitad en él,
+en la pose de la malla (separado del cuerpo, con el codo doblado): lo endereza quien lo
+usa (`taller.brazo3d`). Mismos ejes que la cabeza, pero z hacia su derecha.
+
+La cabeza: ejes como un dibujo de perfil que ve a la derecha: x hacia adelante, y
 hacia abajo, z hacia su izquierda; origen en la base del hueso `head`, y el alto de la
 cabeza (de la coronilla a lo más bajo que pesa) como unidad.
 """
@@ -25,6 +31,7 @@ import numpy as np
 
 SALIDA = Path(__file__).with_name("mano-derecha.json")
 CABEZA = Path(__file__).with_name("cabeza.json")
+BRAZO = Path(__file__).with_name("brazo-derecho.json")
 HUESOS = ["wrist.R"] + [f"metacarpal{i}.R" for i in range(1, 5)] + [f"finger{i}-{j}.R" for i in range(1, 6) for j in range(1, 4)]
 
 
@@ -87,6 +94,25 @@ def sacar(carpeta):
     )
 
 
+def sacar_brazo(carpeta):
+    V, caras, todos, junta, pesos = _cargar(carpeta)
+    huesos = ["upperarm01.R", "upperarm02.R", "lowerarm01.R", "lowerarm02.R"] + HUESOS
+    peso = _peso(V, pesos, huesos)
+    tris = _triangulos(caras, lambda f: peso[f].min() > 0.5)
+    usados = sorted({v for t in tris for v in t})
+    nuevo = {v: i for i, v in enumerate(usados)}
+    # (x de MakeHuman, y, z) es (su izquierda, arriba, adelante).
+    local = lambda p: [round(float(x), 5) for x in np.asarray(p)[[2, 1, 0]] * [1, -1, -1]]
+    return dict(
+        fuente="MakeHuman, malla base y esqueleto por defecto (CC0 1.0), brazo derecho",
+        vertices=[local(V[v]) for v in usados],
+        triangulos=[[nuevo[v] for v in t] for t in tris],
+        huesos={k: dict(padre=todos[k]["parent"] if todos[k]["parent"] in huesos else None,
+                        cabeza=local(junta[todos[k]["head"]]), cola=local(junta[todos[k]["tail"]])) for k in huesos},
+        pesos={k: [[nuevo[v], round(x, 4)] for v, x in pesos[k] if v in nuevo] for k in huesos},
+    )
+
+
 def sacar_cabeza(carpeta):
     V, caras, todos, junta, pesos = _cargar(carpeta)
     hijos = {}
@@ -112,6 +138,6 @@ def sacar_cabeza(carpeta):
 
 
 if __name__ == "__main__":
-    for salida, datos in ((SALIDA, sacar(Path(sys.argv[1]))), (CABEZA, sacar_cabeza(Path(sys.argv[1])))):
+    for salida, datos in ((SALIDA, sacar(Path(sys.argv[1]))), (BRAZO, sacar_brazo(Path(sys.argv[1]))), (CABEZA, sacar_cabeza(Path(sys.argv[1])))):
         salida.write_bytes(json.dumps(datos, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         print(f"{salida.name}: {len(datos['vertices'])} vértices, {len(datos['triangulos'])} triángulos")

@@ -1,6 +1,7 @@
 //! Las piezas del muñeco: inflarlas, coserlas, darles profundidad y pegarles sus
 //! detalles. Lo caro (malla y textura) se hace una vez por imagen (`Base`).
 
+use super::huesos::Angulos;
 use super::inflado::{Alturas, Inflado};
 use super::malla::{self, Malla};
 use super::pose::normalizar;
@@ -57,6 +58,8 @@ pub struct Pieza {
     /// Trae su forma de una malla (`rigida`): la normal es la de la malla y no lleva
     /// pinceladas, que se apoyan en el frente y la espalda en espejo de las infladas.
     pub(super) rigida: bool,
+    /// Su malla, si tiene huesos que la posen, y su grosor.
+    malla: Option<(Arc<MallaRigida>, f64)>,
     /// Un fondo que llena su imagen (un cielo): las demás no le hacen sombra.
     pub(super) fondo: bool,
     /// z del plano medio, en pixeles del lienzo.
@@ -174,7 +177,7 @@ pub struct EntradaPieza {
     /// Misma piel que el padre: entre ellos la profundidad no cuenta el sesgo.
     pub piel: bool,
     /// Su forma en 3D, en vez de inflarse; la imagen solo da el color.
-    pub malla: Option<Rc<MallaRigida>>,
+    pub malla: Option<Arc<MallaRigida>>,
     /// Ondea: al doblarse no sigue la superficie de su padre.
     pub suelta: bool,
 }
@@ -433,6 +436,7 @@ impl Pieza {
             textura,
             con_cara: f.con_cara,
             rigida: false,
+            malla: None,
             fondo: false,
             profundidad,
             sesgo: 0.0,
@@ -450,14 +454,14 @@ impl Pieza {
 impl Pieza {
     /// Una pieza con la forma de `m`, con z desde su plano medio (`profundidad`) por
     /// `grosor`; su color, el de la imagen en el mismo punto visto de frente.
-    fn rigida(m: &MallaRigida, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
+    fn rigida(m: &Arc<MallaRigida>, textura: Imagen, origen: [f64; 2], grosor: f64, profundidad: f64) -> Pieza {
         let vertices = m
             .vertices
             .iter()
             .zip(&m.normales)
             .map(|(v, n)| Vertice {
-                p: [v[0], v[1], profundidad + grosor * v[2]],
-                n: normalizar([n[0], n[1], n[2] / grosor]),
+                p: en_la_pieza(*v, profundidad, grosor),
+                n: normal_en_la_pieza(*n, grosor),
                 uv: [v[0] - origen[0], v[1] - origen[1]],
                 u: 0.0,
                 g: [0.0; 2],
@@ -471,6 +475,7 @@ impl Pieza {
             textura,
             con_cara: false,
             rigida: true,
+            malla: (!m.esqueleto.vacio()).then(|| (m.clone(), grosor)),
             fondo: false,
             profundidad,
             sesgo: 0.0,
@@ -481,6 +486,28 @@ impl Pieza {
             trazos: Mutex::new(None),
             hechos: Arc::default(),
             detalles: Vec::new(),
+        }
+    }
+}
+
+/// Un punto de una malla en la pieza: su z cuenta desde el plano medio y por `grosor`.
+fn en_la_pieza([x, y, z]: [f64; 3], profundidad: f64, grosor: f64) -> [f64; 3] {
+    [x, y, profundidad + grosor * z]
+}
+
+fn normal_en_la_pieza([x, y, z]: [f64; 3], grosor: f64) -> [f64; 3] {
+    normalizar([x, y, z / grosor])
+}
+
+impl Pieza {
+    /// Los huesos de su malla en `angulos`, uno por hueso. La imagen sigue pegada a la
+    /// piel como en reposo.
+    pub fn posar(&mut self, angulos: &[Angulos]) {
+        let Some((malla, grosor)) = &self.malla else { return };
+        let (puntos, normales) = malla.posar(angulos);
+        for ((v, p), n) in self.vertices.iter_mut().zip(puntos).zip(normales) {
+            v.p = en_la_pieza(p, self.profundidad, *grosor);
+            v.n = normal_en_la_pieza(n, *grosor);
         }
     }
 }

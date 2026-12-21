@@ -3,15 +3,17 @@
 //! Aquí va lo que es de la capa: sus campos en el proyecto, sus reglas, qué detalles se
 //! ven y qué pista mueve a cada pieza. Inflar, posar y rasterizar es de `crate::volumen`.
 
+use super::limites::{self, Limites};
 use super::{Capa, Comun, Contexto, Cuadro, Preparada, contenido, es_cero};
 use crate::color::Rgba;
 use crate::pistas::{Parametro, Pista};
 use crate::raster::{Formato, Imagen};
-use crate::volumen::{Base, Detalle, EntradaPieza, Estilo, Lienzo, MallaRigida, Muneco, Pose, Tela, Vista};
+use crate::volumen::{Angulos, Base, Detalle, EntradaPieza, Estilo, GIROS, Lienzo, MallaRigida, Muneco, Pose, Tela, Vista};
 use crate::{Result, error};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 use tiny_skia::{Pixmap, PixmapPaint, Transform};
 
 /// Cómo se ilumina un muñeco.
@@ -142,6 +144,10 @@ pub struct PiezaVolumen {
     /// ondea (un mechón), manda el orden del dibujo: al doblarse no sigue la superficie.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub malla: Option<String>,
+    /// Hasta dónde la deja girar su articulación: lo que una pista pida de más se
+    /// recorta. Los de una malla con huesos van en su asset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limites: Option<Limites>,
 }
 
 /// La onda que recorre una pieza de tela, del pivote a la punta suelta.
@@ -248,6 +254,7 @@ impl PiezaVolumen {
             relieve: Vec::new(),
             onda: None,
             malla: None,
+            limites: None,
         }
     }
 }
@@ -322,6 +329,12 @@ impl ParametrosVolumen {
                 o.validar().map_err(|e| error!("volumen: pieza {}: {e}", p.id))?;
                 if p.detalle {
                     return Err(error!("volumen: {}: un detalle no lleva «onda»", p.id));
+                }
+            }
+            if let Some(l) = &p.limites {
+                l.validar().map_err(|e| error!("volumen: pieza {}: {e}", p.id))?;
+                if p.detalle {
+                    return Err(error!("volumen: {}: un detalle no lleva «limites»", p.id));
                 }
             }
             if p.malla.is_some()
@@ -426,6 +439,12 @@ pub(super) fn validar_pistas(capa: &Capa) -> Result<()> {
         let visible = p.parametro == Parametro::Visible;
         let tela = matches!(p.parametro, Parametro::Onda | Parametro::Dobla);
         let mueve = matches!(p.parametro, Parametro::MueveX | Parametro::MueveY);
+        if p.hueso.is_some() != p.parametro.es_de_hueso() || p.hueso.is_some() && p.pieza.is_none() {
+            return Err(error!(
+                "capa {}: flexion, abduccion y torsion animan un «hueso» de una «pieza», y solo ellas (pista de {:?})",
+                capa.id, p.parametro
+            ));
+        }
         let Some(id) = &p.pieza else {
             if visible || mueve || tela {
                 return Err(error!(
@@ -447,6 +466,13 @@ pub(super) fn validar_pistas(capa: &Capa) -> Result<()> {
         }
         if tela && pieza.is_some_and(|q| q.onda.is_none() || q.detalle) {
             return Err(error!("capa {}: la pieza «{id}» no tiene «onda» que animar", capa.id));
+        }
+        if p.hueso.is_some() && pieza.is_some() {
+            // Que el hueso exista se revisa al leer la malla (`revisar_huesos`).
+            if pieza.is_some_and(|q| q.malla.is_none()) {
+                return Err(error!("capa {}: la pieza «{id}» no tiene malla con huesos", capa.id));
+            }
+            continue;
         }
         if (mueve || tela) && pieza.is_some() {
             continue;
@@ -496,12 +522,55 @@ pub(super) struct CapaVolumen {
     volumen: VolumenPreparado,
     /// Lo que `revisar` armó y `retocar` pone en su lugar.
     rearmado: Option<(Geometria, (Vec<String>, Muneco))>,
+    /// Las pistas que piden más que su límite.
+    avisos: Vec<String>,
 }
 
 /// Imágenes ya preparadas, por asset y si cuentan completas.
 type Bases = BTreeMap<(String, bool), Rc<Base>>;
 /// La malla de cada asset que la usa como forma.
-type Mallas = BTreeMap<String, Rc<MallaRigida>>;
+type Mallas = BTreeMap<String, Arc<MallaRigida>>;
+
+/// La malla de la pieza `id`, si trae una.
+fn malla_de<'a>(p: &ParametrosVolumen, mallas: &'a Mallas, id: &str) -> Option<&'a Arc<MallaRigida>> {
+    let pieza = p.piezas.iter().find(|q| q.id == id)?;
+    mallas.get(pieza.malla.as_ref()?)
+}
+
+/// Cada pista de un hueso anima uno que está en su malla y que gira así.
+fn revisar_huesos(capa: &Capa, mallas: &Mallas) -> Result<()> {
+    let p = bloque(capa)?;
+    for pista in &capa.pistas {
+        let (Some(pieza), Some(hueso)) = (&pista.pieza, &pista.hueso) else {
+            continue;
+        };
+        let falla = |que: String| Err(error!("capa {}: la malla de «{pieza}» {que}", capa.id));
+        let Some(malla) = malla_de(p, mallas, pieza) else {
+            return falla("no se ha leído".into());
+        };
+        let e = &malla.esqueleto;
+        let Some(i) = e.indice(hueso) else {
+            let hay: Vec<&str> = e.ids().collect();
+            return falla(format!("no tiene el hueso «{hueso}»; hay: {}", hay.join(", ")));
+        };
+        if e.giro(i, pista.parametro).is_none() {
+            return falla(format!("no deja animar {:?} en el hueso «{hueso}»", pista.parametro));
+        }
+    }
+    Ok(())
+}
+
+/// El límite de la pista, de su pieza o de su hueso.
+fn limite(p: &ParametrosVolumen, mallas: &Mallas, pista: &Pista) -> Option<[f64; 2]> {
+    let id = pista.pieza.as_ref()?;
+    match &pista.hueso {
+        Some(h) => {
+            let e = &malla_de(p, mallas, id)?.esqueleto;
+            e.giro(e.indice(h)?, pista.parametro)?
+        }
+        None => limites::de_pieza(p.piezas.iter().find(|q| q.id == *id)?, pista.parametro),
+    }
+}
 
 fn clave(q: &PiezaVolumen) -> (String, bool) {
     (q.fuente.clone(), q.completa)
@@ -616,7 +685,7 @@ impl VolumenPreparado {
         for id in p.piezas.iter().filter_map(|q| q.malla.as_ref()) {
             if !mallas.contains_key(id) {
                 let m = MallaRigida::de_json(contenido(id)?).map_err(|e| error!("asset {id}: {e}"))?;
-                mallas.insert(id.clone(), Rc::new(m));
+                mallas.insert(id.clone(), Arc::new(m));
             }
         }
         let (ids, muneco) = armar(p, &bases, &mallas)?;
@@ -702,7 +771,9 @@ impl CapaVolumen {
             lado: volumen.muneco.lado,
             volumen,
             rearmado: None,
+            avisos: Vec::new(),
         };
+        revisar_huesos(capa, &preparada.volumen.mallas)?;
         preparada.retocar(capa, c)?;
         Ok(preparada)
     }
@@ -716,11 +787,12 @@ impl Preparada for CapaVolumen {
             return Ok(false);
         };
         let geometria = Geometria::de(nuevo);
-        if geometria == self.geometria {
-            return Ok(true);
-        }
         let bases = &self.volumen.bases;
         let mallas = &self.volumen.mallas;
+        if geometria == self.geometria {
+            revisar_huesos(capa, mallas)?;
+            return Ok(true);
+        }
         if !nuevo
             .piezas
             .iter()
@@ -728,6 +800,7 @@ impl Preparada for CapaVolumen {
         {
             return Ok(false);
         }
+        revisar_huesos(capa, mallas)?;
         let armado = armar(nuevo, bases, mallas).map_err(|e| error!("capa {}: {e}", capa.id))?;
         self.rearmado = Some((geometria, armado));
         Ok(true)
@@ -750,6 +823,12 @@ impl Preparada for CapaVolumen {
         v.tinta = Rgba::desde_hex(&p.tinta)?;
         v.color_luz = p.color_luz.as_deref().map(Rgba::desde_hex).transpose()?;
         v.parametros = p.clone();
+        self.avisos = self
+            .comun
+            .pistas
+            .iter()
+            .filter_map(|q| limites::aviso(q, limite(p, &v.mallas, q)?, c))
+            .collect();
         if [v.capa.width(), v.capa.height()] != c.resolucion {
             v.redimensionar(c.resolucion);
         }
@@ -758,6 +837,10 @@ impl Preparada for CapaVolumen {
 
     fn adelantar(&mut self, cuadro: &Cuadro) {
         dibujar_volumen(self, cuadro);
+    }
+
+    fn avisos(&self) -> &[String] {
+        &self.avisos
     }
 
     fn silueta(&self) -> Option<&[u8]> {
@@ -819,16 +902,28 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
                 Parametro::MueveY => 4,
                 _ => continue,
             };
-            pose[k] = p.valor(t);
+            pose[k] = limites::valor(p, limite(&v.parametros, &v.mallas, p), t);
         }
     }
     let VolumenPreparado {
         muneco,
         ids,
         parametros,
+        mallas,
         ..
     } = &mut *v;
     for (pieza, id) in muneco.piezas.iter_mut().zip(ids.iter()) {
+        if let Some(e) = malla_de(parametros, mallas, id).map(|m| &m.esqueleto).filter(|e| !e.vacio()) {
+            let mut angulos: Vec<Angulos> = vec![[0.0; 3]; e.cuantos()];
+            for p in capa.comun.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
+                let hueso = p.hueso.as_ref().and_then(|h| e.indice(h));
+                let giro = GIROS.iter().position(|g| *g == p.parametro);
+                if let (Some(i), Some(k)) = (hueso, giro) {
+                    angulos[i][k] = limites::valor(p, limite(parametros, mallas, p), t);
+                }
+            }
+            pieza.posar(&angulos);
+        }
         let valor = |q: Parametro, fijo: f64| {
             let mut suyas = capa.comun.pistas.iter().filter(|p| p.parametro == q);
             suyas
