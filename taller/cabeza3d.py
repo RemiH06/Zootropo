@@ -3,8 +3,8 @@ llevada al dibujo con un thin-plate spline en el plano de perfil.
 
 Los hitos se buscan en la línea media de la malla (glabela, nasion, punta de la nariz,
 subnasal, labios, boca, surco mentolabial y mentón, de arriba abajo) y por geometría
-(coronilla, nuca, frente alta, centro de la oreja, base de la barbilla y ángulo de la
-quijada). El dibujo dice dónde cae cada uno; entre los del frente se reparten puntos
+(coronilla, nuca, frente alta, los cuatro extremos de la oreja, base de la barbilla y
+ángulo de la quijada). El dibujo dice dónde cae cada uno; entre los del frente se reparten puntos
 por largo de arco, así el perfil de la malla sigue al dibujado y no solo pasa por los
 hitos. La profundidad escala con el ajuste (la raíz del determinante de su parte
 lineal). El cuello se corta con una recta de la nuca a bajo la barbilla: lo pone su
@@ -19,7 +19,7 @@ import numpy as np
 
 DATOS = Path(__file__).with_name("datos") / "cabeza.json"
 FRENTE = ("glabela", "nasion", "nariz", "subnasal", "labio_sup", "boca", "labio_inf", "surco", "menton")
-OTROS = ("coronilla", "nuca", "frente_alta", "oreja", "base", "gonion")
+OTROS = ("coronilla", "nuca", "frente_alta", "oreja_arriba", "oreja_abajo", "oreja_adelante", "oreja_atras", "base", "gonion")
 PASOS = 6  # puntos por tramo entre hitos del frente
 
 
@@ -64,12 +64,15 @@ def hitos():
     i["menton"] = extremo(fy[i["surco"]] + 0.005, fy[i["surco"]] + 0.07, np.argmax)
     g = F[i["glabela"]]
     med = M[np.abs(M[:, 2]) < 0.012]
-    lado = M[np.abs(M[:, 2]) > 0.92 * np.abs(M[:, 2]).max()]
+    # La oreja: lo que sale más de lado cerca de lo más de lado.
+    centro = M[M[:, 2] > 0.92 * M[:, 2].max(), :2].mean(0)
+    o = M[(M[:, 2] > 0.85 * M[:, 2].max()) & (np.linalg.norm(M[:, :2] - centro, axis=1) < 0.12), :2]
     otros = {
         "coronilla": M[np.argmin(M[:, 1]), :2],
         "nuca": med[np.argmin(np.where(np.abs(med[:, 1] - g[1]) < 0.03, med[:, 0], 9)), :2],
         "frente_alta": F[extremo(g[1] - 0.25, g[1] - 0.12, np.argmax)],
-        "oreja": lado[:, :2].mean(0),
+        "oreja_arriba": o[np.argmin(o[:, 1])], "oreja_abajo": o[np.argmax(o[:, 1])],
+        "oreja_adelante": o[np.argmax(o[:, 0])], "oreja_atras": o[np.argmin(o[:, 0])],
     }
     return F, i, otros
 
@@ -154,11 +157,105 @@ def envolvente(vertices, triangulos):
     return medias[0] + medias[1]
 
 
-def asset(vertices, triangulos, k=1.0, ox=0.0, oy=0.0):
+def asset(vertices, triangulos, k=1.0, ox=0.0, oy=0.0, centro=None):
     """El asset `malla` del núcleo, con la cabeza a escala `k` y desplazada (como
-    `Pluma`), en centésimas de pixel: así no depende de los últimos bits del ajuste."""
+    `Pluma`), en centésimas de pixel: así no depende de los últimos bits del ajuste.
+    `centro`: de dónde se alejan sus caras, si es abierta (un cascarón)."""
     usados = np.unique(triangulos)
     nuevo = np.full(len(vertices), -1)
     nuevo[usados] = np.arange(len(usados))
-    V = vertices[usados] * k + [ox, oy, 0.0]
-    return dict(vertices=[[round(float(c), 2) for c in v] for v in V], triangulos=nuevo[triangulos].tolist())
+    a = lambda V: np.round(np.asarray(V, float) * k + [ox, oy, 0.0], 2)
+    salida = dict(vertices=a(vertices[usados]).tolist(), triangulos=nuevo[triangulos].tolist())
+    if centro is not None:
+        salida["centro"] = a(centro).tolist()
+    return salida
+
+
+# --- Vestir: cascarones sobre la cabeza --------------------------------------------
+# Lo que va pegado a la cabeza (pelo, venda, una marca de un solo lado) es un cascarón:
+# los triángulos de la cabeza en una región del perfil, separados de la piel por su
+# grueso. Cada uno es su propia pieza `malla` cosida a la cabeza, con su dibujo de color.
+
+
+def normales(V, T):
+    """Normales por vértice, pesadas por área y hacia afuera."""
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    n = np.zeros_like(V)
+    for j in range(3):
+        np.add.at(n, T[:, j], f)
+    if np.sum(f * (V[T].mean(1) - V[np.unique(T)].mean(0))) < 0:
+        n = -n
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
+def dentro(P, poligono):
+    """Qué puntos (x, y) caen dentro del polígono (par-impar)."""
+    x, y = P[:, 0], P[:, 1]
+    q = np.array(poligono, float)
+    a, b = q, np.roll(q, -1, axis=0)
+    salida = np.zeros(len(P), bool)
+    for (x0, y0), (x1, y1) in zip(a, b):
+        cruza = (y0 > y) != (y1 > y)
+        salida ^= cruza & (x < x0 + (y - y0) * (x1 - x0) / np.where(y1 == y0, 1e-12, y1 - y0))
+    return salida
+
+
+def casco(V, T, cuales, grueso, suavizado=8, alguno=False):
+    """El cascarón sobre los triángulos con sus tres vértices en `cuales` (con
+    `alguno`, con uno: tapa la orilla del de abajo), a `grueso`
+    de la piel (un número o uno por vértice). El suavizado lo tiende sobre los huecos
+    (la cuenca de los ojos bajo una venda) sin dejar que se meta a menos de la mitad
+    del grueso. Devuelve (vértices, triángulos), con los que no usa sin tocar."""
+    n = normales(V, T)
+    g = np.broadcast_to(np.asarray(grueso, float), (len(V),))
+    S = T[cuales[T].any(1) if alguno else cuales[T].all(1)]
+    P = V + n * g[:, None]
+    # Laplaciano sobre los vértices de adentro; la orilla se queda.
+    aristas = np.r_[S[:, [0, 1]], S[:, [1, 2]], S[:, [2, 0]]]
+    cuenta = np.zeros(len(V))
+    np.add.at(cuenta, aristas.ravel(), 1)
+    pares, veces = np.unique(np.sort(aristas, 1), axis=0, return_counts=True)
+    orilla = np.zeros(len(V), bool)
+    orilla[pares[veces == 1].ravel()] = True
+    for _ in range(suavizado):
+        suma = np.zeros_like(P)
+        np.add.at(suma, aristas[:, 0], P[aristas[:, 1]])
+        np.add.at(suma, aristas[:, 1], P[aristas[:, 0]])
+        vecinos = np.zeros(len(V))
+        np.add.at(vecinos, aristas[:, 0], 1)
+        np.add.at(vecinos, aristas[:, 1], 1)
+        mover = (vecinos > 0) & ~orilla
+        P[mover] = 0.5 * P[mover] + 0.5 * suma[mover] / vecinos[mover, None]
+        falta = np.maximum(0.0, 0.5 * g - np.sum((P - V) * n, 1))
+        P += n * falta[:, None]
+    return P, S
+
+
+def a_la_linea(P, S, linea, alcance):
+    """Lleva en vertical a la `linea` dibujada ([(x, y)], x creciente) los vértices de la
+    orilla del cascarón que estén a menos de `alcance` de ella: la orilla deja de seguir
+    a los triángulos de la malla en zigzag."""
+    pares, veces = np.unique(np.sort(np.r_[S[:, [0, 1]], S[:, [1, 2]], S[:, [2, 0]]], 1), axis=0, return_counts=True)
+    orilla = np.unique(pares[veces == 1])
+    x, y = np.array(linea, float).T
+    meta = np.interp(P[orilla, 0], x, y)
+    cerca = np.abs(P[orilla, 1] - meta) < alcance
+    P = P.copy()
+    P[orilla[cerca], 1] = meta[cerca]
+    return P
+
+
+def torno(perfil, centro, z, lados=12):
+    """Un sólido de revolución alrededor del eje vertical que pasa por `centro` (x) a
+    profundidad `z`: `perfil`, [(y, radio)] de arriba abajo, con radio 0 en las puntas.
+    Devuelve (vértices, triángulos)."""
+    V, T = [], []
+    for y, r in perfil:
+        for j in range(lados):
+            a = 2 * math.pi * j / lados
+            V.append((centro + r * math.cos(a), y, z + r * math.sin(a)))
+    for i in range(len(perfil) - 1):
+        for j in range(lados):
+            a, b = i * lados + j, i * lados + (j + 1) % lados
+            T += [(a, a + lados, b), (b, a + lados, b + lados)]
+    return np.array(V, float), np.array(T)

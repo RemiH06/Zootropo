@@ -249,7 +249,10 @@ impl Muneco {
                     v.comba = [0.0, 0.0];
                 }
             }
-            pieza.sesgo = prueba[i] - d;
+            // Una malla cosida a otra malla (el pelo sobre la cabeza) trae su lugar en 3D:
+            // decide la geometría, sin la ventaja del dibujo.
+            let geometria = e.malla.is_some() && e.padre.is_some_and(|p| entradas[p].malla.is_some());
+            pieza.sesgo = if geometria { 0.0 } else { prueba[i] - d };
             pieza.padre = e.padre;
             // Sin ciclos: los padres ya se recorrieron arriba.
             let mut j = i;

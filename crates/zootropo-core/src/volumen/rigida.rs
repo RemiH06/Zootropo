@@ -9,12 +9,16 @@ use serde::Deserialize;
 
 /// Lo que se lee del asset (JSON): vértices en pixeles del lienzo del personaje (x a la
 /// derecha, y hacia abajo, z hacia quien mira, relativa al plano medio de la pieza) y
-/// triángulos por índice.
+/// triángulos por índice. `centro`: el punto del que se alejan sus caras, en las mismas
+/// medidas; hace falta en una malla abierta (un cascarón sobre una cabeza, una marca en
+/// la mejilla), que no rodea a su propio centro. Sin él, el centro de sus vértices.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Archivo {
     vertices: Vec<[f64; 3]>,
     triangulos: Vec<[u32; 3]>,
+    #[serde(default)]
+    centro: Option<[f64; 3]>,
 }
 
 /// La malla lista: triángulos orientados hacia afuera y normal por vértice.
@@ -34,26 +38,26 @@ impl MallaRigida {
         if a.triangulos.is_empty() || n > MAXIMO || a.triangulos.len() > MAXIMO {
             return Err(error!("malla: {} vértices y {} triángulos", n, a.triangulos.len()));
         }
-        if !a.vertices.iter().flatten().all(|v| v.is_finite()) {
+        if !a.vertices.iter().chain(&a.centro).flatten().all(|v| v.is_finite()) {
             return Err(error!("malla: los vértices deben ser números finitos"));
         }
         if let Some(t) = a.triangulos.iter().find(|t| t.iter().any(|&i| i as usize >= n)) {
             return Err(error!("malla: el triángulo {t:?} usa un vértice que no existe"));
         }
-        Ok(MallaRigida::nueva(a.vertices, a.triangulos))
+        Ok(MallaRigida::nueva(a.vertices, a.triangulos, a.centro))
     }
 
     /// Orienta los triángulos hacia afuera (con y hacia abajo, la cara que mira a quien
     /// ve tiene área positiva en pantalla, como el frente de una pieza inflada) y suma
     /// la normal de cada cara, pesada por su área, en sus tres vértices.
-    fn nueva(vertices: Vec<[f64; 3]>, mut triangulos: Vec<[u32; 3]>) -> MallaRigida {
+    fn nueva(vertices: Vec<[f64; 3]>, mut triangulos: Vec<[u32; 3]>, centro: Option<[f64; 3]>) -> MallaRigida {
         let cara = |t: &[u32; 3]| {
             let [a, b, c] = t.map(|i| vertices[i as usize]);
             let (u, v) = ([0, 1, 2].map(|k| b[k] - a[k]), [0, 1, 2].map(|k| c[k] - a[k]));
             [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
         };
         let n = vertices.len() as f64;
-        let centro = [0, 1, 2].map(|k| vertices.iter().map(|v| v[k]).sum::<f64>() / n);
+        let centro = centro.unwrap_or_else(|| [0, 1, 2].map(|k| vertices.iter().map(|v| v[k]).sum::<f64>() / n));
         // Hacia afuera en conjunto: las normales se alejan del centro.
         let afuera: f64 = triangulos
             .iter()
@@ -100,6 +104,16 @@ mod pruebas {
         for (v, n) in m.vertices.iter().zip(&m.normales) {
             let d: f64 = (0..3).map(|k| (v[k] - centro[k]) * n[k]).sum();
             assert!(d > 0.0, "{v:?} {n:?}");
+        }
+    }
+
+    /// Un parche plano no rodea a su centro: con `centro` detrás, mira hacia quien ve.
+    #[test]
+    fn un_parche_mira_lejos_del_centro() {
+        for t in ["[[0,1,2],[1,3,2]]", "[[0,2,1],[1,2,3]]"] {
+            let json = format!(r#"{{"vertices": [[0,0,5],[10,0,5],[0,10,5],[10,10,5]], "triangulos": {t}, "centro": [5,5,-20]}}"#);
+            let m = MallaRigida::de_json(json.as_bytes()).unwrap();
+            assert!(m.normales.iter().all(|n| n[2] > 0.99), "{t}");
         }
     }
 

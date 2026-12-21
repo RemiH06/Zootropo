@@ -183,8 +183,11 @@ def de_perfil(c, perfil, piel, labios, tinta):
     trazo(c, [(776, 862), (800, 868), (814, 864)], 9, sombra)
 
 
+OREJA = [(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)]
+
+
 def oreja(c, piel, tinta):
     base, luz, sombra = piel
-    c.forma(suave([(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)]), mezcla(base, luz, 0.25))
+    c.forma(suave(OREJA), mezcla(base, luz, 0.25))
     trazo(c, [(432, 590), (466, 552), (492, 572), (486, 625), (460, 668)], 9, sombra)
     trazo(c, [(446, 620), (468, 606), (466, 640), (446, 672)], 11, mezcla(sombra, tinta, 0.35))

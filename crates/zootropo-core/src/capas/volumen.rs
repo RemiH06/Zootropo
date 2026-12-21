@@ -137,7 +137,8 @@ pub struct PiezaVolumen {
     pub onda: Option<Onda>,
     /// Id de un asset JSON con su forma en 3D (`vertices` en pixeles del lienzo, z hacia
     /// quien mira desde su plano medio, y `triangulos`): no se infla, y su imagen solo
-    /// da el color, visto de frente. Sin perfil, radio, relieve ni onda.
+    /// da el color, visto de frente. Sin perfil, radio, relieve ni onda. Cosida a otra
+    /// pieza con malla (el pelo sobre la cabeza), la tapa o no solo por su geometría.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub malla: Option<String>,
 }

@@ -13,8 +13,10 @@ import math
 import random
 import sys
 
+import numpy as np
+
 from taller.actuacion import pista
-from taller.cara import de_perfil, oreja
+from taller.cara import OREJA, de_perfil, oreja
 from taller.figura import CUELLO, DIBUJO, HOMBRO, Figura, miembro
 from taller.lienzo import SS, Motivo, Pluma, elipse, previa, suave
 from taller.manos import mano_suelta, mezclar, puno
@@ -47,13 +49,47 @@ PERFIL = [(668, 150), (742, 235), (782, 330), (796, 398), (778, 448), (792, 490)
 # Dónde cae cada hito de `cabeza3d` en este dibujo: los del frente, por su punto de
 # `PERFIL`; los demás, a ojo sobre el cráneo que tapa el pelo.
 HITOS = dict(glabela=3, nasion=4, nariz=8, subnasal=10, labio_sup=13, boca=15, labio_inf=17, surco=19, menton=21)
-OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja=(462, 620), base=(752, 1000), gonion=(440, 800))
+OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja_arriba=(470, 530), oreja_abajo=(440, 712),
+                   oreja_adelante=(506, 566), oreja_atras=(418, 620), base=(752, 1000), gonion=(440, 800))
 
 
 @functools.cache
 def cabeza_3d():
     """La cabeza de MakeHuman ajustada a `PERFIL`, en la medida de la cabeza."""
     return cabeza3d.ajustar(suave(PERFIL[:24], 6, cerrada=False), {n: PERFIL[i] for n, i in HITOS.items()}, OTROS_HITOS)
+
+
+# Lo que la viste, en el perfil: el contorno de cada masa como está dibujada.
+PELO_ATRAS = [(300, 90), (520, 40), (640, 120), (520, 400), (420, 640), (330, 740), (220, 720), (120, 580), (90, 400), (150, 210)]
+COPETE = [(640, 92), (742, 190), (770, 300), (700, 360), (560, 372), (430, 420), (330, 520), (220, 500), (130, 400), (130, 240), (250, 90), (440, 10), (560, 24)]
+# Las cuatro vueltas de la venda juntas: su orilla de arriba y la de abajo.
+VENDA_ARRIBA, VENDA_ABAJO = [(100, 408), (480, 398), (860, 328)], [(100, 550), (480, 592), (860, 580)]
+VENDA_ZONA = VENDA_ARRIBA + VENDA_ABAJO[::-1]
+MARCAS_ZONA = [(660, 540), (800, 540), (800, 690), (660, 690)]
+
+
+@functools.cache
+def vestido():
+    """Pelo, venda, marcas y arete sobre `cabeza_3d`, en la medida de la cabeza: cada uno
+    (vértices, triángulos). El pelo crece hacia la coronilla y la nuca, delgado en la
+    frente y junto a la venda; la venda se tiende sobre los ojos; las marcas son de un
+    solo lado (el que se ve de perfil); el arete cuelga del lóbulo."""
+    V, T = cabeza_3d()
+    xy = V[:, :2]
+    oreja_ = lambda m: cabeza3d.dentro(xy, [(x + m * (x - 462), y + m * (y - 620)) for x, y in OREJA]) & (V[:, 2] > 0.6 * V[:, 2].max())
+    venda_ = cabeza3d.dentro(xy, VENDA_ZONA) & ~oreja_(0.15)
+    pelo_ = (cabeza3d.dentro(xy, PELO_ATRAS) | cabeza3d.dentro(xy, COPETE) | venda_) & ~oreja_(0.5)  # que no tape la oreja
+    arriba = np.clip((410 - 0.1 * (V[:, 0] - 130) - V[:, 1]) / 260, 0, 1)
+    atras = np.clip((790 - V[:, 0]) / 260, 0, 1)
+    pelo = cabeza3d.casco(V, T, pelo_, np.where(venda_, 3, 8 + 32 * arriba * atras), suavizado=10)  # bajo la venda, aplastado
+    P, S = cabeza3d.casco(V, T, venda_, 16, suavizado=150)
+    for linea in (VENDA_ARRIBA, VENDA_ABAJO):
+        P = cabeza3d.a_la_linea(P, S, linea, 90)
+    venda_casco = P, S
+    marca = cabeza3d.casco(V, T, cabeza3d.dentro(xy, MARCAS_ZONA) & (V[:, 2] > 0), 0.6, suavizado=0)
+    lobulo = V[(np.hypot(V[:, 0] - 440, V[:, 1] - 712) < 30) & (V[:, 2] > 0), 2].max()
+    gota = [(704, 1.5), (708, 7), (716, 9), (724, 4), (732, 6), (746, 16), (768, 24), (790, 22), (812, 17), (822, 9), (826, 1.5)]
+    return pelo, venda_casco, marca, cabeza3d.torno(gota, 442, lobulo + 5)
 
 
 def marcas(c):
@@ -113,39 +149,81 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0, malla=False):
             x = 170 - l * t / 10
             trazo(c, [(x, 455 + dy), (x - 16, 480 + dy), (x - 4, 505 + dy)], 6, mezcla(VENDA, VENDA_SOMBRA, 0.7), pasos=5)
 
-    c = pluma("pelo atras", padre="cabeza", grosor=0.6)
-    c.forma(suave([(300, 90), (520, 40), (640, 120), (520, 400), (420, 640), (330, 740), (220, 720), (120, 580), (90, 400), (150, 210)]), PELO[1])
-    mechones(c, [([(260, 380), (190, 560), (170, 700), (205, 800)], 92), ([(340, 460), (300, 640), (290, 760), (330, 846)], 84),
-                 ([(200, 300), (100, 440), (60, 570), (20, 640)], 88), ([(420, 520), (400, 660), (392, 750), (420, 806)], 60)], PELO, azar)
-
+    pelo_atras(pluma("pelo atras", padre="cabeza", grosor=0.6), azar)
     if malla:
-        c = pluma("cabeza", padre=padre, pivote=pivote, malla=cabeza3d.asset(*cabeza_3d(), k, ox, oy))
-        c.forma(cabeza3d.envolvente(*cabeza_3d()), PIEL)  # la malla se sale del dibujo: toda toma color
-    else:
-        c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
-                  relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
+        return _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar)
+
+    c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
+              relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
     de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
     marcas(c)
     c = pluma("oreja", padre="cabeza", perfil="bisel", radio=max(2, 16 * k))
     oreja(c, PIELES, TINTA)
-    # El arete: lo único citrino que se le ve.
-    c = pluma("arete", padre="oreja", grosor=0.9, pivote=p(442, 706))
+    arete(pluma("arete", padre="oreja", grosor=0.9, pivote=p(442, 706)))
+    c = pluma("venda", padre="cabeza", perfil="bisel", radio=max(2, 20 * k))
+    venda_ojos(c, azar)
+    nudo(pluma("nudo", padre="cabeza", grosor=0.8))
+    copete(pluma("copete", padre="cabeza", grosor=0.55), azar)
+    mechones_sueltos(pluma, k, p, onda, azar)
+
+
+def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
+    """La cabeza en 3D (`cabeza_3d`) y lo que la viste (`vestido`), cada cosa en su
+    pieza `malla` cosida a ella. El nudo y el copete siguen como piezas infladas en su
+    plano medio, debajo de la cabeza: de ellos solo se ve lo que se sale (el nudo atrás
+    y los mechones que vuelan); los sueltos del frente, encima, como en el dibujo."""
+    V, T = cabeza_3d()
+    centro = V[np.unique(T)].mean(0)
+    nudo(pluma("nudo", padre="cabeza", grosor=0.8))
+    copete(pluma("copete", padre="cabeza", grosor=0.55), random.Random(37))
+    c = pluma("cabeza", padre=padre, pivote=pivote, malla=cabeza3d.asset(V, T, k, ox, oy))
+    c.forma(cabeza3d.envolvente(V, T), PIEL)  # la malla se sale del dibujo: toda toma color
+    de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
+    oreja(c, PIELES, TINTA)  # sobre la oreja de la malla, que el ajuste puso bajo la dibujada
+    pelo, venda_casco, marca, gota = vestido()
+
+    def casco(nombre, forma, color, abierta=True, **a):
+        c = pluma(nombre, padre="cabeza", malla=cabeza3d.asset(*forma, k, ox, oy, centro if abierta else None), **a)
+        return c.forma(cabeza3d.envolvente(*forma), color)
+    c = casco("pelo", pelo, PELO[1])
+    pelo_atras(c, random.Random(41))
+    copete(c, random.Random(37))
+    venda_ojos(casco("venda", venda_casco, VENDA), random.Random(43))
+    # La misma piel con las marcas, del lado que se ve; sin línea entre ellas.
+    c = casco("marcas", marca, PIEL, piel=True)
+    de_perfil(c, PERFIL, PIELES, LABIOS, TINTA)
+    marcas(c)
+    arete(casco("arete", gota, CITRINO, abierta=False, pivote=p(442, 706)))
+    mechones_sueltos(pluma, k, p, onda, azar)
+
+
+def pelo_atras(c, azar):
+    c.forma(suave(PELO_ATRAS), PELO[1])
+    mechones(c, [([(260, 380), (190, 560), (170, 700), (205, 800)], 92), ([(340, 460), (300, 640), (290, 760), (330, 846)], 84),
+                 ([(200, 300), (100, 440), (60, 570), (20, 640)], 88), ([(420, 520), (400, 660), (392, 750), (420, 806)], 60)], PELO, azar)
+
+
+def arete(c):
+    """Lo único citrino que se le ve."""
     c.forma(elipse(442, 716, 9, 12), "#c9a24a").forma(suave([(442, 722), (466, 768), (460, 812), (442, 826), (424, 812), (418, 768)]), CITRINO)
     c.forma([(440, 736), (452, 770), (442, 800), (432, 770)], "#fff2a6")
 
-    c = pluma("venda", padre="cabeza", perfil="bisel", radio=max(2, 20 * k))
-    venda_ojos(c, azar)
-    c = pluma("nudo", padre="cabeza", grosor=0.8)
+
+def nudo(c):
     c.forma(suave([(120, 440), (190, 430), (214, 480), (200, 540), (140, 548), (104, 500)]), mezcla(VENDA, VENDA_SOMBRA, 0.25))
     trazo(c, [(128, 452), (168, 490), (150, 540)], 12, VENDA_SOMBRA)
 
-    # Copete: masa grande despeinada, con la raya rota.
-    c = pluma("copete", padre="cabeza", grosor=0.55)
-    c.forma(suave([(640, 92), (742, 190), (770, 300), (700, 360), (560, 372), (430, 420), (330, 520), (220, 500), (130, 400), (130, 240), (250, 90), (440, 10), (560, 24)]), PELO[1])
+
+def copete(c, azar):
+    """Masa grande despeinada, con la raya rota."""
+    c.forma(suave(COPETE), PELO[1])
     mechones(c, [([(560, 130), (420, 60), (300, 10), (190, -50)], 96), ([(460, 110), (300, 70), (150, 70), (30, 20)], 104),
                  ([(380, 180), (210, 180), (80, 210), (-40, 190)], 100), ([(340, 280), (200, 320), (90, 390), (-10, 400)], 92),
                  ([(620, 140), (540, 60), (470, -20), (410, -90)], 70), ([(520, 250), (400, 330), (350, 440), (300, 560)], 78),
                  ([(640, 210), (520, 240), (440, 330), (420, 450)], 66)], PELO, azar)
+
+
+def mechones_sueltos(pluma, k, p, onda, azar):
     # Los de enfrente van sueltos: con viento se van atrás, sin él caen sobre la venda.
     frente = [((690, 170), [(690, 170), (770, 270), (800, 400), (778, 540)], 74, 0.0), ((640, 140), [(640, 140), (716, 280), (724, 430), (690, 590)], 88, 0.35),
               ((560, 190), [(560, 190), (620, 330), (612, 470), (566, 620)], 84, 0.7), ((700, 200), [(700, 200), (800, 250), (862, 340), (880, 430)], 50, 0.55)]
