@@ -252,6 +252,40 @@ def a_la_linea(P, S, linea, alcance, desde=-math.inf, hasta=math.inf):
     return P
 
 
+def alisar(V, T, cuales):
+    """Los vértices en `cuales` llevados a la membrana que tensan sus vecinos: el cráneo
+    sin la oreja, para que una venda pase por detrás de ella."""
+    libres = np.where(cuales & np.isin(np.arange(len(V)), T))[0]
+    lugar = {int(k): i for i, k in enumerate(libres)}
+    A, b = np.zeros((len(libres),) * 2), np.zeros((len(libres), 3))
+    for u, v in np.unique(np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1), axis=0):
+        for p, q in ((int(u), int(v)), (int(v), int(u))):
+            if p in lugar:
+                A[lugar[p], lugar[p]] += 1
+                if q in lugar:
+                    A[lugar[p], lugar[q]] -= 1
+                else:
+                    b[lugar[p]] += V[q]
+    salida = V.copy()
+    salida[libres] = np.linalg.solve(A, b)
+    return salida
+
+
+def asentar(P, S, V, T, alto):
+    """Pega la orilla del cascarón a la superficie (`V`, `T`), a `alto` de ella: si no,
+    de canto se ve el hueco entre los dos."""
+    w = np.random.default_rng(0).dirichlet((1, 1, 1), 40)
+    n = normales(V, T)
+    Q, N = (np.einsum("nk,tkd->tnd", w, X[T]).reshape(-1, 3) for X in (V, n))
+    pares, veces = np.unique(np.sort(np.r_[S[:, [0, 1]], S[:, [1, 2]], S[:, [2, 0]]], 1), axis=0, return_counts=True)
+    P = P.copy()
+    for k in np.unique(pares[veces == 1]):
+        # A su misma altura: la orilla no se sale de la línea dibujada.
+        c = np.argmin(((Q - P[k]) ** 2 * [1, 9, 1]).sum(1))
+        P[k, [0, 2]] = (Q[c] + N[c] / np.linalg.norm(N[c]) * alto)[[0, 2]]
+    return P
+
+
 def mecha(puntos, ancho, perfil, grueso=0.6, pasos=8, lados=10):
     """Un mechón con cuerpo a lo largo de `puntos` [(x, y, z)]: `ancho` en el plano del
     dibujo por `perfil(t)` (de 0 a 1, de la raíz a la punta) y `grueso` veces eso de

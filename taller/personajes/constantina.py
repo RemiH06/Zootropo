@@ -49,8 +49,8 @@ PERFIL = [(668, 150), (742, 235), (782, 330), (796, 398), (778, 448), (792, 490)
 # Dónde cae cada hito de `cabeza3d` en este dibujo: los del frente, por su punto de
 # `PERFIL`; los demás, a ojo sobre el cráneo que tapa el pelo.
 HITOS = dict(glabela=3, nasion=4, nariz=8, subnasal=10, labio_sup=13, boca=15, labio_inf=17, surco=19, menton=21)
-OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja_arriba=(470, 530), oreja_abajo=(440, 712),
-                   oreja_adelante=(506, 566), oreja_atras=(418, 620), comisura=(742, 778), base=(752, 1000), gonion=(440, 800))
+OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja_arriba=OREJA[1], oreja_abajo=OREJA[5],
+                   oreja_adelante=OREJA[2], oreja_atras=OREJA[7], comisura=(742, 778), base=(752, 1000), gonion=(440, 800))
 
 
 @functools.cache
@@ -65,6 +65,7 @@ COPETE = [(640, 92), (742, 190), (770, 300), (700, 360), (560, 372), (430, 420),
 # Las cuatro vueltas de la venda juntas: su orilla de arriba y la de abajo.
 VENDA_ARRIBA, VENDA_ABAJO = [(100, 408), (480, 398), (860, 328)], [(100, 550), (480, 592), (860, 580)]
 NUCA = [(60, 600), (160, 640), (240, 660), (370, 660)]  # donde acaba el pelo atrás
+ARETE = OREJA[5][1] - 712  # el arete sigue al lóbulo
 NACE_PELO = [(540, 405), (640, 372), (700, 312), (742, 258), (800, 235)]  # la línea del pelo en la frente
 VENDA_ZONA = VENDA_ARRIBA + VENDA_ABAJO[::-1]
 
@@ -76,23 +77,23 @@ def vestido():
     frente y bajo la venda; la venda se tiende sobre los ojos; el arete cuelga del
     lóbulo."""
     V, T = cabeza_3d()
-    xy = V[:, :2]
-    oreja_ = lambda m: cabeza3d.dentro(xy, [(x + m * (x - 462), y + m * (y - 620)) for x, y in OREJA]) & (V[:, 2] > 0.6 * V[:, 2].max())
-    venda_ = cabeza3d.dentro(xy, VENDA_ZONA) & ~oreja_(0.15)
-    frente = V[:, 0] > 540
-    pelo_ = np.where(frente, V[:, 1] < np.interp(V[:, 0], *zip(*NACE_PELO)), cabeza3d.dentro(xy, PELO_ATRAS) | cabeza3d.dentro(xy, COPETE) | venda_)
-    pelo_ = pelo_ & ~oreja_(0.5)  # que no tape la oreja
+    oreja_ = lambda m: cabeza3d.dentro(V[:, :2], [(x + m * (x - 462), y + m * (y - 560)) for x, y in OREJA]) & (np.abs(V[:, 2]) > 0.6 * V[:, 2].max())
+    craneo = cabeza3d.alisar(V, T, oreja_(0.2))  # la venda y el pelo pasan por detrás de las orejas
+    xy = craneo[:, :2]
+    venda_ = cabeza3d.dentro(xy, VENDA_ZONA)
+    pelo_ = np.where(V[:, 0] > 540, xy[:, 1] < np.interp(xy[:, 0], *zip(*NACE_PELO)), cabeza3d.dentro(xy, PELO_ATRAS) | cabeza3d.dentro(xy, COPETE) | venda_)
+    pelo_ = pelo_ & ~((np.abs(xy[:, 0] - 462) < 90) & (xy[:, 1] > 560))  # ni bajo la oreja
     arriba = np.clip((410 - 0.1 * (V[:, 0] - 130) - V[:, 1]) / 260, 0, 1)
     atras = np.clip((790 - V[:, 0]) / 260, 0, 1)
-    P, S = cabeza3d.casco(V, T, pelo_, np.where(venda_, 3, 8 + 32 * arriba * atras), suavizado=10)  # bajo la venda, aplastado
+    P, S = cabeza3d.casco(craneo, T, pelo_, np.where(venda_, 3, 8 + 32 * arriba * atras), suavizado=10)  # bajo la venda, aplastado
     P = cabeza3d.a_la_linea(P, S, NACE_PELO, 45, desde=540)
     pelo = cabeza3d.a_la_linea(P, S, NUCA, 90, hasta=375), S
-    P, S = cabeza3d.casco(V, T, venda_, 16, suavizado=150)
+    P, S = cabeza3d.casco(craneo, T, venda_, 16, suavizado=150)
     for linea in (VENDA_ARRIBA, VENDA_ABAJO):
         P = cabeza3d.a_la_linea(P, S, linea, 90)
-    venda_casco = P, S
-    lobulo = V[(np.hypot(V[:, 0] - 440, V[:, 1] - 712) < 30) & (V[:, 2] > 0), 2].max()
-    gota = [(704, 1.5), (708, 7), (716, 9), (724, 4), (732, 6), (746, 16), (768, 24), (790, 22), (812, 17), (822, 9), (826, 1.5)]
+    venda_casco = cabeza3d.asentar(P, S, craneo, T, 9), S
+    lobulo = V[(np.hypot(V[:, 0] - OREJA[5][0], V[:, 1] - OREJA[5][1]) < 30) & (V[:, 2] > 0), 2].max()
+    gota = [(y + ARETE, r) for y, r in [(704, 1.5), (708, 7), (716, 9), (724, 4), (732, 6), (746, 16), (768, 24), (790, 22), (812, 17), (822, 9), (826, 1.5)]]
     return pelo, venda_casco, cabeza3d.torno(gota, 442, lobulo + 5)
 
 
@@ -163,7 +164,7 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0, malla=False):
     marcas(c)
     c = pluma("oreja", padre="cabeza", perfil="bisel", radio=max(2, 16 * k))
     oreja(c, PIELES, TINTA)
-    arete(pluma("arete", padre="oreja", grosor=0.9, pivote=p(442, 706)))
+    arete(pluma("arete", padre="oreja", grosor=0.9, pivote=p(442, 706 + ARETE)))
     c = pluma("venda", padre="cabeza", perfil="bisel", radio=max(2, 20 * k))
     venda_ojos(c, azar)
     nudo(pluma("nudo", padre="cabeza", grosor=0.8))
@@ -198,7 +199,7 @@ def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
         c = casco(nombre, cabeza3d.juntar([cabeza3d.mecha(q, a + 9, perfil_mechon, g) for q, a, g in lista]), PELO[1], abierta=False)
         mechones(c, [([(x, y) for x, y, _ in q], a) for q, a, _ in lista], PELO, random.Random(semilla))
     venda_ojos(casco("venda", venda_casco, VENDA), random.Random(43))
-    arete(casco("arete", gota, CITRINO, abierta=False, pivote=p(442, 706)))
+    arete(casco("arete", gota, CITRINO, abierta=False, pivote=p(442, 706 + ARETE)))
     mechones_sueltos(pluma, k, p, onda, azar, casco)
 
 
@@ -237,8 +238,9 @@ def pelo_atras(c, azar):
 
 def arete(c):
     """Lo único citrino que se le ve."""
-    c.forma(elipse(442, 716, 9, 12), "#c9a24a").forma(suave([(442, 722), (466, 768), (460, 812), (442, 826), (424, 812), (418, 768)]), CITRINO)
-    c.forma([(440, 736), (452, 770), (442, 800), (432, 770)], "#fff2a6")
+    en = lambda puntos: [(x, y + ARETE) for x, y in puntos]
+    c.forma(elipse(442, 716 + ARETE, 9, 12), "#c9a24a").forma(suave(en([(442, 722), (466, 768), (460, 812), (442, 826), (424, 812), (418, 768)])), CITRINO)
+    c.forma(en([(440, 736), (452, 770), (442, 800), (432, 770)]), "#fff2a6")
 
 
 def nudo(c):

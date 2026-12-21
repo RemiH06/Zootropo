@@ -18,23 +18,23 @@
    "id": "constantina-perfil-cabeza",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "cabeza",
-   "hash": "sha256:5c94f3577dd1a6c43c6fd80c829f3c043c2ed983b02503961254e9aa7eec765f"
+   "hash": "sha256:b3c9075d9f2624f19f8130cacd3db85dc09ff7d646499bb7d46f85cd10d4530d"
   },
   {
    "id": "constantina-perfil-cabeza-malla",
    "ruta": "../muestras/escena/constantina-cabeza-cabeza.malla.json",
-   "hash": "sha256:433cbd8c2832ece272407f2ffa73dbc7ed830cfafaf2dd1e421e8522baa0cb8a"
+   "hash": "sha256:d0032d8a259fa7a3e96d41f441dccc4b0a40a97637342a7f4960a7825767feb4"
   },
   {
    "id": "constantina-perfil-pelo",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "pelo",
-   "hash": "sha256:9353de054ed5968c964f3bd49dbb0fab2816b92ac959869a0434afcf3bbaff3d"
+   "hash": "sha256:52bc474d738dfb93a0ea8f4e58799d28de70c06ce563e291a526575455913b93"
   },
   {
    "id": "constantina-perfil-pelo-malla",
    "ruta": "../muestras/escena/constantina-cabeza-pelo.malla.json",
-   "hash": "sha256:2439046d1214d052e9215ee51d2db837d2a6aff187c1546bdc4795bcd03a5422"
+   "hash": "sha256:f00d40d4aca648ff750702568657a19d53de332a4d5ca7817d88d22b64511360"
   },
   {
    "id": "constantina-perfil-copete",
@@ -51,34 +51,34 @@
    "id": "constantina-perfil-pelo-atras",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "pelo-atras",
-   "hash": "sha256:34afff38c47fed295cf9a54ec7e2e5738657b4f7d7a89f34b515e6d01d2df923"
+   "hash": "sha256:4f0f9934cef058c533418e9507285f7e338bddf8f59f0225d2848887941035a7"
   },
   {
    "id": "constantina-perfil-pelo-atras-malla",
    "ruta": "../muestras/escena/constantina-cabeza-pelo-atras.malla.json",
-   "hash": "sha256:a6c6e8a6c7b4a49c2a89e25f5fc5847a0d258bc2b9beb0169d4fe199aa33ea3c"
+   "hash": "sha256:e360555cee0d7286f1e861bf0e3edcd7f0e7d48fed675efb9731ee3ba48af0d4"
   },
   {
    "id": "constantina-perfil-venda",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "venda",
-   "hash": "sha256:ff121059fc88e5723f2b3ac00f726efb596138c6a9a1749151287253fdb55bfb"
+   "hash": "sha256:1f0d354e2cd74e0867361c56bb7a3c905c6baab599c1f853bda70237d7f5071b"
   },
   {
    "id": "constantina-perfil-venda-malla",
    "ruta": "../muestras/escena/constantina-cabeza-venda.malla.json",
-   "hash": "sha256:b7bda288754f578ef347d4234f3422be4fbf882472cd32104a9fbdb4c9002a0b"
+   "hash": "sha256:dbebdb5ad1fff85b271929dc483606b78f491d3736292f19a62a5ef95c7f9c45"
   },
   {
    "id": "constantina-perfil-arete",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "arete",
-   "hash": "sha256:e1f478846c60f865bddd4d37fdf99c401e5426d9c4525392a7cb2d880635d3a0"
+   "hash": "sha256:4cb7b4708df0bb07f96e6a79209acf11667fb0082776c741e9ff3aa025602d13"
   },
   {
    "id": "constantina-perfil-arete-malla",
    "ruta": "../muestras/escena/constantina-cabeza-arete.malla.json",
-   "hash": "sha256:7236c558c27d0f174d8e27d43a99eb340f5a3cf08a0928be855434b4cda345f2"
+   "hash": "sha256:6032385b67d1204aefa41e1a0bee67d879cece2779a9c394362ec710199b453d"
   },
   {
    "id": "constantina-perfil-mechon-1",
@@ -145,10 +145,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8562857142857142,
+        "escala": 0.9077142857142857,
         "colores_originales": true,
         "x": -0.4092884615384616,
-        "y": -0.051142857142857136
+        "y": -0.025428571428571425
        },
        "volumen": {
         "grosor": 1.0,
@@ -177,8 +177,8 @@
           "id": "cabeza",
           "fuente": "constantina-perfil-cabeza",
           "origen": [
-           1424,
-           192
+           1423,
+           187
           ],
           "padre": null,
           "pivote": [
@@ -221,7 +221,7 @@
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1412,
+           1413,
            428
           ],
           "padre": "cabeza",
@@ -232,13 +232,13 @@
           "fuente": "constantina-perfil-arete",
           "origen": [
            1631,
-           720
+           695
           ],
           "padre": "cabeza",
           "malla": "constantina-perfil-arete-malla",
           "pivote": [
            1653.6,
-           724.8
+           699.2
           ]
          },
          {
@@ -485,10 +485,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8562857142857142,
+        "escala": 0.9077142857142857,
         "colores_originales": true,
         "x": -0.20928846153846153,
-        "y": -0.051142857142857136
+        "y": -0.025428571428571425
        },
        "volumen": {
         "grosor": 1.0,
@@ -517,8 +517,8 @@
           "id": "cabeza",
           "fuente": "constantina-perfil-cabeza",
           "origen": [
-           1424,
-           192
+           1423,
+           187
           ],
           "padre": null,
           "pivote": [
@@ -561,7 +561,7 @@
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1412,
+           1413,
            428
           ],
           "padre": "cabeza",
@@ -572,13 +572,13 @@
           "fuente": "constantina-perfil-arete",
           "origen": [
            1631,
-           720
+           695
           ],
           "padre": "cabeza",
           "malla": "constantina-perfil-arete-malla",
           "pivote": [
            1653.6,
-           724.8
+           699.2
           ]
          },
          {
@@ -825,10 +825,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8562857142857142,
+        "escala": 0.9077142857142857,
         "colores_originales": true,
         "x": -0.009288461538461537,
-        "y": -0.051142857142857136
+        "y": -0.025428571428571425
        },
        "volumen": {
         "grosor": 1.0,
@@ -857,8 +857,8 @@
           "id": "cabeza",
           "fuente": "constantina-perfil-cabeza",
           "origen": [
-           1424,
-           192
+           1423,
+           187
           ],
           "padre": null,
           "pivote": [
@@ -901,7 +901,7 @@
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1412,
+           1413,
            428
           ],
           "padre": "cabeza",
@@ -912,13 +912,13 @@
           "fuente": "constantina-perfil-arete",
           "origen": [
            1631,
-           720
+           695
           ],
           "padre": "cabeza",
           "malla": "constantina-perfil-arete-malla",
           "pivote": [
            1653.6,
-           724.8
+           699.2
           ]
          },
          {
@@ -1165,10 +1165,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8562857142857142,
+        "escala": 0.9077142857142857,
         "colores_originales": true,
         "x": 0.19071153846153846,
-        "y": -0.051142857142857136
+        "y": -0.025428571428571425
        },
        "volumen": {
         "grosor": 1.0,
@@ -1197,8 +1197,8 @@
           "id": "cabeza",
           "fuente": "constantina-perfil-cabeza",
           "origen": [
-           1424,
-           192
+           1423,
+           187
           ],
           "padre": null,
           "pivote": [
@@ -1241,7 +1241,7 @@
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1412,
+           1413,
            428
           ],
           "padre": "cabeza",
@@ -1252,13 +1252,13 @@
           "fuente": "constantina-perfil-arete",
           "origen": [
            1631,
-           720
+           695
           ],
           "padre": "cabeza",
           "malla": "constantina-perfil-arete-malla",
           "pivote": [
            1653.6,
-           724.8
+           699.2
           ]
          },
          {
@@ -1505,10 +1505,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8562857142857142,
+        "escala": 0.9077142857142857,
         "colores_originales": true,
         "x": 0.39071153846153844,
-        "y": -0.051142857142857136
+        "y": -0.025428571428571425
        },
        "volumen": {
         "grosor": 1.0,
@@ -1537,8 +1537,8 @@
           "id": "cabeza",
           "fuente": "constantina-perfil-cabeza",
           "origen": [
-           1424,
-           192
+           1423,
+           187
           ],
           "padre": null,
           "pivote": [
@@ -1581,7 +1581,7 @@
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1412,
+           1413,
            428
           ],
           "padre": "cabeza",
@@ -1592,13 +1592,13 @@
           "fuente": "constantina-perfil-arete",
           "origen": [
            1631,
-           720
+           695
           ],
           "padre": "cabeza",
           "malla": "constantina-perfil-arete-malla",
           "pivote": [
            1653.6,
-           724.8
+           699.2
           ]
          },
          {

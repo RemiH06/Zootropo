@@ -96,23 +96,23 @@
    "id": "caminante-cabeza",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "cabeza",
-   "hash": "sha256:5960363b8a2802f9a96ea9fd21e9d5aa773351d2c49eed298fcedb51b01e65e6"
+   "hash": "sha256:538cb14446ea50d899c8f08c7267c28ed43091cec33d2834ff862f2a9c3ab599"
   },
   {
    "id": "caminante-cabeza-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-cabeza.malla.json",
-   "hash": "sha256:ed096cc7c7ea19cc7fb5f0359f7c21ced5ca02f50f6b84239292b9b4b700a2ae"
+   "hash": "sha256:e03d7332180c122b59e582d3e81e3e3ba8ea4cac79dbb777be93142b4d8c0614"
   },
   {
    "id": "caminante-pelo",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pelo",
-   "hash": "sha256:0bd8f5113cb21b0f1155b5bed8de98ede56bc935482ef7eb79a47e9af6c3de1f"
+   "hash": "sha256:6848c2655cca9ec5e2bba8cddbfde3641de8b581433019a52748e58673732e26"
   },
   {
    "id": "caminante-pelo-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-pelo.malla.json",
-   "hash": "sha256:0657e9606f8669158b5ea07b99cdd9bbc7ff9f47c27166f8b6246c44af77f794"
+   "hash": "sha256:67dc69b6e19271223cb2426279f41e1b7aee75032526f917271d4f3cc88f12e9"
   },
   {
    "id": "caminante-copete",
@@ -129,34 +129,34 @@
    "id": "caminante-pelo-atras",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "pelo-atras",
-   "hash": "sha256:2ce4ba854e4fea1112d1cff9f3230a2536af7d023a2b7a245f004043824712de"
+   "hash": "sha256:1ed82a70ffda1c4356129dd77eb5cd583316803825f6d34be79fcca56df4ecd8"
   },
   {
    "id": "caminante-pelo-atras-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-pelo-atras.malla.json",
-   "hash": "sha256:5e062f6b43f4c3b19764e4d0fc5bbe8460b8eb43c6d7a78628cbe05df26079d8"
+   "hash": "sha256:44fbd19684e2df9cb8d04a7a7f86b308679ab3962fabd4b6e0071358afc3cf39"
   },
   {
    "id": "caminante-venda",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "venda",
-   "hash": "sha256:b35720f84d1ec3e7c894161eed03bbc6250d8de49abd266bfdb9e4e63b28a431"
+   "hash": "sha256:7207fe53b2b8eaf9747d01c33e3ee408d6bbb413edd33101af3b5cd74e56529b"
   },
   {
    "id": "caminante-venda-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-venda.malla.json",
-   "hash": "sha256:355a744439168646ce74ef0acf7f7542fb63d9748ee77ca1764587a35ea807f4"
+   "hash": "sha256:9a54be2b95e9c850fc395cb9b22c7bf36070a161cf51cbaee7ccbbba70ccd513"
   },
   {
    "id": "caminante-arete",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "arete",
-   "hash": "sha256:ceab2c0cd2c9aa159a94483aa6ebf0d577a521c8b7e0f268be9d3de090988d08"
+   "hash": "sha256:6214599391bffc089ce3daa080c42c40c7ab4abd87277d5da9338fe222ff57c7"
   },
   {
    "id": "caminante-arete-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-arete.malla.json",
-   "hash": "sha256:c6824cd9f4324d7ff57f92a52ba26d77197f75eb8d9e359c62eaab2ad8607525"
+   "hash": "sha256:8ed1e6bbb746fcada464b9dabe24fdd3b6b36f6fa29136ae681387c170702063"
   },
   {
    "id": "caminante-mechon-1",
@@ -356,23 +356,23 @@
    "id": "constantina-cerca-cabeza",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "cabeza",
-   "hash": "sha256:5c94f3577dd1a6c43c6fd80c829f3c043c2ed983b02503961254e9aa7eec765f"
+   "hash": "sha256:b3c9075d9f2624f19f8130cacd3db85dc09ff7d646499bb7d46f85cd10d4530d"
   },
   {
    "id": "constantina-cerca-cabeza-malla",
    "ruta": "../muestras/escena/constantina-busto-cabeza.malla.json",
-   "hash": "sha256:cc3adf287827260862cbf0cfacec1837f98f4ef117ce34f8ac9f020f6890d9a5"
+   "hash": "sha256:3bb98fa39a1c54270c3bfcfbc2ec6fa812c84e5d68ff093a57c6fa2baa4638f6"
   },
   {
    "id": "constantina-cerca-pelo",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "pelo",
-   "hash": "sha256:9353de054ed5968c964f3bd49dbb0fab2816b92ac959869a0434afcf3bbaff3d"
+   "hash": "sha256:52bc474d738dfb93a0ea8f4e58799d28de70c06ce563e291a526575455913b93"
   },
   {
    "id": "constantina-cerca-pelo-malla",
    "ruta": "../muestras/escena/constantina-busto-pelo.malla.json",
-   "hash": "sha256:1fbbffd6c7ba15db75ef591204f39da3529646edd006026530ed49f5a30d4505"
+   "hash": "sha256:430b8d8bd9e908717dd478f5cec07b52b962bae4e34803ad59f789d731eb47ed"
   },
   {
    "id": "constantina-cerca-copete",
@@ -389,34 +389,34 @@
    "id": "constantina-cerca-pelo-atras",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "pelo-atras",
-   "hash": "sha256:34afff38c47fed295cf9a54ec7e2e5738657b4f7d7a89f34b515e6d01d2df923"
+   "hash": "sha256:4f0f9934cef058c533418e9507285f7e338bddf8f59f0225d2848887941035a7"
   },
   {
    "id": "constantina-cerca-pelo-atras-malla",
    "ruta": "../muestras/escena/constantina-busto-pelo-atras.malla.json",
-   "hash": "sha256:8a1b2eaae78d0aa8bb6185578003615aaaccf1eb9460e29e2739fd80ee0aba27"
+   "hash": "sha256:176ba8bf268c5fdf863079ccc5635c0845e982b931e4b6d40c0f75fcdb352569"
   },
   {
    "id": "constantina-cerca-venda",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "venda",
-   "hash": "sha256:ff121059fc88e5723f2b3ac00f726efb596138c6a9a1749151287253fdb55bfb"
+   "hash": "sha256:1f0d354e2cd74e0867361c56bb7a3c905c6baab599c1f853bda70237d7f5071b"
   },
   {
    "id": "constantina-cerca-venda-malla",
    "ruta": "../muestras/escena/constantina-busto-venda.malla.json",
-   "hash": "sha256:af47ad8e0fdd09ee5e137ba04580504b564f2c3b6e252932f83d9c533f517954"
+   "hash": "sha256:c983e90485a8271bd43e5f1bd3e70cb5ed8216da67457a73dab456e6e4a45cca"
   },
   {
    "id": "constantina-cerca-arete",
    "ruta": "../muestras/escena/constantina-busto.ora",
    "capa": "arete",
-   "hash": "sha256:e1f478846c60f865bddd4d37fdf99c401e5426d9c4525392a7cb2d880635d3a0"
+   "hash": "sha256:4cb7b4708df0bb07f96e6a79209acf11667fb0082776c741e9ff3aa025602d13"
   },
   {
    "id": "constantina-cerca-arete-malla",
    "ruta": "../muestras/escena/constantina-busto-arete.malla.json",
-   "hash": "sha256:5967d29a0eaa5a58cf795c5e66a3a2a33850571a3f30dd50e60e1ecba18b2c7c"
+   "hash": "sha256:2147cdfb33dd824ceb8d49862e20c74ac52cf9324c291d311cfa3b4b98c5098e"
   },
   {
    "id": "constantina-cerca-mechon-1",
@@ -1453,7 +1453,7 @@
           "fuente": "caminante-cabeza",
           "origen": [
            947,
-           517
+           516
           ],
           "padre": "cuello",
           "pivote": [
@@ -1496,7 +1496,7 @@
           "id": "venda",
           "fuente": "caminante-venda",
           "origen": [
-           944,
+           945,
            569
           ],
           "padre": "cabeza",
@@ -1507,13 +1507,13 @@
           "fuente": "caminante-arete",
           "origen": [
            992,
-           633
+           627
           ],
           "padre": "cabeza",
           "malla": "caminante-arete-malla",
           "pivote": [
            999.79,
-           636.26
+           630.62
           ]
          },
          {
@@ -18683,7 +18683,7 @@
           "fuente": "caminante-cabeza",
           "origen": [
            947,
-           517
+           516
           ],
           "padre": "cuello",
           "pivote": [
@@ -18726,7 +18726,7 @@
           "id": "venda",
           "fuente": "caminante-venda",
           "origen": [
-           944,
+           945,
            569
           ],
           "padre": "cabeza",
@@ -18737,13 +18737,13 @@
           "fuente": "caminante-arete",
           "origen": [
            992,
-           633
+           627
           ],
           "padre": "cabeza",
           "malla": "caminante-arete-malla",
           "pivote": [
            999.79,
-           636.26
+           630.62
           ]
          },
          {
@@ -41895,8 +41895,8 @@
           "id": "cabeza",
           "fuente": "constantina-cerca-cabeza",
           "origen": [
-           1354,
-           202
+           1353,
+           197
           ],
           "padre": "cuello",
           "pivote": [
@@ -41939,7 +41939,7 @@
           "id": "venda",
           "fuente": "constantina-cerca-venda",
           "origen": [
-           1342,
+           1343,
            438
           ],
           "padre": "cabeza",
@@ -41950,13 +41950,13 @@
           "fuente": "constantina-cerca-arete",
           "origen": [
            1561,
-           730
+           705
           ],
           "padre": "cabeza",
           "malla": "constantina-cerca-arete-malla",
           "pivote": [
            1583.6,
-           734.8
+           709.2
           ]
          },
          {

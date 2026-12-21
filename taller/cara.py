@@ -185,11 +185,16 @@ def de_perfil(c, perfil, piel, labios, tinta, malla=False):
         trazo(c, [(776, 862), (800, 868), (814, 864)], 9, sombra)
 
 
-OREJA = [(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)]
+def _en_oreja(puntos):
+    """De como se dibujó a su lugar: de poco abajo de la ceja a la base de la nariz."""
+    return [(round(462 + (x - 462) * 1.15), round(440 + (y - 530) * 1.32)) for x, y in puntos]
+
+
+OREJA = _en_oreja([(420, 560), (470, 530), (506, 560), (500, 625), (468, 680), (440, 712), (420, 690), (418, 620)])
 
 
 def oreja(c, piel, tinta):
     base, luz, sombra = piel
     c.forma(suave(OREJA), mezcla(base, luz, 0.25))
-    trazo(c, [(432, 590), (466, 552), (492, 572), (486, 625), (460, 668)], 9, sombra)
-    trazo(c, [(446, 620), (468, 606), (466, 640), (446, 672)], 11, mezcla(sombra, tinta, 0.35))
+    trazo(c, _en_oreja([(432, 590), (466, 552), (492, 572), (486, 625), (460, 668)]), 10, sombra)
+    trazo(c, _en_oreja([(446, 620), (468, 606), (466, 640), (446, 672)]), 12, mezcla(sombra, tinta, 0.35))
