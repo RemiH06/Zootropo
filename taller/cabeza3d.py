@@ -3,7 +3,7 @@ llevada al dibujo con un thin-plate spline en el plano de perfil.
 
 Los hitos se buscan en la línea media de la malla (glabela, nasion, punta de la nariz,
 subnasal, labios, boca, surco mentolabial y mentón, de arriba abajo) y por geometría
-(coronilla, nuca, frente alta, los cuatro extremos de la oreja, base de la barbilla y
+(coronilla, nuca, frente alta, los cuatro extremos de la oreja, comisura, base de la barbilla y
 ángulo de la quijada). El dibujo dice dónde cae cada uno; entre los del frente se reparten puntos
 por largo de arco, así el perfil de la malla sigue al dibujado y no solo pasa por los
 hitos. La profundidad escala con el ajuste (la raíz del determinante de su parte
@@ -21,7 +21,7 @@ from taller.lienzo import suave
 
 DATOS = Path(__file__).with_name("datos") / "cabeza.json"
 FRENTE = ("glabela", "nasion", "nariz", "subnasal", "labio_sup", "boca", "labio_inf", "surco", "menton")
-OTROS = ("coronilla", "nuca", "frente_alta", "oreja_arriba", "oreja_abajo", "oreja_adelante", "oreja_atras", "base", "gonion")
+OTROS = ("coronilla", "nuca", "frente_alta", "oreja_arriba", "oreja_abajo", "oreja_adelante", "oreja_atras", "comisura", "base", "gonion")
 PASOS = 6  # puntos por tramo entre hitos del frente
 
 
@@ -69,7 +69,12 @@ def hitos():
     # La oreja: lo que sale más de lado cerca de lo más de lado.
     centro = M[M[:, 2] > 0.92 * M[:, 2].max(), :2].mean(0)
     o = M[(M[:, 2] > 0.85 * M[:, 2].max()) & (np.linalg.norm(M[:, :2] - centro, axis=1) < 0.12), :2]
+    # La comisura: el nudo de vértices más apretado a la altura de la boca, fuera de la
+    # línea media. Así la boca mide de ancho lo que en la malla, no lo que cae al proyectar.
+    q = M[(np.abs(M[:, 1] - fy[i["boca"]]) < 0.03) & (M[:, 2] > 0.03) & (M[:, 0] > fx[i["boca"]] - 0.12)]
+    comisura = q[np.argmax((np.linalg.norm(q[:, None] - q[None], axis=2) < 0.02).sum(1)), :2]
     otros = {
+        "comisura": comisura,
         "coronilla": M[np.argmin(M[:, 1]), :2],
         "nuca": med[np.argmin(np.where(np.abs(med[:, 1] - g[1]) < 0.03, med[:, 0], 9)), :2],
         "frente_alta": F[extremo(g[1] - 0.25, g[1] - 0.12, np.argmax)],
@@ -233,15 +238,15 @@ def casco(V, T, cuales, grueso, suavizado=8, alguno=False):
     return P, S
 
 
-def a_la_linea(P, S, linea, alcance, desde=-math.inf):
+def a_la_linea(P, S, linea, alcance, desde=-math.inf, hasta=math.inf):
     """Lleva en vertical a la `linea` dibujada ([(x, y)], x creciente) los vértices de la
     orilla del cascarón que estén a menos de `alcance` de ella: la orilla deja de seguir
-    a los triángulos de la malla en zigzag. Solo de x = `desde` hacia el frente."""
+    a los triángulos de la malla en zigzag. Solo entre x = `desde` y `hasta`."""
     pares, veces = np.unique(np.sort(np.r_[S[:, [0, 1]], S[:, [1, 2]], S[:, [2, 0]]], 1), axis=0, return_counts=True)
     orilla = np.unique(pares[veces == 1])
     x, y = np.array(linea, float).T
     meta = np.interp(P[orilla, 0], x, y)
-    cerca = (np.abs(P[orilla, 1] - meta) < alcance) & (P[orilla, 0] > desde)
+    cerca = (np.abs(P[orilla, 1] - meta) < alcance) & (P[orilla, 0] > desde) & (P[orilla, 0] < hasta)
     P = P.copy()
     P[orilla[cerca], 1] = meta[cerca]
     return P
@@ -272,6 +277,23 @@ def mecha(puntos, ancho, perfil, grueso=0.6, pasos=8, lados=10):
     for i, orden in ((0, 1), (n - 1, -1)):  # las tapas
         T += [(i * lados, i * lados + j, i * lados + j + 1)[::orden] for j in range(1, lados - 1)]
     return np.array(V), np.array(T)
+
+
+def juntar(formas):
+    """Varias mallas (vértices, triángulos) en una."""
+    V, T, n = [], [], 0
+    for v, t in formas:
+        V.append(v)
+        T.append(t + n)
+        n += len(v)
+    return np.concatenate(V), np.concatenate(T)
+
+
+def espalda(V, T, y, z, cerca=14):
+    """Lo más atrás (x) de la superficie a la altura `y` y la profundidad `z`."""
+    w = np.random.default_rng(0).dirichlet((1, 1, 1), 40)  # puntos dentro de cada triángulo, siempre los mismos
+    Q = np.einsum("nk,tkd->tnd", w, V[T]).reshape(-1, 3)
+    return float(Q[(np.abs(Q[:, 1] - y) < cerca) & (np.abs(Q[:, 2] - z) < cerca), 0].min())
 
 
 def torno(perfil, centro, z, lados=12):

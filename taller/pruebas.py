@@ -286,6 +286,19 @@ class Caminar(unittest.TestCase):
         error = max(np.hypot(*(borde - q).T).min() for q in perfil) / np.ptp(V[np.unique(T), 1])
         self.assertLess(error, 0.02)
 
+    def test_la_boca_mide_lo_de_una_boca(self):
+        """La comisura dibujada cae sobre la de la malla: de frente la boca mide entre un
+        cuarto y la mitad de la cara a su altura. Sin ese hito pasaba de seis décimos."""
+        import numpy as np
+        from taller.personajes import constantina as C
+        V, T = C.cabeza_3d()
+        U = V[np.unique(T)]
+        x, y = C.OTROS_HITOS["comisura"]
+        boca = np.abs(U[np.hypot(U[:, 0] - x, U[:, 1] - y) < 12, 2]).max()
+        cara = U[np.abs(U[:, 1] - y) < 12, 2].max()
+        self.assertGreater(boca / cara, 0.25)
+        self.assertLess(boca / cara, 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()

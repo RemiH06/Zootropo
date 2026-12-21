@@ -180,7 +180,7 @@ def de_perfil(c, perfil, piel, labios, tinta, malla=False):
     c.dentro(lambda: c.forma(suave([(742, 778), (790, 742), (832, 716), (862, 730), (866, 762), (830, 777), (790, 776)]), arriba))
     c.dentro(lambda: c.forma(suave([(746, 780), (796, 777), (832, 777), (862, 800), (858, 832), (826, 842), (784, 820)]), abajo))
     c.velo(elipse(836, 808, 17, 9), brillo, 0.8, 5)
-    trazo(c, [(734, 786), (768, 777), (806, 778), (842, 775)], 8, tinta, lambda t: 0.5 + 0.5 * math.sin(math.pi * t))
+    trazo(c, [(752, 782) if malla else (734, 786), (768, 777), (806, 778), (842, 775)], 8, tinta, lambda t: 0.5 + 0.5 * math.sin(math.pi * t))
     if not malla:
         trazo(c, [(776, 862), (800, 868), (814, 864)], 9, sombra)
 

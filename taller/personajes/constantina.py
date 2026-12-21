@@ -50,7 +50,7 @@ PERFIL = [(668, 150), (742, 235), (782, 330), (796, 398), (778, 448), (792, 490)
 # `PERFIL`; los demás, a ojo sobre el cráneo que tapa el pelo.
 HITOS = dict(glabela=3, nasion=4, nariz=8, subnasal=10, labio_sup=13, boca=15, labio_inf=17, surco=19, menton=21)
 OTROS_HITOS = dict(coronilla=(520, 52), nuca=(160, 420), frente_alta=(782, 300), oreja_arriba=(470, 530), oreja_abajo=(440, 712),
-                   oreja_adelante=(506, 566), oreja_atras=(418, 620), base=(752, 1000), gonion=(440, 800))
+                   oreja_adelante=(506, 566), oreja_atras=(418, 620), comisura=(742, 778), base=(752, 1000), gonion=(440, 800))
 
 
 @functools.cache
@@ -64,6 +64,7 @@ PELO_ATRAS = [(300, 90), (520, 40), (640, 120), (520, 400), (420, 640), (330, 74
 COPETE = [(640, 92), (742, 190), (770, 300), (700, 360), (560, 372), (430, 420), (330, 520), (220, 500), (130, 400), (130, 240), (250, 90), (440, 10), (560, 24)]
 # Las cuatro vueltas de la venda juntas: su orilla de arriba y la de abajo.
 VENDA_ARRIBA, VENDA_ABAJO = [(100, 408), (480, 398), (860, 328)], [(100, 550), (480, 592), (860, 580)]
+NUCA = [(60, 600), (160, 640), (240, 660), (370, 660)]  # donde acaba el pelo atrás
 NACE_PELO = [(540, 405), (640, 372), (700, 312), (742, 258), (800, 235)]  # la línea del pelo en la frente
 VENDA_ZONA = VENDA_ARRIBA + VENDA_ABAJO[::-1]
 
@@ -84,7 +85,8 @@ def vestido():
     arriba = np.clip((410 - 0.1 * (V[:, 0] - 130) - V[:, 1]) / 260, 0, 1)
     atras = np.clip((790 - V[:, 0]) / 260, 0, 1)
     P, S = cabeza3d.casco(V, T, pelo_, np.where(venda_, 3, 8 + 32 * arriba * atras), suavizado=10)  # bajo la venda, aplastado
-    pelo = cabeza3d.a_la_linea(P, S, NACE_PELO, 45, desde=540), S
+    P = cabeza3d.a_la_linea(P, S, NACE_PELO, 45, desde=540)
+    pelo = cabeza3d.a_la_linea(P, S, NUCA, 90, hasta=375), S
     P, S = cabeza3d.casco(V, T, venda_, 16, suavizado=150)
     for linea in (VENDA_ARRIBA, VENDA_ABAJO):
         P = cabeza3d.a_la_linea(P, S, linea, 90)
@@ -151,9 +153,9 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0, malla=False):
             x = 170 - l * t / 10
             trazo(c, [(x, 455 + dy), (x - 16, 480 + dy), (x - 4, 505 + dy)], 6, mezcla(VENDA, VENDA_SOMBRA, 0.7), pasos=5)
 
-    pelo_atras(pluma("pelo atras", padre="cabeza", grosor=0.6), azar)
     if malla:
         return _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar)
+    pelo_atras(pluma("pelo atras", padre="cabeza", grosor=0.6), azar)
 
     c = pluma("cabeza", padre=padre, grosor=0.5, pivote=pivote,
               relieve=[dict(x=p(700, 610)[0], y=p(700, 610)[1], altura=26 * k, radio=110 * k), dict(x=p(690, 470)[0], y=p(690, 470)[1], altura=-24 * k, radio=90 * k)])
@@ -171,13 +173,12 @@ def cabeza(m, k, ox, oy, padre, pivote, venda=1.0, malla=False):
 
 def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
     """La cabeza en 3D (`cabeza_3d`) y lo que la viste (`vestido`), cada cosa en su
-    pieza `malla` cosida a ella. El nudo y el copete siguen como piezas infladas en su
-    plano medio, debajo de la cabeza: de ellos solo se ve lo que se sale (el nudo atrás
-    y los mechones que vuelan); los sueltos del frente caen repartidos en la frente."""
+    pieza `malla` cosida a ella. El nudo sigue como pieza inflada en su plano medio,
+    debajo de la cabeza: solo se ve lo que se sale atrás. Los mechones del copete y de la
+    nuca nacen del pelo hacia los dos lados (`mechones_3d`); los sueltos del frente caen repartidos en la frente."""
     V, T = cabeza_3d()
     centro = V[np.unique(T)].mean(0)
     nudo(pluma("nudo", padre="cabeza", grosor=0.8))
-    copete(pluma("copete", padre="cabeza", grosor=0.55), random.Random(37))
     c = pluma("cabeza", padre=padre, pivote=pivote, malla=cabeza3d.asset(V, T, k, ox, oy))
     c.forma(cabeza3d.envolvente(V, T), PIEL)  # la malla se sale del dibujo: toda toma color
     de_perfil(c, PERFIL, PIELES, LABIOS, TINTA, malla=True)
@@ -192,9 +193,40 @@ def _vestida(m, k, ox, oy, padre, pivote, pluma, p, onda, azar):
     c = casco("pelo", pelo, PELO[1])
     pelo_atras(c, random.Random(41))
     copete(c, random.Random(37))
+    arriba, nuca = mechones_3d()
+    for nombre, lista, semilla in (("copete", arriba, 37), ("pelo atras", nuca, 41)):
+        c = casco(nombre, cabeza3d.juntar([cabeza3d.mecha(q, a + 9, perfil_mechon, g) for q, a, g in lista]), PELO[1], abierta=False)
+        mechones(c, [([(x, y) for x, y, _ in q], a) for q, a, _ in lista], PELO, random.Random(semilla))
     venda_ojos(casco("venda", venda_casco, VENDA), random.Random(43))
     arete(casco("arete", gota, CITRINO, abierta=False, pivote=p(442, 706)))
     mechones_sueltos(pluma, k, p, onda, azar, casco)
+
+
+# Los mechones del copete que se salen de la cabeza, y a qué z van la raíz y la punta. Cada
+# uno tiene su par del otro lado, más corto, para que de perfil mande el dibujado.
+PUAS = [([(560, 130), (420, 60), (300, 10), (190, -50)], 96, 30, 120), ([(460, 110), (300, 70), (150, 70), (30, 20)], 104, -60, -170),
+        ([(380, 180), (210, 180), (80, 210), (-40, 190)], 100, 110, 210), ([(340, 280), (200, 320), (90, 390), (-10, 400)], 92, -170, -250),
+        ([(620, 140), (540, 60), (470, -20), (410, -90)], 70, -10, -50)]
+
+
+@functools.cache
+def mechones_3d():
+    """Copete y nuca: dos listas de (puntos con z, ancho, grueso)."""
+    arriba = []
+    for puntos, ancho, z0, z1 in PUAS:
+        z = [z0 + (z1 - z0) * t / 3 for t in range(4)]
+        arriba.append(([(x, y, c) for (x, y), c in zip(puntos, z)], ancho, 0.7))
+        (rx, ry), corto = puntos[0], 0.8
+        arriba.append(([(rx + corto * (x - rx) + 30, ry + corto * (y - ry) + 24, -1.15 * c - 20) for (x, y), c in zip(puntos, z)], ancho * 0.9, 0.7))
+    V, T = cabeza_3d()
+    azar = random.Random(53)
+    # El que vuela atrás, su par, y un fleco que nace bajo la venda, de oreja a oreja.
+    nuca = [([(200, 300, 40), (100, 440, 60), (60, 570, 70), (20, 640, 80)], 88, 0.7), ([(210, 300, -60), (120, 440, -90), (85, 550, -100), (60, 610, -110)], 80, 0.7)]
+    for i in range(-6, 7):
+        z, largo = 42 * i + azar.uniform(-10, 10), azar.uniform(110, 230)
+        ys = [545 + largo * t / 3 for t in range(4)]
+        nuca.append(([(cabeza3d.espalda(V, T, y, z) + d, y, z + azar.uniform(-14, 14)) for y, d in zip(ys, (34, 10, 0, -6))], 40, 2.2))
+    return arriba, nuca
 
 
 def pelo_atras(c, azar):

@@ -9,55 +9,65 @@
  "fondo": "#b9a99a",
  "assets": [
   {
-   "id": "constantina-perfil-pelo-atras",
-   "ruta": "../muestras/escena/constantina-cabeza.ora",
-   "capa": "pelo-atras",
-   "hash": "sha256:be63589a07ef11795ce001174e42a7e0514d0ffe68ac4807da7612e6dee503e8"
-  },
-  {
    "id": "constantina-perfil-nudo",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "nudo",
    "hash": "sha256:80dec58efe7b22ae8eff61b1f2129afb30a339f821380ef370f339f8d0ce9e18"
   },
   {
-   "id": "constantina-perfil-copete",
-   "ruta": "../muestras/escena/constantina-cabeza.ora",
-   "capa": "copete",
-   "hash": "sha256:62bb800554dce1c9232c2412fa57aefcddde79267af5564bb23067c338dbc776"
-  },
-  {
    "id": "constantina-perfil-cabeza",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "cabeza",
-   "hash": "sha256:c65333cb66138811a0fb36543c5202932ebe7a90ebfe8551ad8b7934cbd6bbe3"
+   "hash": "sha256:5c94f3577dd1a6c43c6fd80c829f3c043c2ed983b02503961254e9aa7eec765f"
   },
   {
    "id": "constantina-perfil-cabeza-malla",
    "ruta": "../muestras/escena/constantina-cabeza-cabeza.malla.json",
-   "hash": "sha256:f61aa2bf6a0e9840a1b3b5323866473e7fa143df5c0a61017d3da463e5270cc8"
+   "hash": "sha256:433cbd8c2832ece272407f2ffa73dbc7ed830cfafaf2dd1e421e8522baa0cb8a"
   },
   {
    "id": "constantina-perfil-pelo",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "pelo",
-   "hash": "sha256:778663918f08ef50f9f140d93d030f6dd7ac28648f3ffe031b8a4bcfb97eed63"
+   "hash": "sha256:9353de054ed5968c964f3bd49dbb0fab2816b92ac959869a0434afcf3bbaff3d"
   },
   {
    "id": "constantina-perfil-pelo-malla",
    "ruta": "../muestras/escena/constantina-cabeza-pelo.malla.json",
-   "hash": "sha256:76451233b9e493d8b0608c73af75fca6fbe5365f803c6b691545a77bc2493187"
+   "hash": "sha256:2439046d1214d052e9215ee51d2db837d2a6aff187c1546bdc4795bcd03a5422"
+  },
+  {
+   "id": "constantina-perfil-copete",
+   "ruta": "../muestras/escena/constantina-cabeza.ora",
+   "capa": "copete",
+   "hash": "sha256:a7ebc41d91d4f645d24f42b3427a3017d1c136bcf582d3290d4aef10b640f492"
+  },
+  {
+   "id": "constantina-perfil-copete-malla",
+   "ruta": "../muestras/escena/constantina-cabeza-copete.malla.json",
+   "hash": "sha256:f3e8905e4b7b7938c04e17dad979449e30e21bbbd02d1c5d76267f1aa13bf7f7"
+  },
+  {
+   "id": "constantina-perfil-pelo-atras",
+   "ruta": "../muestras/escena/constantina-cabeza.ora",
+   "capa": "pelo-atras",
+   "hash": "sha256:34afff38c47fed295cf9a54ec7e2e5738657b4f7d7a89f34b515e6d01d2df923"
+  },
+  {
+   "id": "constantina-perfil-pelo-atras-malla",
+   "ruta": "../muestras/escena/constantina-cabeza-pelo-atras.malla.json",
+   "hash": "sha256:a6c6e8a6c7b4a49c2a89e25f5fc5847a0d258bc2b9beb0169d4fe199aa33ea3c"
   },
   {
    "id": "constantina-perfil-venda",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "venda",
-   "hash": "sha256:a8ebe16f14579ea3bf680cb11a3fd46a380e7f4afd2dd3972787da6758892dbd"
+   "hash": "sha256:ff121059fc88e5723f2b3ac00f726efb596138c6a9a1749151287253fdb55bfb"
   },
   {
    "id": "constantina-perfil-venda-malla",
    "ruta": "../muestras/escena/constantina-cabeza-venda.malla.json",
-   "hash": "sha256:56c2b0dbdbbb8671c19e28e22a76b3fff2e9a367f4faede841fe3a1fa2b9a39f"
+   "hash": "sha256:b7bda288754f578ef347d4234f3422be4fbf882472cd32104a9fbdb4c9002a0b"
   },
   {
    "id": "constantina-perfil-arete",
@@ -68,13 +78,13 @@
   {
    "id": "constantina-perfil-arete-malla",
    "ruta": "../muestras/escena/constantina-cabeza-arete.malla.json",
-   "hash": "sha256:254fdc7accfe78a32fd968380e9e9407b4567567ae1b30c4e0b4fba251e78629"
+   "hash": "sha256:7236c558c27d0f174d8e27d43a99eb340f5a3cf08a0928be855434b4cda345f2"
   },
   {
    "id": "constantina-perfil-mechon-1",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "mechon-1",
-   "hash": "sha256:44201101a8cf1f36897e65402360883ec7911380a075266c13c9930bb57fe448"
+   "hash": "sha256:5f9445d03b640b3274db02209cda6915f2164cf3170586dc31fcccf064efc41a"
   },
   {
    "id": "constantina-perfil-mechon-1-malla",
@@ -85,7 +95,7 @@
    "id": "constantina-perfil-mechon-2",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "mechon-2",
-   "hash": "sha256:799f2ed25e2c10e2c1584af02d8d12a90f8fe838a858f13483c320143b25f0ec"
+   "hash": "sha256:1bf252d391084c05c95f6deb2520448ded60aa8263d5006a1b31cfc9b9bb47a1"
   },
   {
    "id": "constantina-perfil-mechon-2-malla",
@@ -96,7 +106,7 @@
    "id": "constantina-perfil-mechon-3",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "mechon-3",
-   "hash": "sha256:ace916a35bd742bf156dd0c5af9708e2247774199e1fbd02c749cf334c6def58"
+   "hash": "sha256:1bd99320e1c64bbc3d6dddb3b5bf91683b4902c9e2c83a3e93b0288d7efe6f96"
   },
   {
    "id": "constantina-perfil-mechon-3-malla",
@@ -107,7 +117,7 @@
    "id": "constantina-perfil-mechon-4",
    "ruta": "../muestras/escena/constantina-cabeza.ora",
    "capa": "mechon-4",
-   "hash": "sha256:3026891b958d3acdaf23a56fbe28dca75f4a49db29d8ce6875e2011de4b5f91c"
+   "hash": "sha256:c928a03a75eb38f0ac8c8ece183eb19478fb5d6022a15f7f05377a3accfecb5c"
   },
   {
    "id": "constantina-perfil-mechon-4-malla",
@@ -135,10 +145,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8558571428571429,
+        "escala": 0.8562857142857142,
         "colores_originales": true,
-        "x": -0.40911538461538466,
-        "y": -0.04921428571428571
+        "x": -0.4092884615384616,
+        "y": -0.051142857142857136
        },
        "volumen": {
         "grosor": 1.0,
@@ -154,16 +164,6 @@
         "acabado": "pintado",
         "piezas": [
          {
-          "id": "pelo-atras",
-          "fuente": "constantina-perfil-pelo-atras",
-          "origen": [
-           1309,
-           189
-          ],
-          "padre": "cabeza",
-          "grosor": 0.6
-         },
-         {
           "id": "nudo",
           "fuente": "constantina-perfil-nudo",
           "origen": [
@@ -172,16 +172,6 @@
           ],
           "padre": "cabeza",
           "grosor": 0.8
-         },
-         {
-          "id": "copete",
-          "fuente": "constantina-perfil-copete",
-          "origen": [
-           1264,
-           80
-          ],
-          "padre": "cabeza",
-          "grosor": 0.55
          },
          {
           "id": "cabeza",
@@ -208,10 +198,30 @@
           "malla": "constantina-perfil-pelo-malla"
          },
          {
+          "id": "copete",
+          "fuente": "constantina-perfil-copete",
+          "origen": [
+           1261,
+           77
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-copete-malla"
+         },
+         {
+          "id": "pelo-atras",
+          "fuente": "constantina-perfil-pelo-atras",
+          "origen": [
+           1312,
+           386
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-pelo-atras-malla"
+         },
+         {
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1411,
+           1412,
            428
           ],
           "padre": "cabeza",
@@ -298,7 +308,7 @@
           "id": "mechon-4",
           "fuente": "constantina-perfil-mechon-4",
           "origen": [
-           1848,
+           1847,
            307
           ],
           "padre": "cabeza",
@@ -475,10 +485,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8558571428571429,
+        "escala": 0.8562857142857142,
         "colores_originales": true,
-        "x": -0.20911538461538462,
-        "y": -0.04921428571428571
+        "x": -0.20928846153846153,
+        "y": -0.051142857142857136
        },
        "volumen": {
         "grosor": 1.0,
@@ -494,16 +504,6 @@
         "acabado": "pintado",
         "piezas": [
          {
-          "id": "pelo-atras",
-          "fuente": "constantina-perfil-pelo-atras",
-          "origen": [
-           1309,
-           189
-          ],
-          "padre": "cabeza",
-          "grosor": 0.6
-         },
-         {
           "id": "nudo",
           "fuente": "constantina-perfil-nudo",
           "origen": [
@@ -512,16 +512,6 @@
           ],
           "padre": "cabeza",
           "grosor": 0.8
-         },
-         {
-          "id": "copete",
-          "fuente": "constantina-perfil-copete",
-          "origen": [
-           1264,
-           80
-          ],
-          "padre": "cabeza",
-          "grosor": 0.55
          },
          {
           "id": "cabeza",
@@ -548,10 +538,30 @@
           "malla": "constantina-perfil-pelo-malla"
          },
          {
+          "id": "copete",
+          "fuente": "constantina-perfil-copete",
+          "origen": [
+           1261,
+           77
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-copete-malla"
+         },
+         {
+          "id": "pelo-atras",
+          "fuente": "constantina-perfil-pelo-atras",
+          "origen": [
+           1312,
+           386
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-pelo-atras-malla"
+         },
+         {
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1411,
+           1412,
            428
           ],
           "padre": "cabeza",
@@ -638,7 +648,7 @@
           "id": "mechon-4",
           "fuente": "constantina-perfil-mechon-4",
           "origen": [
-           1848,
+           1847,
            307
           ],
           "padre": "cabeza",
@@ -815,10 +825,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8558571428571429,
+        "escala": 0.8562857142857142,
         "colores_originales": true,
-        "x": -0.009115384615384615,
-        "y": -0.04921428571428571
+        "x": -0.009288461538461537,
+        "y": -0.051142857142857136
        },
        "volumen": {
         "grosor": 1.0,
@@ -834,16 +844,6 @@
         "acabado": "pintado",
         "piezas": [
          {
-          "id": "pelo-atras",
-          "fuente": "constantina-perfil-pelo-atras",
-          "origen": [
-           1309,
-           189
-          ],
-          "padre": "cabeza",
-          "grosor": 0.6
-         },
-         {
           "id": "nudo",
           "fuente": "constantina-perfil-nudo",
           "origen": [
@@ -852,16 +852,6 @@
           ],
           "padre": "cabeza",
           "grosor": 0.8
-         },
-         {
-          "id": "copete",
-          "fuente": "constantina-perfil-copete",
-          "origen": [
-           1264,
-           80
-          ],
-          "padre": "cabeza",
-          "grosor": 0.55
          },
          {
           "id": "cabeza",
@@ -888,10 +878,30 @@
           "malla": "constantina-perfil-pelo-malla"
          },
          {
+          "id": "copete",
+          "fuente": "constantina-perfil-copete",
+          "origen": [
+           1261,
+           77
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-copete-malla"
+         },
+         {
+          "id": "pelo-atras",
+          "fuente": "constantina-perfil-pelo-atras",
+          "origen": [
+           1312,
+           386
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-pelo-atras-malla"
+         },
+         {
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1411,
+           1412,
            428
           ],
           "padre": "cabeza",
@@ -978,7 +988,7 @@
           "id": "mechon-4",
           "fuente": "constantina-perfil-mechon-4",
           "origen": [
-           1848,
+           1847,
            307
           ],
           "padre": "cabeza",
@@ -1155,10 +1165,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8558571428571429,
+        "escala": 0.8562857142857142,
         "colores_originales": true,
-        "x": 0.1908846153846154,
-        "y": -0.04921428571428571
+        "x": 0.19071153846153846,
+        "y": -0.051142857142857136
        },
        "volumen": {
         "grosor": 1.0,
@@ -1174,16 +1184,6 @@
         "acabado": "pintado",
         "piezas": [
          {
-          "id": "pelo-atras",
-          "fuente": "constantina-perfil-pelo-atras",
-          "origen": [
-           1309,
-           189
-          ],
-          "padre": "cabeza",
-          "grosor": 0.6
-         },
-         {
           "id": "nudo",
           "fuente": "constantina-perfil-nudo",
           "origen": [
@@ -1192,16 +1192,6 @@
           ],
           "padre": "cabeza",
           "grosor": 0.8
-         },
-         {
-          "id": "copete",
-          "fuente": "constantina-perfil-copete",
-          "origen": [
-           1264,
-           80
-          ],
-          "padre": "cabeza",
-          "grosor": 0.55
          },
          {
           "id": "cabeza",
@@ -1228,10 +1218,30 @@
           "malla": "constantina-perfil-pelo-malla"
          },
          {
+          "id": "copete",
+          "fuente": "constantina-perfil-copete",
+          "origen": [
+           1261,
+           77
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-copete-malla"
+         },
+         {
+          "id": "pelo-atras",
+          "fuente": "constantina-perfil-pelo-atras",
+          "origen": [
+           1312,
+           386
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-pelo-atras-malla"
+         },
+         {
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1411,
+           1412,
            428
           ],
           "padre": "cabeza",
@@ -1318,7 +1328,7 @@
           "id": "mechon-4",
           "fuente": "constantina-perfil-mechon-4",
           "origen": [
-           1848,
+           1847,
            307
           ],
           "padre": "cabeza",
@@ -1495,10 +1505,10 @@
         "color": "#f2ead8",
         "epiciclos": false,
         "color_epiciclos": "#8f88b880",
-        "escala": 0.8558571428571429,
+        "escala": 0.8562857142857142,
         "colores_originales": true,
-        "x": 0.3908846153846154,
-        "y": -0.04921428571428571
+        "x": 0.39071153846153844,
+        "y": -0.051142857142857136
        },
        "volumen": {
         "grosor": 1.0,
@@ -1514,16 +1524,6 @@
         "acabado": "pintado",
         "piezas": [
          {
-          "id": "pelo-atras",
-          "fuente": "constantina-perfil-pelo-atras",
-          "origen": [
-           1309,
-           189
-          ],
-          "padre": "cabeza",
-          "grosor": 0.6
-         },
-         {
           "id": "nudo",
           "fuente": "constantina-perfil-nudo",
           "origen": [
@@ -1532,16 +1532,6 @@
           ],
           "padre": "cabeza",
           "grosor": 0.8
-         },
-         {
-          "id": "copete",
-          "fuente": "constantina-perfil-copete",
-          "origen": [
-           1264,
-           80
-          ],
-          "padre": "cabeza",
-          "grosor": 0.55
          },
          {
           "id": "cabeza",
@@ -1568,10 +1558,30 @@
           "malla": "constantina-perfil-pelo-malla"
          },
          {
+          "id": "copete",
+          "fuente": "constantina-perfil-copete",
+          "origen": [
+           1261,
+           77
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-copete-malla"
+         },
+         {
+          "id": "pelo-atras",
+          "fuente": "constantina-perfil-pelo-atras",
+          "origen": [
+           1312,
+           386
+          ],
+          "padre": "cabeza",
+          "malla": "constantina-perfil-pelo-atras-malla"
+         },
+         {
           "id": "venda",
           "fuente": "constantina-perfil-venda",
           "origen": [
-           1411,
+           1412,
            428
           ],
           "padre": "cabeza",
@@ -1658,7 +1668,7 @@
           "id": "mechon-4",
           "fuente": "constantina-perfil-mechon-4",
           "origen": [
-           1848,
+           1847,
            307
           ],
           "padre": "cabeza",
