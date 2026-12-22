@@ -173,7 +173,7 @@ class Caminar(unittest.TestCase):
         l2 = math.dist(c.CODO_LEJANO, c.MANO_LEJANA)
         malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["lejano"], (0, 0), izquierdo=True)
         # Dos puntos sin piel, uno en cada hueso, para leer hacia dónde apuntan ya posados.
-        malla = dict(malla, vertices=[[0, 100, 0], [0, c.HUMERO, 0], [0, c.HUMERO + 50, 0]],
+        malla = dict(malla, vertices=[[0, 100, 0], [0, c.HUMERO, 0], [0, c.HUMERO + 50, 0]], musculos=[],
                      huesos=[dict(h, pesos={"humero": [[0, 1], [1, 1]], "antebrazo": [[2, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
         hombros = []
         for i, (cadera, torso) in enumerate(zip(pistas["cadera"], pistas["torso"])):
@@ -298,6 +298,73 @@ class Caminar(unittest.TestCase):
         f, a = brazo3d._perfil(ys, l1, l2)
         self.assertLess(max(abs(adelante - f).max(), abs(-atras - a).max()) / (l1 + l2), 0.02)
 
+    def test_el_codo_no_se_pellizca(self):
+        """A5: con el codo a 125.8° la sección del codo conserva casi todo su grueso medido a
+        lo largo de la bisectriz (con dos huesos solos queda en cos(θ/2), 0.46: contraprueba)."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+
+        def grueso(malla, grados):
+            V = np.array(malla["vertices"])
+            P = brazo3d.posada(malla, {("antebrazo", "flexion"): grados})
+            cerca = np.abs(V[:, 1] - c.HUMERO) < 0.03 * c.HUMERO
+            u = np.array([math.cos(math.radians(grados / 2)), -math.sin(math.radians(grados / 2))])
+            return np.ptp(P[cerca][:, :2] @ u) / np.ptp(V[cerca][:, 0])
+        con = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
+        sin = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0), auxiliar=0)
+        self.assertGreater(grueso(con, 125.8), 0.9)
+        self.assertLess(grueso(sin, 125.8), 0.55)
+        self.assertAlmostEqual(grueso(sin, 125.8), math.cos(math.radians(125.8 / 2)), delta=0.05)
+
+    def test_los_musculos_cambian_con_la_pose_y_no_en_reposo(self):
+        """A5: en reposo la malla es la dibujada, con músculos o sin ellos; con el codo a
+        125.8° el bíceps (que se acorta) engorda por delante y el tríceps (que se estira)
+        adelgaza por detrás; sin músculos (contraprueba) la carne no cambia."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        con = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
+        sin = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0), carne=False)
+        V = np.array(con["vertices"])
+        self.assertLess(np.abs(brazo3d.posada(con, {}) - V).max(), 1e-9)
+        self.assertLess(np.abs(brazo3d.posada(sin, {}) - V).max(), 1e-9)
+        pose = {("antebrazo", "flexion"): 125.8}
+        P, S = brazo3d.posada(con, pose), brazo3d.posada(sin, pose)
+        medio = np.abs(V[:, 1] - 0.5 * c.HUMERO) < 0.04 * c.HUMERO  # el húmero no se mueve: x es adelante
+        self.assertGreater(P[medio][:, 0].max() - S[medio][:, 0].max(), 3.0)
+        self.assertGreater(P[medio][:, 0].min() - S[medio][:, 0].min(), 0.3)  # atrás se adelgaza (x crece)
+        self.assertLess(P[medio][:, 0].min() - S[medio][:, 0].min(), 3.0)
+        # La contraprueba: la carne sin músculos no se mueve más que lo que arrastran los huesos.
+        self.assertLess(np.abs(brazo3d.posada(dict(con, musculos=[]), pose) - S).max(), 1e-9)
+        largos = brazo3d.largos(con, pose)
+        self.assertLess(largos["biceps"], 0.8)
+        self.assertGreater(largos["triceps"], 1.0)
+
+    def test_ningun_musculo_pasa_de_lo_creible(self):
+        """A5, lo incómodo: en todo el rango de hombro y codo ningún músculo se acorta más
+        de 40 % ni se estira más de 25 %, y el brazo lejano al caminar no tiene saltos
+        por la carne (menos de 0.2 px entre cuadros)."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        a = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
+        rho = [v for codo in np.linspace(0, 150, 7) for flex in np.linspace(-60, 180, 9) for abd in (-40, 0, 90, 180)
+               for v in brazo3d.largos(a, {("antebrazo", "flexion"): codo, ("humero", "flexion"): flex, ("humero", "abduccion"): abd}).values()]
+        self.assertGreater(min(rho), 0.6)
+        self.assertLess(max(rho), 1.25)
+        l2 = math.dist(c.CODO_LEJANO, c.MANO_LEJANA)
+        lejano = brazo3d.asset(c.HUMERO, l2, c.MANOS["lejano"], (0, 0), izquierdo=True)
+        sin = dict(lejano, musculos=[])
+        huesos = {(p["hueso"], p["parametro"]): [k["valor"] for k in p["keyframes"]] for p in c.caminar(c.CAMINATA.ciclo, FPS) if p["pieza"] == "brazo-lejano"}
+        antes = None
+        for i in range(len(next(iter(huesos.values())))):
+            pose = {q: v[min(i, len(v) - 1)] for q, v in huesos.items()}
+            carne = brazo3d.posada(lejano, pose) - brazo3d.posada(sin, pose)
+            if antes is not None:
+                self.assertLess(np.abs(carne - antes).max(), 0.2)
+            antes = carne
+
     def test_el_puno_llega_a_donde_se_dibujo(self):
         """Los ángulos del brazo que carga dejan el codo y el agarre en su lugar del dibujo."""
         import numpy as np
@@ -308,7 +375,7 @@ class Caminar(unittest.TestCase):
         cabeza = {h["id"]: h["cabeza"] for h in malla["huesos"]}
         s, w, n = np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, 1])
         agarre = cabeza["mano"] + c.MANOS["cercano"] * (manos.ASTA[0] * s + manos.ASTA[1] * n)
-        marcas = dict(malla, vertices=[cabeza["antebrazo"], agarre],
+        marcas = dict(malla, vertices=[cabeza["antebrazo"], agarre], musculos=[],
                       huesos=[dict(h, pesos={"humero": [[0, 1]], "mano": [[1, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
         codo, puno = brazo3d.posada(marcas, angulos)
         self.assertLess(math.dist(codo[:2], c.CODO_CERCANO), 0.5)

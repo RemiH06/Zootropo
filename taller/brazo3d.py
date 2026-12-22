@@ -13,12 +13,14 @@ from pathlib import Path
 
 import numpy as np
 
+from taller import musculos
 from taller.actuacion import pista
 from taller.esqueleto import angulos_de_la_mano, hueso, huesos_de_la_mano, limite
 from taller.figura import ANTEBRAZO, BRAZO
 from taller.manos import engrosar
 
 DATOS = Path(__file__).with_name("datos") / "brazo-derecho.json"
+AUXILIAR = 0.14  # el hueso auxiliar del codo reparte el giro a esta distancia (en húmeros) de cada lado
 CORTE = 0.25  # hasta aquí (del húmero) la malla sigue pegada al cuerpo: el hombro se cierra aparte
 EN_MANO = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # (s, w, n) en columnas: abajo, adelante, afuera
 
@@ -113,9 +115,10 @@ def _anchos(V, T, ys):
 
 
 @functools.cache
-def malla(l1, l2, mano):
+def malla(l1, l2, mano, auxiliar=AUXILIAR):
     """(vértices, triángulos, huesos) de un brazo derecho con el hombro en el origen: `l1` y
-    `l2`, los largos de húmero y antebrazo, y `mano`, el de la mano, en pixeles."""
+    `l2`, los largos de húmero y antebrazo, y `mano`, el de la mano, en pixeles.
+    `auxiliar`: la franja del codo en que lo reparte el hueso auxiliar (0, sin él)."""
     R, Vm, T, Hm, P, b = _derecho()
     # Lo largo, a los largos del dibujo; lo ancho, a su silueta; el fondo, en proporción.
     A = R * l1
@@ -165,6 +168,16 @@ def malla(l1, l2, mano):
     lugar[usados] = np.arange(len(usados))
     W = {k: np.r_[w, np.zeros(len(nuevos))][usados] for k, w in P.items()}
     W["upperarm01.R"][usados >= len(R)] = 1.0
+    # El codo: en vez de pasar de 0 a todo el giro entre dos huesos (la sección se pellizca
+    # con cos(θ/2)), un auxiliar que dobla la mitad lleva el centro y cada vecino solo
+    # difiere de él en θ/2. Fuera de la franja los pesos son los de siempre.
+    del_brazo = ("upperarm01.R", "upperarm02.R", "lowerarm01.R", "lowerarm02.R")
+    t = np.abs(V[usados][:, 1] - l1) / (max(auxiliar, 1e-9) * l1)
+    m = np.clip(1 - t, 0, 1)
+    m = m * m * (3 - 2 * m)
+    codo = m * sum(W[k] for k in del_brazo)
+    for k in del_brazo:
+        W[k] = W[k] * (1 - m)
     peso = lambda *ks: [(i, w) for i, w in enumerate(sum(W[k] for k in ks))]
     muneca = np.array([0.0, l1 + l2, 0.0])
     huesos = [
@@ -175,19 +188,28 @@ def malla(l1, l2, mano):
         hueso("radio", "antebrazo", (0, l1, 0), peso("lowerarm02.R"), torsion=((0, -1, 0), limite("antebrazo", "torsion"))),
         hueso("mano", "radio", muneca, peso("wrist.R", *(f"metacarpal{i}.R" for i in range(1, 5))), flexion=((-1, 0, 0), limite("muneca", "flexion")),
               abduccion=((0, 0, 1), limite("muneca", "abduccion"))),
-        *huesos_de_la_mano(Hm, EN_MANO, lambda p: muneca + EN_MANO @ p * mano, lambda k: peso(k), "mano")]
+        *huesos_de_la_mano(Hm, EN_MANO, lambda p: muneca + EN_MANO @ p * mano, lambda k: peso(k), "mano"),
+        # Al final: quien cuenta los huesos de la mano desde el tercero no se entera.
+        hueso("codo-medio", "humero", (0, l1, 0), list(enumerate(codo)), sigue=("antebrazo", 0.5), flexion=((0, 0, -1), None))]
     return V[usados], lugar[T], huesos
 
 
-def asset(l1, l2, mano, hombro, izquierdo=False):
+def asset(l1, l2, mano, hombro, izquierdo=False, auxiliar=AUXILIAR, carne=True):
     """El asset `malla` del núcleo con el hombro en `hombro`. El izquierdo es el espejo:
     lo que está adelante sigue adelante y el fondo se voltea."""
-    V, T, huesos = malla(l1, l2, mano)
+    V, T, huesos = malla(l1, l2, mano, auxiliar)
     lado = np.array([1.0, 1.0, -1.0 if izquierdo else 1.0])
     pon = lambda p: (np.asarray(p) * lado + [hombro[0], hombro[1], 0.0]).round(2).tolist()
     giro = lambda g: dict(g, eje=[x * y or 0.0 for x, y in zip(g["eje"], (-1, -1, 1) if izquierdo else (1, 1, 1))])
+    cuerpos = musculos.asset(V, l1, l2) if carne else []
+    for m in cuerpos:  # el espejo voltea z; lo radial no lleva el hombro
+        for e in ("origen", "insercion", "via"):
+            if e in m:
+                m[e]["punto"] = pon(m[e]["punto"])
+        m["huella"] = [[i, w, (np.asarray(r) * lado).round(2).tolist()] for i, w, r in m["huella"]]
     return dict(vertices=pon(V), triangulos=T.tolist(),
-                huesos=[{k: giro(v) if isinstance(v, dict) else pon(v) if k == "cabeza" else v for k, v in h.items()} for h in huesos])
+                huesos=[{k: giro(v) if k in ("flexion", "abduccion", "torsion") else pon(v) if k == "cabeza" else v for k, v in h.items()} for h in huesos],
+                musculos=cuerpos)
 
 
 def alcanzar(hombro, codo, muneca, mano):
@@ -223,21 +245,60 @@ def pose_de_la_mano(nombre):
     return angulos_de_la_mano(**getattr(manos, nombre))
 
 
-def posada(asset_, angulos):
-    """Los vértices del asset en una pose, con las mismas cuentas que el núcleo."""
+def _mundo(asset_, angulos):
+    """La transformación de cada hueso (R, t) en una pose, con el auxiliar que sigue a otro."""
     from taller.esqueleto import rotacion
-    V = np.array(asset_["vertices"], float)
-    mundo, salida, resto = {}, np.zeros_like(V), np.ones(len(V))
+    mundo = {}
     for h in asset_["huesos"]:
         r, c = np.eye(3), np.array(h["cabeza"], float)
+        sigue = h.get("sigue")
         for g in ("abduccion", "flexion", "torsion"):
             if g in h:
-                r = r @ rotacion(h[g]["eje"], angulos.get((h["id"], g), 0.0))
+                a = angulos.get((h["id"], g), 0.0)
+                if sigue and g == "flexion":
+                    a = sigue["fraccion"] * angulos.get((sigue["hueso"], "flexion"), 0.0)
+                r = r @ rotacion(h[g]["eje"], a)
         R, t = mundo.get(h.get("padre"), (np.eye(3), np.zeros(3)))
-        mundo[h["id"]] = R, t = R @ r, R @ (c - r @ c) + t
+        mundo[h["id"]] = R @ r, R @ (c - r @ c) + t
+    return mundo
+
+
+def largos(asset_, angulos, mundo=None):
+    """{músculo: ρ}, su largo en la pose entre su largo en reposo."""
+    mundo = mundo or _mundo(asset_, angulos)
+    llevado = lambda hueso, p: mundo[hueso][0] @ p + mundo[hueso][1] if hueso else p
+    salida = {}
+    for m in asset_.get("musculos", []):
+        puntos = [m[k] for k in ("origen", "via", "insercion") if k in m]
+        camino = lambda f: sum(np.linalg.norm(f(a) - f(b)) for a, b in zip(puntos, puntos[1:]))
+        salida[m["id"]] = camino(lambda e: llevado(e.get("hueso"), np.array(e["punto"], float))) / camino(lambda e: np.array(e["punto"], float))
+    return salida
+
+
+def posada(asset_, angulos):
+    """Los vértices del asset en una pose, con las mismas cuentas que el núcleo: los huesos
+    (con el auxiliar que sigue a otro), la carne que cambia en el reposo y la piel."""
+    V = np.array(asset_["vertices"], float)
+    mundo = _mundo(asset_, angulos)
+    base = V.copy()
+    for m in asset_.get("musculos", []):
+        d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
+        if d:
+            for i, w, r in m["huella"]:
+                base[i] += w * d * np.array(r)
+    # Como el núcleo: lo que pesa más de 1 en un vértice se normaliza.
+    suma = np.zeros(len(V))
+    for h in asset_["huesos"]:
+        for i, w in h["pesos"]:
+            suma[int(i)] += w
+    suma = np.maximum(suma, 1.0)
+    salida, resto = np.zeros_like(V), np.ones(len(V))
+    for h in asset_["huesos"]:
+        R, t = mundo[h["id"]]
         if h["pesos"]:
             i, w = np.array(h["pesos"]).T
             i = i.astype(int)
-            np.add.at(salida, i, w[:, None] * (V[i] @ R.T + t))
+            w = w / suma[i]
+            np.add.at(salida, i, w[:, None] * (base[i] @ R.T + t))
             np.add.at(resto, i, -w)
-    return salida + resto[:, None] * V
+    return salida + np.maximum(resto, 0.0)[:, None] * base

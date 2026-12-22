@@ -84,12 +84,15 @@ def rotacion(eje, grados):
     return np.eye(3) + s * K + (1 - c) * K @ K
 
 
-def hueso(ident, padre, cabeza, pesos, **giros):
+def hueso(ident, padre, cabeza, pesos, sigue=None, **giros):
     """Un hueso para el asset de la malla. `giros`: flexion, abduccion o torsion, cada uno
-    (eje, límite)."""
+    (eje, límite). `sigue`: (hueso, fracción) para un auxiliar que no se anima y hace esa
+    fracción de la flexión de otro."""
     h = dict(id=ident, **({"padre": padre} if padre else {}), cabeza=[round(float(x), 2) for x in cabeza])
     for g, (eje, l) in giros.items():
         h[g] = dict(eje=[round(float(x), 5) for x in eje], limite=l)
+    if sigue:
+        h["sigue"] = dict(hueso=sigue[0], fraccion=sigue[1])
     h["pesos"] = [[int(v), round(float(w), 4)] for v, w in pesos if w > 0]
     return h
 

@@ -4,6 +4,7 @@
 //! la trata como a cualquier pieza.
 
 use super::huesos::{Angulos, Esqueleto, Hueso};
+use super::musculos::Musculo;
 use super::pose::normalizar;
 use crate::{Result, error};
 use serde::Deserialize;
@@ -13,7 +14,7 @@ use serde::Deserialize;
 /// triángulos por índice. `centro`: el punto del que se alejan sus caras, en las mismas
 /// medidas; hace falta en una malla abierta (un cascarón sobre una cabeza, una marca en
 /// la mejilla), que no rodea a su propio centro. Sin él, el centro de sus vértices.
-/// `huesos`: los que la posan (un brazo con su mano).
+/// `huesos`: los que la posan (un brazo con su mano); `musculos`, su carne.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Archivo {
@@ -23,6 +24,9 @@ struct Archivo {
     centro: Option<[f64; 3]>,
     #[serde(default)]
     huesos: Vec<Hueso>,
+    /// Los músculos que cambian su carne con la pose (ver `musculos`).
+    #[serde(default)]
+    musculos: Vec<Musculo>,
 }
 
 /// La malla lista: triángulos orientados hacia afuera y normal por vértice.
@@ -75,7 +79,7 @@ impl MallaRigida {
             return Err(error!("malla: el triángulo {t:?} usa un vértice que no existe"));
         }
         Ok(MallaRigida {
-            esqueleto: Esqueleto::nuevo(a.huesos, n).map_err(|e| error!("malla: {e}"))?,
+            esqueleto: Esqueleto::nuevo(a.huesos, a.musculos, n).map_err(|e| error!("malla: {e}"))?,
             ..MallaRigida::nueva(a.vertices, a.triangulos, a.centro)
         })
     }
@@ -146,6 +150,42 @@ mod pruebas {
             let json = format!(r#"{{"vertices": [[0,0,5],[10,0,5],[0,10,5],[10,10,5]], "triangulos": {t}, "centro": [5,5,-20]}}"#);
             let m = MallaRigida::de_json(json.as_bytes()).unwrap();
             assert!(m.normales.iter().all(|n| n[2] > 0.99), "{t}");
+        }
+    }
+
+    /// RF-A-06 del brazo con su carne: el núcleo posa la malla con huesos, auxiliar del codo
+    /// y músculos igual que `taller/brazo3d.py`. La fija: `python -m taller.datos.brazo_fijo`.
+    #[test]
+    fn el_brazo_se_posa_igual_que_en_el_taller() {
+        use serde_json::{Value, json};
+        let fija: Value = serde_json::from_str(include_str!("../../tests/fixtures/brazo.json")).unwrap();
+        let malla = |con_carne: bool| {
+            let mut a = fija["malla"].clone();
+            if !con_carne {
+                a["musculos"] = json!([]);
+            }
+            MallaRigida::de_json(a.to_string().as_bytes()).unwrap()
+        };
+        let (con, sin) = (malla(true), malla(false));
+        for (nombre, pose) in fija["poses"].as_object().unwrap() {
+            let esperado: Vec<[f64; 3]> = serde_json::from_value(pose["vertices"].clone()).unwrap();
+            // El mayor desvío, en pixeles, de lo que posa `m` contra lo que posó el taller.
+            let desvio = |m: &MallaRigida| {
+                let mut angulos = vec![[0.0; 3]; m.esqueleto.cuantos()];
+                for q in pose["angulos"].as_array().unwrap() {
+                    let i = m.esqueleto.indice(q[0].as_str().unwrap()).unwrap();
+                    let k = ["flexion", "abduccion", "torsion"].iter().position(|g| *g == q[1].as_str().unwrap()).unwrap();
+                    angulos[i][k] = q[2].as_f64().unwrap();
+                }
+                let (v, _) = m.posar(&angulos);
+                let d = |(a, b): (&[f64; 3], &[f64; 3])| (0..3).map(|k| (a[k] - b[k]).abs()).fold(0.0, f64::max);
+                v.iter().zip(&esperado).map(d).fold(0.0, f64::max)
+            };
+            let (igual, sin_carne) = (desvio(&con), desvio(&sin));
+            println!("{nombre}: {igual:.5} px; sin músculos {sin_carne:.2} px");
+            assert!(igual < 2e-3, "{nombre}: {igual}");
+            // Contraprueba: sin sus músculos, el mismo brazo no coincide (salvo en reposo).
+            assert_eq!(sin_carne > 1.0, nombre != "reposo", "{nombre}: {sin_carne}");
         }
     }
 

@@ -8,7 +8,8 @@
 //! mismos bytes en nativo y en WASM (RNF-V2-01). La cámara es ortográfica.
 //!
 //! - `muneco`: las piezas, su profundidad y sus detalles; `inflado`, su perfil;
-//!   `rigida`, la forma de una pieza que trae su malla en 3D, y `huesos`, los que la posan.
+//!   `rigida`, la forma de una pieza que trae su malla en 3D, `huesos`, los que la posan, y
+//!   `musculos`, su carne, que cambia con la pose.
 //! - `pose`: la vista y el giro de cada pieza.
 //! - `lienzo`: el cuadro y su estilo; `franja`, el rasterizador y la luz del acabado
 //!   vinilo; `acabado`, la del pintado, con las pinceladas de `pincel`.
@@ -20,6 +21,7 @@ mod inflado;
 mod lienzo;
 pub mod malla;
 mod muneco;
+mod musculos;
 pub mod pincel;
 mod pose;
 pub mod relieve;
