@@ -277,7 +277,7 @@
    "id": "caminante-asta",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "asta",
-   "hash": "sha256:82f5d986d6ee80fe0f1cdef22fc468f2a18f06d3de2ac15e5316e32cbb9dfd7b"
+   "hash": "sha256:3b2b3ffb38b98e6cc17409e1a52dda218f97467540adf4dfc724512cbbc93ea6"
   },
   {
    "id": "caminante-cadena",
@@ -289,12 +289,12 @@
    "id": "caminante-brazo-cercano",
    "ruta": "../muestras/escena/constantina-cuerpo.ora",
    "capa": "brazo-cercano",
-   "hash": "sha256:8c7d072cc623a2ab031a6322083960daf80c064e65ef17cc9e96356883373431"
+   "hash": "sha256:7189443ceb529418f687e74e6b01e88c7e04c1839549b745365d2acd6abc2bd1"
   },
   {
    "id": "caminante-brazo-cercano-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-brazo-cercano.malla.json",
-   "hash": "sha256:e5d09a6dd75ffc5ee4dc265586ee14ef84a2ea66682bc2d0ec07be30bef19c30"
+   "hash": "sha256:bc8d6730ad71b97cbc76987a0de3d85ec71856b6fec8714a7a2654ed4ceb4353"
   },
   {
    "id": "caminante-manto",
@@ -19884,7 +19884,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -7.603,
+           "valor": 11.528,
            "curva": "lineal"
           }
          ],
@@ -19896,7 +19896,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": 129.451,
+           "valor": 125.752,
            "curva": "lineal"
           }
          ],
@@ -19908,7 +19908,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": 7.677,
+           "valor": 19.494,
            "curva": "lineal"
           }
          ],
@@ -19920,7 +19920,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -0.253,
+           "valor": -0.255,
            "curva": "lineal"
           }
          ],
@@ -19932,7 +19932,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -54.508,
+           "valor": 1.061,
            "curva": "lineal"
           }
          ],
@@ -46452,7 +46452,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -7.603,
+           "valor": 11.528,
            "curva": "lineal"
           }
          ],
@@ -46464,7 +46464,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": 129.451,
+           "valor": 125.752,
            "curva": "lineal"
           }
          ],
@@ -46476,7 +46476,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": 7.677,
+           "valor": 19.494,
            "curva": "lineal"
           }
          ],
@@ -46488,7 +46488,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -0.253,
+           "valor": -0.255,
            "curva": "lineal"
           }
          ],
@@ -46500,7 +46500,7 @@
          "keyframes": [
           {
            "t": 0,
-           "valor": -54.508,
+           "valor": 1.061,
            "curva": "lineal"
           }
          ],

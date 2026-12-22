@@ -298,6 +298,9 @@ CODO_LEJANO, MANO_LEJANA = (968, 920), (990, 1050)  # el brazo suelto, como est�
 # El codo queda hacia la cámara lo que le falta al húmero para medir lo que el lejano; los
 # ángulos los saca `brazo3d.alcanzar`.
 AGARRE, DIAGONAL = 0.099, 0.0
+# Cuánto rueda el puño sobre el asta: a -15° la muñeca queda recta (agarre de fuerza); a
+# 25°, como estaba dibujado, se extendía 54.5° (Remi, 2026-12-21).
+GIRO_PUNO = -15
 CODO_CERCANO, MANO_CERCANA = (1054, 893), (1110, 793)
 HUMERO = math.dist(HOMBRO, CODO_LEJANO)
 MANOS = dict(lejano=92, cercano=105)  # el largo de cada mano, como están dibujadas
@@ -352,7 +355,7 @@ def agarre():
     """El brazo cercano con el puño en el asta: (ángulos por hueso, largo del antebrazo).
     El asta va en el plano del hombro (z = 0)."""
     antebrazo = [b - a for a, b in zip(CODO_CERCANO, MANO_CERCANA)]
-    vista = puno(MANO_CERCANA, antebrazo, (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), MANOS["cercano"], diagonal=DIAGONAL, agarre=en_asta(AGARRE))
+    vista = puno(MANO_CERCANA, antebrazo, (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), MANOS["cercano"], GIRO_PUNO, diagonal=DIAGONAL, agarre=en_asta(AGARRE))
     codo = (*CODO_CERCANO, math.sqrt(HUMERO ** 2 - math.dist(HOMBRO, CODO_CERCANO) ** 2))
     muneca = (*vista.o, -vista((ASTA[0], 0.0, ASTA[1]))[2])
     angulos = brazo3d.alcanzar((*HOMBRO, 0.0), codo, muneca, (vista.es, vista.ew, vista.en))
