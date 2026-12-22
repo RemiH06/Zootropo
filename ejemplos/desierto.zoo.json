@@ -23,7 +23,7 @@
   {
    "id": "caminante-brazo-lejano-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-brazo-lejano.malla.json",
-   "hash": "sha256:c449a049614d21320e006da5ed30ea2b13bff9791d667dc58c5b39872dd3a06c"
+   "hash": "sha256:14ef7eb4e203361556483429d93c229f9b5c29d7b7cda35afaf41ef5a55acb00"
   },
   {
    "id": "caminante-dedos-pie-lejana",
@@ -294,7 +294,7 @@
   {
    "id": "caminante-brazo-cercano-malla",
    "ruta": "../muestras/escena/constantina-cuerpo-brazo-cercano.malla.json",
-   "hash": "sha256:df99b1c1ed5769afb68acc5f2705a440c1dc5b2d9beef8ba7f3191f13a20d665"
+   "hash": "sha256:6d6ca7ce172820d5167c44a84f326a750157c9901fe557f1decbaa49c963dcdc"
   },
   {
    "id": "caminante-manto",

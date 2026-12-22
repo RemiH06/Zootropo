@@ -341,6 +341,32 @@ class Caminar(unittest.TestCase):
         self.assertLess(largos["biceps"], 0.8)
         self.assertGreater(largos["triceps"], 1.0)
 
+    def test_la_carne_se_aplasta_a_los_lados_y_no_se_desinfla(self):
+        """A5, Remi 2026-12-22: al doblar, la carne del pliegue se sale hacia los lados (más
+        ancha en z) y el tríceps estirado se aplasta (menos grueso adelante y atrás, más ancho
+        de lado) en vez de encogerse parejo; sin esas masas (contraprueba) el ancho no cambia."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        a = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
+        sin = lambda *quita: dict(a, musculos=[m for m in a["musculos"] if m["id"] not in quita])
+        pose = {("antebrazo", "flexion"): 150.0}
+        P = brazo3d.posada(a, pose)
+
+        def ancho(quita, ids):
+            Q = brazo3d.posada(sin(quita), pose)
+            return np.ptp(P[ids, 2]) - np.ptp(Q[ids, 2])
+        pliegue = [i for i, w, r in next(m for m in a["musculos"] if m["id"] == "pliegue")["huella"] if w > 0.5]
+        self.assertGreater(ancho("pliegue", pliegue), 2.0)  # con la masa y sin ella (la contraprueba): 5 px más ancho
+        # El tríceps: x baja (se aplasta) y z sube (se ensancha); nunca solo se encoge.
+        tri = next(m for m in a["musculos"] if m["id"] == "triceps")
+        i = [i for i, w, r in tri["huella"] if w > 0.5]
+        V, Q = np.array(a["vertices"]), brazo3d.posada(sin("triceps"), pose)
+        self.assertGreater(np.ptp(P[i, 2]) - np.ptp(Q[i, 2]), 0.2)
+        self.assertGreater(P[i, 0].mean() - Q[i, 0].mean(), 0.2)  # el lado de atrás se acerca al hueso
+        self.assertTrue(all(r[1] == 0 for _, _, r in tri["huella"]))
+        self.assertLess(np.abs(V - brazo3d.posada(a, {})).max(), 1e-9)
+
     def test_ningun_musculo_pasa_de_lo_creible(self):
         """A5, lo incómodo: en todo el rango de hombro y codo ningún músculo se acorta más
         de 40 % ni se estira más de 25 %, y el brazo lejano al caminar no tiene saltos

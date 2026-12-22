@@ -8,6 +8,11 @@ vértices de su huella se corren por su vector radial en el reposo, antes de la 
 El núcleo hace la cuenta (`volumen/musculos.rs`); aquí están la tabla, las huellas y la
 misma cuenta para `brazo3d.posada`.
 
+La carne no se desinfla: un músculo estirado se aplasta (adelgaza adelante y atrás y se
+ensancha a los lados) y la que aprieta, como la del pliegue del codo, se abulta a los lados.
+`reparto` dice cuánto de su cambio de radio va a cada eje (adelante, a los lados); el signo
+negativo ensancha cuando el radio baja.
+
 Un tope manda sobre lo que diga el largo: la anatomía de los extremos es aproximada y un
 vientre no engorda sin límite. Las cifras sin fuente van marcadas.
 """
@@ -25,7 +30,8 @@ ESTIMADO = "estimado: sin fuente"
 # hueso (`None`), el punto es de la pieza: no se mueve con la malla.
 # `cara`: hacia dónde mira la masa, en grados desde adelante hacia afuera; `ancho`: hasta
 # dónde llega a los lados; `tramo`: de qué `s` a cuál; `pico`: dónde engorda más, en
-# fracción del tramo.
+# fracción del tramo. `reparto`: (adelante, a los lados), por omisión (1, 1). El que lleva
+# `angulo` (hueso, desde, hasta) no mide un largo: crece con la flexión de ese hueso.
 MUSCULOS = {
     "biceps": dict(
         tramo=(0.20, 0.92), pico=0.5, cara=-20, ancho=65,
@@ -33,12 +39,17 @@ MUSCULOS = {
         vientre=0.8, tope=0.20, fuente=f"{BRIDGMAN}; tope {M321}; extremos {ESTIMADO}"),
     "triceps": dict(
         tramo=(0.12, 0.90), pico=0.45, cara=180, ancho=70,
-        origen=(None, -0.06, 0.03, 0.0), insercion=("antebrazo", -0.07, 1.0, 0.0), via=None,
+        origen=(None, -0.06, 0.03, 0.0), insercion=("antebrazo", -0.07, 1.0, 0.0), via=None, reparto=(1.0, -1.0),
         vientre=0.8, tope=0.20, fuente=f"{BRIDGMAN}, «acaba plano en el olécranon»; extremos {ESTIMADO}"),
     "supinador": dict(
         tramo=(0.90, 1.50), pico=0.3, cara=25, ancho=50,
         origen=("humero", 0.06, 0.72, 0.06), insercion=("radio", 0.02, 1.92, 0.03), via=("antebrazo", 0.10, 1.0, 0.05),
         vientre=0.4, tope=0.20, fuente=f"{BRIDGMAN}, «supinador largo abultado adelante bajo el codo»; extremos {ESTIMADO}"),
+    # La carne de adentro del codo, entre el brazo y el antebrazo: al doblar se aprieta y se
+    # sale hacia los lados (Remi, 2026-12-22: «debe aplastarse hacia los lados»).
+    "pliegue": dict(
+        tramo=(0.78, 1.30), pico=0.45, cara=0, ancho=85, angulo=("antebrazo", 60, 150), reparto=(0.0, 1.0),
+        vientre=1.0, tope=0.25, fuente=f"{ESTIMADO}: la ganancia y el ángulo en que empieza"),
 }
 
 
@@ -49,6 +60,14 @@ def cambio(rho, vientre, tope):
         return 0.0
     v = max(0.25, 1.0 + (rho - 1.0) / vientre)
     return min(max(1.0 / math.sqrt(v) - 1.0, -tope), tope)
+
+
+def por_flexion(m, grados):
+    """Lo que cambia el radio de una masa `angulo` con la flexión de su hueso (`PorAngulo`
+    del núcleo): de 0 a `tope`, suave."""
+    _, desde, hasta = m["angulo"]
+    t = min(max((grados - desde) / (hasta - desde), 0.0), 1.0)
+    return m["tope"] * t * t * (3 - 2 * t)
 
 
 def _y(s, l1, l2):
@@ -87,7 +106,8 @@ def huella(V, l1, l2, m):
     d = (fi - m["cara"] + 180) % 360 - 180
     ancho = np.where(np.abs(d) < m["ancho"], np.cos(np.pi / 2 * d / m["ancho"]) ** 2, 0.0)
     w = np.where(dentro, largo * ancho, 0.0)
-    return [[int(i), round(float(w[i]), 3), [round(float(rx[i]), 2), 0.0, round(float(rz[i]), 2)]] for i in np.flatnonzero(w > 0.02)]
+    gx, gz = m.get("reparto", (1.0, 1.0))
+    return [[int(i), round(float(w[i]), 3), [round(float(rx[i] * gx), 2), 0.0, round(float(rz[i] * gz), 2)]] for i in np.flatnonzero(w > 0.02)]
 
 
 def asset(V, l1, l2):
@@ -97,8 +117,10 @@ def asset(V, l1, l2):
         def ancla(e):
             hueso, punto = _punto(e, l1, l2)
             return dict(**({"hueso": hueso} if hueso else {}), punto=[round(float(p), 2) for p in punto])
-        salida.append(dict(
-            id=nombre, origen=ancla(m["origen"]), insercion=ancla(m["insercion"]),
-            **({"via": ancla(m["via"])} if m["via"] else {}),
-            vientre=m["vientre"], tope=m["tope"], huella=huella(V, l1, l2, m)))
+        if "angulo" in m:
+            hueso, desde, hasta = m["angulo"]
+            extremos = dict(por_angulo=dict(hueso=hueso, desde=desde, hasta=hasta))
+        else:
+            extremos = dict(origen=ancla(m["origen"]), insercion=ancla(m["insercion"]), **({"via": ancla(m["via"])} if m["via"] else {}))
+        salida.append(dict(id=nombre, **extremos, vientre=m["vientre"], tope=m["tope"], huella=huella(V, l1, l2, m)))
     return salida

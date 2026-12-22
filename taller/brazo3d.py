@@ -20,7 +20,7 @@ from taller.figura import ANTEBRAZO, BRAZO
 from taller.manos import engrosar
 
 DATOS = Path(__file__).with_name("datos") / "brazo-derecho.json"
-AUXILIAR = 0.14  # el hueso auxiliar del codo reparte el giro a esta distancia (en húmeros) de cada lado
+AUXILIAR = 0.30  # el hueso auxiliar del codo reparte el giro a esta distancia (en húmeros) de cada lado: con 0.14 la punta salía en filos
 CORTE = 0.25  # hasta aquí (del húmero) la malla sigue pegada al cuerpo: el hombro se cierra aparte
 EN_MANO = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # (s, w, n) en columnas: abajo, adelante, afuera
 
@@ -269,6 +269,8 @@ def largos(asset_, angulos, mundo=None):
     llevado = lambda hueso, p: mundo[hueso][0] @ p + mundo[hueso][1] if hueso else p
     salida = {}
     for m in asset_.get("musculos", []):
+        if "por_angulo" in m:
+            continue
         puntos = [m[k] for k in ("origen", "via", "insercion") if k in m]
         camino = lambda f: sum(np.linalg.norm(f(a) - f(b)) for a, b in zip(puntos, puntos[1:]))
         salida[m["id"]] = camino(lambda e: llevado(e.get("hueso"), np.array(e["punto"], float))) / camino(lambda e: np.array(e["punto"], float))
@@ -282,7 +284,11 @@ def posada(asset_, angulos):
     mundo = _mundo(asset_, angulos)
     base = V.copy()
     for m in asset_.get("musculos", []):
-        d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
+        if "por_angulo" in m:
+            a = m["por_angulo"]
+            d = musculos.por_flexion(dict(angulo=(a["hueso"], a["desde"], a["hasta"]), tope=m["tope"]), angulos.get((a["hueso"], "flexion"), 0.0))
+        else:
+            d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
         if d:
             for i, w, r in m["huella"]:
                 base[i] += w * d * np.array(r)
