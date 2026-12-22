@@ -9,7 +9,8 @@ El núcleo hace la cuenta (`volumen/musculos.rs`); aquí están la tabla, las hu
 misma cuenta para `brazo3d.posada`.
 
 La carne no se desinfla: un músculo estirado se aplasta (adelgaza adelante y atrás y se
-ensancha a los lados) y la que aprieta, como la del pliegue del codo, se abulta a los lados.
+ensancha a los lados). La que aprieta en el pliegue del codo no es un músculo sino un
+choque entre la del brazo y la del antebrazo: es el contacto de `brazo3d`.
 `reparto` dice cuánto de su cambio de radio va a cada eje (adelante, a los lados); el signo
 negativo ensancha cuando el radio baja.
 
@@ -30,8 +31,9 @@ ESTIMADO = "estimado: sin fuente"
 # hueso (`None`), el punto es de la pieza: no se mueve con la malla.
 # `cara`: hacia dónde mira la masa, en grados desde adelante hacia afuera; `ancho`: hasta
 # dónde llega a los lados; `tramo`: de qué `s` a cuál; `pico`: dónde engorda más, en
-# fracción del tramo. `reparto`: (adelante, a los lados), por omisión (1, 1). El que lleva
-# `angulo` (hueso, desde, hasta) no mide un largo: crece con la flexión de ese hueso.
+# fracción del tramo. `reparto`: (adelante, a los lados), por omisión (1, 1). `esfera`: la
+# `s` de un centro (la cabeza del húmero): arriba de él el vector radial sale de ese punto
+# y no del eje, para que la tapa del hombro se abombe hacia arriba y no solo de lado.
 MUSCULOS = {
     "biceps": dict(
         tramo=(0.20, 0.92), pico=0.5, cara=-20, ancho=65,
@@ -45,11 +47,23 @@ MUSCULOS = {
         tramo=(0.90, 1.50), pico=0.3, cara=25, ancho=50,
         origen=("humero", 0.06, 0.72, 0.06), insercion=("radio", 0.02, 1.92, 0.03), via=("antebrazo", 0.10, 1.0, 0.05),
         vientre=0.4, tope=0.20, fuente=f"{BRIDGMAN}, «supinador largo abultado adelante bajo el codo»; extremos {ESTIMADO}"),
-    # La carne de adentro del codo, entre el brazo y el antebrazo: al doblar se aprieta y se
-    # sale hacia los lados (Remi, 2026-12-22: «debe aplastarse hacia los lados»).
-    "pliegue": dict(
-        tramo=(0.78, 1.30), pico=0.45, cara=0, ancho=85, angulo=("antebrazo", 60, 150), reparto=(0.0, 1.0),
-        vientre=1.0, tope=0.25, fuente=f"{ESTIMADO}: la ganancia y el ángulo en que empieza"),
+    # El deltoides en tres: cada parte se acorta con un movimiento del hombro (la de adelante
+    # al flexionar, la de en medio al abducir, la de atrás al extender). Salen de la
+    # clavícula, el acromion y la espina del omóplato (la pieza: el tronco) y se insertan
+    # juntas a 0.42 del largo del húmero. En recta: un punto de paso atado al húmero sobre
+    # la cabeza gira con él y deja a la de en medio igual al abducir (ρ 0.98 a 90°).
+    "deltoides-anterior": dict(
+        tramo=(-0.22, 0.48), pico=0.35, cara=40, ancho=55, esfera=0.0,
+        origen=(None, 0.10, -0.10, 0.06), insercion=("humero", 0.03, 0.42, 0.09), via=None,
+        vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}, «el deltoides cubre el hombro como una charretera»; extremos {ESTIMADO}"),
+    "deltoides-medio": dict(
+        tramo=(-0.22, 0.48), pico=0.35, cara=95, ancho=55, esfera=0.0,
+        origen=(None, 0.0, -0.13, 0.12), insercion=("humero", 0.02, 0.42, 0.10), via=None,
+        vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}; extremos {ESTIMADO}"),
+    "deltoides-posterior": dict(
+        tramo=(-0.22, 0.48), pico=0.35, cara=150, ancho=55, esfera=0.0,
+        origen=(None, -0.10, -0.10, 0.06), insercion=("humero", 0.0, 0.42, 0.09), via=None,
+        vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}; extremos {ESTIMADO}"),
 }
 
 
@@ -60,14 +74,6 @@ def cambio(rho, vientre, tope):
         return 0.0
     v = max(0.25, 1.0 + (rho - 1.0) / vientre)
     return min(max(1.0 / math.sqrt(v) - 1.0, -tope), tope)
-
-
-def por_flexion(m, grados):
-    """Lo que cambia el radio de una masa `angulo` con la flexión de su hueso (`PorAngulo`
-    del núcleo): de 0 a `tope`, suave."""
-    _, desde, hasta = m["angulo"]
-    t = min(max((grados - desde) / (hasta - desde), 0.0), 1.0)
-    return m["tope"] * t * t * (3 - 2 * t)
 
 
 def _y(s, l1, l2):
@@ -102,12 +108,13 @@ def huella(V, l1, l2, m):
     largo = np.sin(math.pi * np.clip(u, 0, 1) ** gamma)
     rx = V[:, 0] - np.interp(V[:, 1], ys, xc)
     rz = V[:, 2] - np.interp(V[:, 1], ys, zc)
+    ry = np.minimum(V[:, 1] - _y(m["esfera"], l1, l2), 0.0) if "esfera" in m else np.zeros(len(V))
     fi = np.degrees(np.arctan2(rz, rx))
     d = (fi - m["cara"] + 180) % 360 - 180
     ancho = np.where(np.abs(d) < m["ancho"], np.cos(np.pi / 2 * d / m["ancho"]) ** 2, 0.0)
     w = np.where(dentro, largo * ancho, 0.0)
     gx, gz = m.get("reparto", (1.0, 1.0))
-    return [[int(i), round(float(w[i]), 3), [round(float(rx[i] * gx), 2), 0.0, round(float(rz[i] * gz), 2)]] for i in np.flatnonzero(w > 0.02)]
+    return [[int(i), round(float(w[i]), 3), [round(float(rx[i] * gx), 2), round(float(ry[i]), 2), round(float(rz[i] * gz), 2)]] for i in np.flatnonzero(w > 0.02)]
 
 
 def asset(V, l1, l2):
@@ -117,10 +124,6 @@ def asset(V, l1, l2):
         def ancla(e):
             hueso, punto = _punto(e, l1, l2)
             return dict(**({"hueso": hueso} if hueso else {}), punto=[round(float(p), 2) for p in punto])
-        if "angulo" in m:
-            hueso, desde, hasta = m["angulo"]
-            extremos = dict(por_angulo=dict(hueso=hueso, desde=desde, hasta=hasta))
-        else:
-            extremos = dict(origen=ancla(m["origen"]), insercion=ancla(m["insercion"]), **({"via": ancla(m["via"])} if m["via"] else {}))
+        extremos = dict(origen=ancla(m["origen"]), insercion=ancla(m["insercion"]), **({"via": ancla(m["via"])} if m["via"] else {}))
         salida.append(dict(id=nombre, **extremos, vientre=m["vientre"], tope=m["tope"], huella=huella(V, l1, l2, m)))
     return salida

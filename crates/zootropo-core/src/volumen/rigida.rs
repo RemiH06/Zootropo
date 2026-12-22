@@ -3,6 +3,7 @@
 //! proyectada de frente, y todo lo demás del muñeco (giro, profundidad, luz, contorno)
 //! la trata como a cualquier pieza.
 
+use super::contacto::{Choque, Contacto};
 use super::huesos::{Angulos, Esqueleto, Hueso};
 use super::musculos::Musculo;
 use super::pose::normalizar;
@@ -27,6 +28,9 @@ struct Archivo {
     /// Los músculos que cambian su carne con la pose (ver `musculos`).
     #[serde(default)]
     musculos: Vec<Musculo>,
+    /// Donde la carne de dos huesos choca al doblar (ver `contacto`).
+    #[serde(default)]
+    contactos: Vec<Contacto>,
 }
 
 /// La malla lista: triángulos orientados hacia afuera y normal por vértice.
@@ -35,6 +39,7 @@ pub struct MallaRigida {
     pub(super) normales: Vec<[f64; 3]>,
     pub(super) triangulos: Vec<[u32; 3]>,
     pub esqueleto: Esqueleto,
+    choques: Vec<Choque>,
 }
 
 /// Más que esto no es una pieza, es un error de archivo.
@@ -78,8 +83,18 @@ impl MallaRigida {
         if let Some(t) = a.triangulos.iter().find(|t| t.iter().any(|&i| i as usize >= n)) {
             return Err(error!("malla: el triángulo {t:?} usa un vértice que no existe"));
         }
+        let esqueleto = Esqueleto::nuevo(a.huesos, a.musculos, n).map_err(|e| error!("malla: {e}"))?;
+        let choques = a
+            .contactos
+            .into_iter()
+            .map(|c| {
+                let id = c.id.clone();
+                Choque::nuevo(c, |h| esqueleto.indice(h), &a.vertices, &a.triangulos).map_err(|e| error!("malla: contacto «{id}»: {e}"))
+            })
+            .collect::<Result<Vec<_>>>()?;
         Ok(MallaRigida {
-            esqueleto: Esqueleto::nuevo(a.huesos, a.musculos, n).map_err(|e| error!("malla: {e}"))?,
+            esqueleto,
+            choques,
             ..MallaRigida::nueva(a.vertices, a.triangulos, a.centro)
         })
     }
@@ -115,12 +130,16 @@ impl MallaRigida {
             vertices,
             triangulos,
             esqueleto: Esqueleto::default(),
+            choques: Vec::new(),
         }
     }
 
     /// Lugar y normal de cada vértice con los huesos en `angulos`.
     pub(super) fn posar(&self, angulos: &[Angulos]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
-        let v = self.esqueleto.posar(&self.vertices, angulos);
+        let (mut v, mundo) = self.esqueleto.posar_con_mundo(&self.vertices, angulos);
+        for c in &self.choques {
+            c.aplicar(&mut v, &mundo);
+        }
         let n = normales(&v, &self.triangulos);
         (v, n)
     }

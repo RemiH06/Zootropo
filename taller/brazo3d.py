@@ -20,6 +20,16 @@ from taller.figura import ANTEBRAZO, BRAZO
 from taller.manos import engrosar
 
 DATOS = Path(__file__).with_name("datos") / "brazo-derecho.json"
+# El contacto del codo (A5): la carne del brazo y la del antebrazo que se juntan al doblar.
+# `franja`: hasta dónde, en húmeros de cada lado del codo, hay carne que puede chocar
+# (a 150° la cara del antebrazo cruza la bisectriz hasta unos 3.7 radios del codo);
+# `ensancha`: cuánto de lo hundido sale de lado; `suaviza`: vueltas de reparto a la orilla.
+CONTACTO = dict(franja=0.75, ensancha=1.0, suaviza=20)
+# La piel sobre el olécranon (A5): va pegada al cúbito, así que gira con el antebrazo
+# entero; el auxiliar la lleva solo en la transición hacia el tríceps. En húmeros desde el
+# codo: `auxiliar` (de dónde a dónde pasa del húmero al auxiliar) y `cubito` (del auxiliar
+# al antebrazo); `atras`: qué tan atrás empieza y acaba, en fracción del grueso de atrás.
+OLECRANON = dict(auxiliar=(-0.18, -0.10), cubito=(-0.10, -0.03), atras=(0.3, 0.8))
 AUXILIAR = 0.30  # el hueso auxiliar del codo reparte el giro a esta distancia (en húmeros) de cada lado: con 0.14 la punta salía en filos
 CORTE = 0.25  # hasta aquí (del húmero) la malla sigue pegada al cuerpo: el hombro se cierra aparte
 EN_MANO = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # (s, w, n) en columnas: abajo, adelante, afuera
@@ -114,11 +124,17 @@ def _anchos(V, T, ys):
     return np.array(salida).T
 
 
+def _suave(x, a, b):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 @functools.cache
-def malla(l1, l2, mano, auxiliar=AUXILIAR):
+def malla(l1, l2, mano, auxiliar=AUXILIAR, olecranon=True):
     """(vértices, triángulos, huesos) de un brazo derecho con el hombro en el origen: `l1` y
     `l2`, los largos de húmero y antebrazo, y `mano`, el de la mano, en pixeles.
-    `auxiliar`: la franja del codo en que lo reparte el hueso auxiliar (0, sin él)."""
+    `auxiliar`: la franja del codo en que lo reparte el hueso auxiliar (0, sin él);
+    `olecranon`: si la piel de atrás del codo va con el cúbito (`OLECRANON`)."""
     R, Vm, T, Hm, P, b = _derecho()
     # Lo largo, a los largos del dibujo; lo ancho, a su silueta; el fondo, en proporción.
     A = R * l1
@@ -178,6 +194,20 @@ def malla(l1, l2, mano, auxiliar=AUXILIAR):
     codo = m * sum(W[k] for k in del_brazo)
     for k in del_brazo:
         W[k] = W[k] * (1 - m)
+    if olecranon and auxiliar:
+        # Atrás del codo: del húmero al auxiliar y del auxiliar al cúbito, a lo alto.
+        y, x = V[usados][:, 1], V[usados][:, 0]
+        atras = _perfil(y, l1, l2)[1]
+        b = _suave(-x / atras, *OLECRANON["atras"])
+        t = (y - l1) / l1
+        a, f = _suave(t, *OLECRANON["auxiliar"]), _suave(t, *OLECRANON["cubito"])
+        hum = W["upperarm01.R"] + W["upperarm02.R"]
+        S = hum + codo + W["lowerarm01.R"]
+        parte = np.where(hum > 0, W["upperarm01.R"] / np.where(hum > 0, hum, 1), 0.0)
+        hum = (1 - b) * hum + b * S * (1 - a)
+        codo = (1 - b) * codo + b * S * a * (1 - f)
+        W["lowerarm01.R"] = (1 - b) * W["lowerarm01.R"] + b * S * a * f
+        W["upperarm01.R"], W["upperarm02.R"] = hum * parte, hum * (1 - parte)
     peso = lambda *ks: [(i, w) for i, w in enumerate(sum(W[k] for k in ks))]
     muneca = np.array([0.0, l1 + l2, 0.0])
     huesos = [
@@ -194,10 +224,23 @@ def malla(l1, l2, mano, auxiliar=AUXILIAR):
     return V[usados], lugar[T], huesos
 
 
-def asset(l1, l2, mano, hombro, izquierdo=False, auxiliar=AUXILIAR, carne=True):
+def contacto(V, l1, franja, ensancha, suaviza):
+    """El contacto del codo de un brazo derecho en reposo: la carne de adelante (la de atrás
+    no llega al plano) a `franja` húmeros del codo, del húmero arriba y del antebrazo abajo."""
+    x, y, z = V.T
+    cerca = (np.abs(y - l1) < franja * l1) & (x > 0)
+    en_codo = np.abs(y - l1) < 0.05 * l1
+    radio = float(np.abs(z[en_codo]).max())
+    return dict(id="codo", proximal="humero", distal="antebrazo", punto=[0.0, l1, 0.0],
+                hacia_proximal=[0.0, -1.0, 0.0], hacia_distal=[0.0, 1.0, 0.0],
+                ensancha=ensancha, radio=round(radio, 2), suaviza=suaviza,
+                lados=[[int(i), 1 if y[i] < l1 else -1] for i in np.flatnonzero(cerca)])
+
+
+def asset(l1, l2, mano, hombro, izquierdo=False, auxiliar=AUXILIAR, carne=True, choque=CONTACTO, olecranon=True):
     """El asset `malla` del núcleo con el hombro en `hombro`. El izquierdo es el espejo:
     lo que está adelante sigue adelante y el fondo se voltea."""
-    V, T, huesos = malla(l1, l2, mano, auxiliar)
+    V, T, huesos = malla(l1, l2, mano, auxiliar, olecranon)
     lado = np.array([1.0, 1.0, -1.0 if izquierdo else 1.0])
     pon = lambda p: (np.asarray(p) * lado + [hombro[0], hombro[1], 0.0]).round(2).tolist()
     giro = lambda g: dict(g, eje=[x * y or 0.0 for x, y in zip(g["eje"], (-1, -1, 1) if izquierdo else (1, 1, 1))])
@@ -207,9 +250,14 @@ def asset(l1, l2, mano, hombro, izquierdo=False, auxiliar=AUXILIAR, carne=True):
             if e in m:
                 m[e]["punto"] = pon(m[e]["punto"])
         m["huella"] = [[i, w, (np.asarray(r) * lado).round(2).tolist()] for i, w, r in m["huella"]]
+    contactos = []
+    if choque:
+        c = contacto(V, l1, **choque)
+        c["punto"] = pon(c["punto"])
+        contactos.append(c)
     return dict(vertices=pon(V), triangulos=T.tolist(),
                 huesos=[{k: giro(v) if k in ("flexion", "abduccion", "torsion") else pon(v) if k == "cabeza" else v for k, v in h.items()} for h in huesos],
-                musculos=cuerpos)
+                musculos=cuerpos, contactos=contactos)
 
 
 def alcanzar(hombro, codo, muneca, mano):
@@ -269,8 +317,6 @@ def largos(asset_, angulos, mundo=None):
     llevado = lambda hueso, p: mundo[hueso][0] @ p + mundo[hueso][1] if hueso else p
     salida = {}
     for m in asset_.get("musculos", []):
-        if "por_angulo" in m:
-            continue
         puntos = [m[k] for k in ("origen", "via", "insercion") if k in m]
         camino = lambda f: sum(np.linalg.norm(f(a) - f(b)) for a, b in zip(puntos, puntos[1:]))
         salida[m["id"]] = camino(lambda e: llevado(e.get("hueso"), np.array(e["punto"], float))) / camino(lambda e: np.array(e["punto"], float))
@@ -284,11 +330,7 @@ def posada(asset_, angulos):
     mundo = _mundo(asset_, angulos)
     base = V.copy()
     for m in asset_.get("musculos", []):
-        if "por_angulo" in m:
-            a = m["por_angulo"]
-            d = musculos.por_flexion(dict(angulo=(a["hueso"], a["desde"], a["hasta"]), tope=m["tope"]), angulos.get((a["hueso"], "flexion"), 0.0))
-        else:
-            d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
+        d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
         if d:
             for i, w, r in m["huella"]:
                 base[i] += w * d * np.array(r)
@@ -307,4 +349,56 @@ def posada(asset_, angulos):
             w = w / suma[i]
             np.add.at(salida, i, w[:, None] * (base[i] @ R.T + t))
             np.add.at(resto, i, -w)
-    return salida + np.maximum(resto, 0.0)[:, None] * base
+    salida = salida + np.maximum(resto, 0.0)[:, None] * base
+    for c in asset_.get("contactos", []):
+        aplastar(salida, c, V, asset_["triangulos"], mundo)
+    return salida
+
+
+def _de_lado(r, d):
+    return r - np.outer(r @ d, d) if r.ndim == 2 else r - (r @ d) * d
+
+
+def aplastar(P, c, V, triangulos, mundo):
+    """El contacto `c` sobre los vértices ya posados `P` (`V`, los del reposo), como el
+    núcleo (`contacto.rs`): la carne de adentro que la piel metió hacia el hueso vuelve a su
+    grosor de reposo, hacia afuera de su hueso; lo que cruzó la bisectriz al lado del otro
+    hueso vuelve a ella y sale de lado."""
+    (Rp, tp), (Rd, _) = mundo[c["proximal"]], mundo[c["distal"]]
+    unit = lambda v: v / np.linalg.norm(v)
+    centro = Rp @ np.array(c["punto"], float) + tp
+    u, v = unit(Rp @ np.array(c["hacia_proximal"], float)), unit(Rd @ np.array(c["hacia_distal"], float))
+    eje = np.cross(u, v)
+    if eje @ eje < 1e-12:
+        return
+    eje, adentro, normal = unit(eje), unit(u + v), unit(u - v)
+    ids = np.array([i for i, _ in c["lados"]], int)
+    lado = np.array([s for _, s in c["lados"]], float)
+    up, ud = (unit(np.array(c[k], float)) for k in ("hacia_proximal", "hacia_distal"))
+    r0 = V[ids] - np.array(c["punto"], float)
+    grosor = np.linalg.norm(np.where(lado[:, None] > 0, _de_lado(r0, up), _de_lado(r0, ud)), axis=1)
+    r = P[ids] - centro
+    dentro = r @ adentro > 0
+    vuelve = np.zeros_like(r)
+    for k in np.flatnonzero(dentro):
+        p = _de_lado(r[k], u if lado[k] > 0 else v)
+        l = np.linalg.norm(p)
+        if 1e-9 <= l < grosor[k]:
+            vuelve[k] = p * (grosor[k] - l) / l
+    r = r + vuelve
+    hundido = np.where(dentro, -(r @ normal) * lado, 0.0)
+    hundido = np.maximum(hundido, 0.0)
+    empuje = hundido * lado
+    sale = c["ensancha"] * hundido * np.clip(r @ eje / c["radio"], -1, 1)
+    lugar = {int(i): k for k, i in enumerate(ids)}
+    vecinos = [set() for _ in ids]
+    for t in triangulos:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            if a in lugar and b in lugar:
+                vecinos[lugar[a]].add(lugar[b])
+                vecinos[lugar[b]].add(lugar[a])
+    vecinos = [sorted(vs) for vs in vecinos]
+    for _ in range(c.get("suaviza", 0)):
+        antes = sale.copy()
+        sale = np.array([0.5 * antes[k] + 0.5 * antes[vs].mean() if vs else antes[k] for k, vs in enumerate(vecinos)])
+    P[ids] += vuelve + empuje[:, None] * normal + sale[:, None] * eje

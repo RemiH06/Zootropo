@@ -15,6 +15,7 @@
 //!   vinilo; `acabado`, la del pintado, con las pinceladas de `pincel`.
 
 pub mod acabado;
+mod contacto;
 mod franja;
 mod huesos;
 mod inflado;

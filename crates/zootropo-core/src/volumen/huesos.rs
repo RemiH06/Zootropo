@@ -65,7 +65,9 @@ pub(crate) fn limite_valido(l: [f64; 2]) -> bool {
     l.iter().all(|v| v.is_finite()) && l[0] <= 0.0 && 0.0 <= l[1]
 }
 
-type Matriz = [[f64; 3]; 3];
+pub(super) type Matriz = [[f64; 3]; 3];
+/// Dónde quedó cada hueso en una pose: (giro, traslado) del reposo a ella.
+pub(super) type Lugares = Vec<(Matriz, [f64; 3])>;
 
 const IDENTIDAD: Matriz = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
@@ -73,7 +75,7 @@ fn por(a: &Matriz, b: &Matriz) -> Matriz {
     [0, 1, 2].map(|i| [0, 1, 2].map(|j| a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j]))
 }
 
-fn aplicar(m: &Matriz, v: [f64; 3]) -> [f64; 3] {
+pub(super) fn aplicar(m: &Matriz, v: [f64; 3]) -> [f64; 3] {
     [0, 1, 2].map(|i| m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2])
 }
 
@@ -114,8 +116,6 @@ struct Puesto {
     origen: Option<usize>,
     insercion: Option<usize>,
     via: Option<usize>,
-    /// El hueso cuya flexión lo mueve, si es de los que se mueven por ángulo.
-    angulo: Option<usize>,
     largo0: f64,
 }
 
@@ -123,10 +123,7 @@ impl Puesto {
     /// Su largo con el reposo llevado por `mundo`: la recta, o pasando por `via`.
     fn largo(&self, mundo: &[(Matriz, [f64; 3])]) -> f64 {
         let m = &self.musculo;
-        let (Some(origen), Some(insercion)) = (&m.origen, &m.insercion) else {
-            return 1.0;
-        };
-        let (o, i) = (llevado(self.origen, origen.punto, mundo), llevado(self.insercion, insercion.punto, mundo));
+        let (o, i) = (llevado(self.origen, m.origen.punto, mundo), llevado(self.insercion, m.insercion.punto, mundo));
         match &m.via {
             None => distancia(o, i),
             Some(v) => {
@@ -223,29 +220,16 @@ impl Esqueleto {
                     .map(Some)
                     .ok_or_else(|| e(&format!("no hay el hueso «{id}»"))),
             };
-            let (origen, insercion) = match (&m.origen, &m.insercion) {
-                (Some(o), Some(i)) => (busca(o)?, busca(i)?),
-                _ => (None, None),
-            };
+            let (origen, insercion) = (busca(&m.origen)?, busca(&m.insercion)?);
             let via = m.via.as_ref().map_or(Ok(None), busca)?;
-            let angulo = match &m.por_angulo {
-                None => None,
-                Some(a) => Some(
-                    huesos
-                        .iter()
-                        .position(|h| h.id == a.hueso && h.flexion.is_some())
-                        .ok_or_else(|| e(&format!("no hay el hueso «{}» con flexión", a.hueso)))?,
-                ),
+            let largo0 = match &m.via {
+                None => distancia(m.origen.punto, m.insercion.punto),
+                Some(v) => distancia(m.origen.punto, v.punto) + distancia(v.punto, m.insercion.punto),
             };
-            let largo0 = match (&m.origen, &m.insercion, &m.via) {
-                (Some(o), Some(i), None) => distancia(o.punto, i.punto),
-                (Some(o), Some(i), Some(v)) => distancia(o.punto, v.punto) + distancia(v.punto, i.punto),
-                _ => 1.0,
-            };
-            if m.por_angulo.is_none() && largo0 < 1e-6 {
+            if largo0 < 1e-6 {
                 return Err(e("el origen y la inserción están en el mismo punto"));
             }
-            puestos.push(Puesto { musculo: m, origen, insercion, via, angulo, largo0 });
+            puestos.push(Puesto { musculo: m, origen, insercion, via, largo0 });
         }
         for (v, w) in huesos.iter_mut().flat_map(|h| &mut h.pesos) {
             *w /= suma[*v as usize].max(1.0);
@@ -285,7 +269,13 @@ impl Esqueleto {
     }
 
     /// Los vértices con cada hueso en sus `angulos` (uno por hueso, ya recortados).
+    #[cfg(test)]
     pub(super) fn posar(&self, vertices: &[[f64; 3]], angulos: &[Angulos]) -> Vec<[f64; 3]> {
+        self.posar_con_mundo(vertices, angulos).0
+    }
+
+    /// Como `posar`, y además dónde quedó cada hueso.
+    pub(super) fn posar_con_mundo(&self, vertices: &[[f64; 3]], angulos: &[Angulos]) -> (Vec<[f64; 3]>, Lugares) {
         // Los auxiliares hacen su fracción de la flexión que ya trae el hueso al que siguen.
         let angulos: Cow<[Angulos]> = if self.sigue.iter().any(Option::is_some) {
             let mut a = angulos.to_vec();
@@ -298,7 +288,7 @@ impl Esqueleto {
         } else {
             Cow::Borrowed(angulos)
         };
-        let mut mundo: Vec<(Matriz, [f64; 3])> = Vec::with_capacity(self.huesos.len());
+        let mut mundo: Lugares = Vec::with_capacity(self.huesos.len());
         for ((h, padre), a) in self.huesos.iter().zip(&self.padres).zip(angulos.iter()) {
             let r = h.local(a);
             let rc = aplicar(&r, h.cabeza);
@@ -319,10 +309,7 @@ impl Esqueleto {
             let mut base = vertices.to_vec();
             for p in &self.musculos {
                 let m = &p.musculo;
-                let cambio = match p.angulo {
-                    Some(i) => m.por_flexion(angulos[i][0]),
-                    None => m.cambio(p.largo(&mundo) / p.largo0),
-                };
+                let cambio = m.cambio(p.largo(&mundo) / p.largo0);
                 if cambio != 0.0 {
                     for &(i, w, r) in &m.huella {
                         for k in 0..3 {
@@ -346,7 +333,7 @@ impl Esqueleto {
                 }
             }
         }
-        salida
+        (salida, mundo)
     }
 }
 
