@@ -482,6 +482,84 @@ class Caminar(unittest.TestCase):
         self.assertLess(math.dist(codo[:2], c.CODO_CERCANO), 0.5)
         self.assertLess(math.dist(puno, (*c.en_asta(c.AGARRE), 0.0)), 0.5)
 
+    def test_el_puno_sigue_al_asta_al_caminar(self):
+        """El asta se mece en el hombro con el paso y el puño la sigue: en cada cuadro de la
+        caminata el agarre queda en el asta girada, a menos de 0.1 px (el brazo quieto, la
+        contraprueba, se sale más de 1 px). El meneo va dos veces por ciclo y con la fase
+        del sube y baja: en lo más bajo de la cadera el hombro acelera hacia arriba y la
+        cabeza de la guadaña se queda abajo (giro negativo)."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        angulos, l2 = c.agarre()
+        malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["cercano"], c.HOMBRO)
+        cabeza = {h["id"]: h["cabeza"] for h in malla["huesos"]}
+        s, n = np.array([0, 1, 0]), np.array([0, 0, 1])
+        punto = cabeza["mano"] + c.MANOS["cercano"] * (manos.ASTA[0] * s + manos.ASTA[1] * n)
+        marca = dict(malla, vertices=[punto], musculos=[], contactos=[],
+                     huesos=[dict(h, pesos=[[0, 1]] if h["id"] == "mano" else []) for h in malla["huesos"]])
+        pistas = c.caminar(c.CAMINATA.ciclo, FPS)
+        asta = next(p for p in pistas if p["pieza"] == "asta" and p["parametro"] == "rotacion")["keyframes"]
+        carga = {(p["hueso"], p["parametro"]): p["keyframes"] for p in pistas if p["pieza"] == "brazo-cercano"}
+        fijo = {**angulos}
+        peor, quieto = 0.0, 0.0
+        for i, k in enumerate(asta):
+            g = math.radians(k["valor"])
+            R = np.array([[math.cos(g), -math.sin(g)], [math.sin(g), math.cos(g)]])
+            donde = np.array(c.HOMBRO) + R @ (np.array(c.en_asta(c.AGARRE)) - c.HOMBRO)
+            pose = {**fijo, **{q: v[min(i, len(v) - 1)]["valor"] for q, v in carga.items()}}
+            peor = max(peor, math.dist(brazo3d.posada(marca, pose)[0][:2], donde))
+            quieto = max(quieto, math.dist(brazo3d.posada(marca, fijo)[0][:2], donde))
+        self.assertLess(peor, 0.1)
+        self.assertGreater(quieto, 1.0)
+        valores = [k["valor"] for k in asta]
+        self.assertLess(c.mece_asta(0.0), -0.5)  # la cadera, en lo más bajo en la fase 0
+        self.assertAlmostEqual(c.mece_asta(0.1), c.mece_asta(0.6), places=6)  # dos por ciclo
+        self.assertLessEqual(max(map(abs, valores)), c.MECE_ASTA + 1e-9)
+
+    def test_la_mano_suelta_cuelga_como_pendulo(self):
+        """La mano suelta va atrás del antebrazo en todo el ciclo (de 8° a 16° con el
+        resorte de la lámina 13) y casi en fase con él: el máximo de su mecido en el mundo
+        cae a menos de 0.06 ciclo del máximo del antebrazo (antes, con la mano «tarde»,
+        caía 0.30 antes). Las pistas posadas dan esos grados en la imagen, a 0.3°. Con una
+        muñeca rígida (la contraprueba) la mano no se aparta ni 2°."""
+        import numpy as np
+        from unittest import mock
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        cam = c.CAMINATA
+        l2 = math.dist(c.CODO_LEJANO, c.MANO_LEJANA)
+        malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["lejano"], (0, 0), izquierdo=True)
+        largo = c.HUMERO + l2
+        # Dos puntos en el radio y uno en la mano, sin piel, para leer hacia dónde apuntan.
+        marca = dict(malla, vertices=[[0, largo - 40, 0], [0, largo, 0], [0, largo + 40, 0]], musculos=[], contactos=[],
+                     huesos=[dict(h, pesos={"radio": [[0, 1], [1, 1]], "mano": [[2, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
+        huesos = {(p["hueso"], p["parametro"]): [k["valor"] for k in p["keyframes"]] for p in c.caminar(cam.ciclo, FPS) if p["pieza"] == "brazo-lejano"}
+
+        def doblez(pose):
+            a, b, m = brazo3d.posada(marca, pose)[:, :2]
+            ang = lambda p, q: math.degrees(math.atan2(q[0] - p[0], q[1] - p[1]))
+            return ang(b, m) - ang(a, b)
+        n = round(cam.ciclo * FPS)
+        for i in range(0, n, 3):
+            pose = {q: v[min(i, len(v) - 1)] for q, v in huesos.items()}
+            recta = doblez({**pose, ("mano", "abduccion"): 0.0})
+            self.assertAlmostEqual(doblez(pose) - recta, c.muneca(i / n), delta=0.3)
+        m = c._muneca()
+        self.assertLess(m.max(), -5)
+        self.assertTrue(-20 < m.mean() < -8)
+        u = np.arange(len(m)) / len(m)
+        antebrazo = np.array([cam.brazo(f)[1] for f in u])
+        cumbre = lambda s: (-np.angle(np.fft.rfft(s)[1]) / (2 * math.pi)) % 1
+        desfase = (cumbre(antebrazo + m) - cumbre(antebrazo) + 0.5) % 1 - 0.5
+        self.assertLess(abs(desfase), 0.06)
+        with mock.patch.object(c, "RESORTE", 200.0):
+            c._muneca.cache_clear()
+            try:
+                self.assertLess(np.abs(c._muneca()).max(), 2)
+            finally:
+                c._muneca.cache_clear()
+
     def test_ninguna_pista_pasa_de_su_limite(self):
         """RF-A-05: la caminata entera cabe en la tabla de límites, y cada límite dice de
         dónde sale. El núcleo recorta y avisa; aquí se ve que no tenga que hacerlo."""

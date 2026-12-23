@@ -20,7 +20,7 @@ from taller.cara import OREJA, de_perfil, oreja
 from taller.esqueleto import limitar
 from taller.figura import ANTEBRAZO, BRAZO, CUELLO, DIBUJO, HOMBRO, Figura, carne, miembro
 from taller.lienzo import Motivo, Pluma, elipse, previa, suave
-from taller.manos import ASTA, mezclar, puno
+from taller.manos import ASTA, puno
 from taller import brazo3d, cabeza3d
 from taller.calco import MUYBRIDGE, Calco
 from taller.paleta import mezcla
@@ -306,6 +306,92 @@ HUMERO = math.dist(HOMBRO, CODO_LEJANO)
 MANOS = dict(lejano=92, cercano=105)  # el largo de cada mano, como están dibujadas
 VUELTA = 25  # grados que la palma de la mano suelta ve hacia adelante
 HOMBRO_MECE = (5.0, 3.0)  # px que la clavícula lleva el hombro adelante y atrás: suelto, cargando
+# Lo más que el asta se mece sobre el trapecio, en grados (estimado, sin fuente). Lo mueve
+# el sube y baja del paso: el peso de la guadaña está lejos del hombro, atrás y arriba, y
+# al acelerar el hombro hacia arriba la cabeza se queda abajo (`mece_asta`).
+MECE_ASTA = 0.8
+
+
+@functools.cache
+def _aceleracion(n=240):
+    """La aceleración del sube y baja de la cadera en un ciclo, en `n` fases, a ±1: solo
+    su armónico del paso (dos por ciclo). Entera son golpes en cada pisada; la mano que
+    sostiene el asta los amortigua, y lo que queda es la fase."""
+    y = np.array([v for _, v in CAMINATA.claves(CAMINATA.ciclo, n / CAMINATA.ciclo)[("mueve_y", "cadera")]])[:n]
+    a = np.roll(y, -1) - 2 * y + np.roll(y, 1)  # hacia abajo, positivo
+    f = np.fft.rfft(a)
+    f[:2], f[3:] = 0, 0
+    a = np.fft.irfft(f, n)
+    return a / np.abs(a).max()
+
+
+def mece_asta(fase):
+    """Grados que gira el asta en el hombro (`rotacion`): cuando el hombro acelera hacia
+    abajo, la cabeza de la guadaña, atrás y arriba, sube (a favor de las manecillas)."""
+    a = _aceleracion()
+    n = len(a)
+    return MECE_ASTA * float(np.interp((fase % 1) * n, np.arange(n + 1), np.r_[a, a[0]]))
+
+
+# La mano suelta es un péndulo colgado de la muñeca: la jalan la gravedad, el resorte de
+# la muñeca hacia su ángulo dibujado, su amortiguamiento y la aceleración de la muñeca.
+# Del segmento de la mano de Winter (*Biomechanics and Motor Control of Human Movement*,
+# tabla 4.1, de Dempster 1955), de la muñeca al segundo nudillo: el centro de masa a 0.506
+# y el radio de giro en la muñeca a 0.587; el nudillo, a 0.75 de la punta del medio
+# (supuesto). `RESORTE` es la rigidez entre m·g·d, medida en la lámina 13 con el brazo
+# lejano contra el fondo (cuadros 2 a 6, bordes con dos umbrales): de 0.4 a 2.3, mediana
+# 1.3. `AMORTIGUA` (fracción del crítico) es estimado; cambia poco el resultado.
+RESORTE, AMORTIGUA = 1.3, 0.3
+DEDOS = 0.65  # cuánto siguen los dedos el mecido de la mano (16 y 10 de las poses de antes)
+
+
+@functools.cache
+def _muneca(n=240, ciclos=6, pasos=8):
+    """Grados de la mano respecto al antebrazo en el plano de la imagen, en `n` fases del
+    ciclo; negativos con la mano atrás. El brazo, de la lámina, en el mundo; el hombro
+    sube y baja con la cadera."""
+    cam, r = CAMINATA, np.radians
+    g, largo = 9.81 * cam.medidas.metro, 0.75 * MANOS["lejano"]
+    d, giro = 0.506 * largo, 0.587 * largo
+    u = np.arange(n) / n
+    cadera = np.array([v for _, v in cam.claves(cam.ciclo, n / cam.ciclo)[("mueve_y", "cadera")]])[:n]
+    hombro, antebrazo = r(np.array([cam.brazo(f) for f in u])).T
+    l2 = math.dist(CODO_LEJANO, MANO_LEJANA)
+    x = HUMERO * np.sin(hombro) + l2 * np.sin(antebrazo)
+    y = cadera + HUMERO * np.cos(hombro) + l2 * np.cos(antebrazo)
+    dt = cam.ciclo / n
+
+    def derivada(s, orden):
+        # Periódica y sin el ruido de las claves: seis armónicos.
+        s = (np.roll(s, -1) - np.roll(s, 1)) / (2 * dt) if orden == 1 else (np.roll(s, -1) - 2 * s + np.roll(s, 1)) / dt ** 2
+        f = np.fft.rfft(s)
+        f[7:] = 0
+        return np.fft.irfft(f, n)
+    ax, ay, va = derivada(x, 2), derivada(y, 2), derivada(antebrazo, 1)
+    inercia = giro ** 2 / d  # todo entre m·d
+    c = 2 * AMORTIGUA * math.sqrt(g * (1 + RESORTE) / inercia) * inercia
+
+    def aceleracion(j, p, v):
+        return (-g * math.sin(p) - RESORTE * g * (p - antebrazo[j]) - c * (v - va[j])
+                - (ax[j] * math.cos(p) - ay[j] * math.sin(p))) / inercia
+    p, v, h, salida = antebrazo[0], 0.0, dt / pasos, np.zeros(n)
+    for _ in range(ciclos):  # el amortiguamiento borra el arranque en menos de un ciclo
+        for j in range(n):
+            for _ in range(pasos):  # Runge-Kutta 4
+                k1 = aceleracion(j, p, v)
+                k2 = aceleracion(j, p + h / 2 * v, v + h / 2 * k1)
+                k3 = aceleracion(j, p + h / 2 * (v + h / 2 * k1), v + h / 2 * k2)
+                k4 = aceleracion(j, p + h * (v + h / 2 * k2), v + h * k3)
+                p, v = p + h * (v + h / 6 * (k1 + k2 + k3)), v + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+            salida[j] = p
+    return np.degrees(salida - antebrazo)
+
+
+def muneca(fase):
+    """La mano suelta respecto al antebrazo, en grados del plano de la imagen (`_muneca`)."""
+    m = _muneca()
+    n = len(m)
+    return float(np.interp((fase % 1) * n, np.arange(n + 1), np.r_[m, m[0]]))
 
 
 def caminar(duracion, fps, inicio=0.0):
@@ -316,7 +402,8 @@ def caminar(duracion, fps, inicio=0.0):
 
     def pon(parametro, pieza, t, v):
         k.setdefault((parametro, pieza), []).append((t, round(v, 3)))
-    huesos, suelta = {}, brazo3d.pose_de_la_mano("SUELTA")
+    huesos, carga, suelta = {}, {}, brazo3d.pose_de_la_mano("SUELTA")
+    media = -float(_muneca().mean()) / math.cos(math.radians(VUELTA))
 
     def dobla(hueso, giro, t, v):
         huesos.setdefault((hueso, giro), []).append((t, round(v, 3)))
@@ -333,32 +420,52 @@ def caminar(duracion, fps, inicio=0.0):
         hombro, antebrazo = CAMINATA.brazo(fase)
         dobla("humero", "flexion", t, hombro + INCLINA)
         dobla("antebrazo", "flexion", t, antebrazo - hombro)
-        v = CAMINATA.vaiven(fase, 0.14)  # la mano llega tarde
-        mece = mezclar("cuelga", "atras" if v < 0 else "adelante", abs(v))
-        dobla("mano", "abduccion", t, mece["mano"])
+        # La mano cuelga de la muñeca como péndulo; con la palma girada `VUELTA`, cada
+        # grado de abducción mueve cos(VUELTA) en la imagen. Los dedos se mecen con ella
+        # (0.65 de lo que se aparta de su promedio), como antes.
+        mano = -muneca(fase) / math.cos(math.radians(VUELTA))
+        dobla("mano", "abduccion", t, mano)
         for q in ("indice-1", "medio-1", "anular-1", "menique-1"):
-            dobla(q, "abduccion", t, suelta[q, "abduccion"] - mece["dedos"])
+            dobla(q, "abduccion", t, suelta[q, "abduccion"] - DEDOS * (mano - media))
         # La clavícula adelanta el hombro con el brazo; el cercano, que carga, va al revés y menos.
         pon("mueve_x", "clavicula-lejano", t, -HOMBRO_MECE[0] * CAMINATA.vaiven(fase))
         pon("mueve_x", "clavicula-cercano", t, HOMBRO_MECE[1] * CAMINATA.vaiven(fase))
-        pon("rotacion", "asta", t, 0.7 * math.sin(4 * math.pi * fase - 0.5))
+        # El asta se mece con el paso y el brazo que la carga gira con ella en el hombro.
+        asta = round(mece_asta(fase), 3)
+        pon("rotacion", "asta", t, asta)
+        for (h, g), v in agarre(asta)[0].items():
+            if (h, g) in AGARRE_ALCANZA:
+                carga.setdefault((h, g), []).append((t, round(v, 3)))
         pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
     k[("rotacion", "hoja")] = k[("rotacion", "asta")]
     quietos = {q: v for q, v in {**suelta, ("radio", "torsion"): VUELTA}.items() if q not in huesos}
     return ([pista(p, *v, pieza=q, curva="lineal") for (p, q), v in k.items()]
             + [dict(pista(g, *v, pieza="brazo-lejano", curva="lineal"), hueso=h) for (h, g), v in huesos.items()]
-            + brazo3d.pose("brazo-lejano", quietos) + brazo3d.pose("brazo-cercano", agarre()[0]))
+            + [dict(pista(g, *v, pieza="brazo-cercano", curva="lineal"), hueso=h) for (h, g), v in carga.items()]
+            + brazo3d.pose("brazo-lejano", quietos)
+            + brazo3d.pose("brazo-cercano", {q: v for q, v in agarre()[0].items() if q not in AGARRE_ALCANZA}))
+
+
+# Los ángulos de `brazo3d.alcanzar`: los que cambian cuando el asta se mece.
+AGARRE_ALCANZA = {("humero", "flexion"), ("humero", "abduccion"), ("humero", "torsion"), ("antebrazo", "flexion"),
+                  ("radio", "torsion"), ("mano", "abduccion"), ("mano", "flexion")}
 
 
 @functools.cache
-def agarre():
+def agarre(mece=0.0):
     """El brazo cercano con el puño en el asta: (ángulos por hueso, largo del antebrazo).
-    El asta va en el plano del hombro (z = 0)."""
+    El asta va en el plano del hombro (z = 0). `mece`: grados que el asta gira en el
+    hombro (`rotacion`, como el núcleo: a favor de las manecillas con y hacia abajo); el
+    brazo entero gira lo mismo alrededor del hombro, así el puño no se sale del asta."""
     antebrazo = [b - a for a, b in zip(CODO_CERCANO, MANO_CERCANA)]
     vista = puno(MANO_CERCANA, antebrazo, (en_asta(0), (CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1])), MANOS["cercano"], GIRO_PUNO, diagonal=DIAGONAL, agarre=en_asta(AGARRE))
     codo = (*CODO_CERCANO, math.sqrt(HUMERO ** 2 - math.dist(HOMBRO, CODO_CERCANO) ** 2))
     muneca = (*vista.o, -vista((ASTA[0], 0.0, ASTA[1]))[2])
-    angulos = brazo3d.alcanzar((*HOMBRO, 0.0), codo, muneca, (vista.es, vista.ew, vista.en))
+    s, c = math.sin(math.radians(mece)), math.cos(math.radians(mece))
+    gira = lambda v: (c * v[0] - s * v[1], s * v[0] + c * v[1], v[2])
+    en_hombro = lambda p: tuple(h + q for h, q in zip((*HOMBRO, 0.0), gira([p[0] - HOMBRO[0], p[1] - HOMBRO[1], p[2]])))
+    codo, muneca = en_hombro(codo), en_hombro(muneca)
+    angulos = brazo3d.alcanzar((*HOMBRO, 0.0), codo, muneca, tuple(gira(e) for e in (vista.es, vista.ew, vista.en)))
     return {**angulos, **brazo3d.pose_de_la_mano("DIAGONAL" if DIAGONAL else "AGARRE")}, math.dist(codo, muneca)
 
 

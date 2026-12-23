@@ -100,18 +100,7 @@ POSES = {
     "agarre": dict(indice=0, medio=0, anular=0, menique=0),
     "acomoda": dict(indice=-4, medio=-4, anular=-4, menique=-4),
     "tamborilea": dict(indice=-9, medio=-9, anular=-9, menique=-9),
-    # La mano que cuelga al caminar (desierto): muñeca y dedos. Cuando el brazo va adelante
-    # la mano se queda atrás, y al revés.
-    "cuelga": dict(mano=0, dedos=0),
-    "atras": dict(mano=16, dedos=10),
-    "adelante": dict(mano=-10, dedos=-7),
 }
-
-
-def mezclar(a, b, t):
-    """La pose a `t` del camino de `a` a `b` (nombres de `POSES`)."""
-    a, b = POSES[a], POSES[b]
-    return {k: a[k] + (b[k] - a[k]) * t for k in a}
 
 
 # --- Mano de MakeHuman ----------------------------------------------------------------
