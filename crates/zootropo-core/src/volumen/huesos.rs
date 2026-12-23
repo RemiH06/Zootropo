@@ -259,6 +259,18 @@ impl Esqueleto {
         self.huesos.iter().map(|h| h.id.as_str())
     }
 
+    pub fn musculos(&self) -> usize {
+        self.musculos.len()
+    }
+
+    pub fn indice_musculo(&self, id: &str) -> Option<usize> {
+        self.musculos.iter().position(|p| p.musculo.id == id)
+    }
+
+    pub fn ids_musculos(&self) -> impl Iterator<Item = &str> {
+        self.musculos.iter().map(|p| p.musculo.id.as_str())
+    }
+
     /// Si el hueso `i` gira así, y hasta dónde: `None`, no gira; `Some(None)`, sin límite.
     pub fn giro(&self, i: usize, parametro: Parametro) -> Option<Option<[f64; 2]>> {
         if self.sigue[i].is_some() {
@@ -271,11 +283,12 @@ impl Esqueleto {
     /// Los vértices con cada hueso en sus `angulos` (uno por hueso, ya recortados).
     #[cfg(test)]
     pub(super) fn posar(&self, vertices: &[[f64; 3]], angulos: &[Angulos]) -> Vec<[f64; 3]> {
-        self.posar_con_mundo(vertices, angulos).0
+        self.posar_con_mundo(vertices, angulos, &[]).0
     }
 
-    /// Como `posar`, y además dónde quedó cada hueso.
-    pub(super) fn posar_con_mundo(&self, vertices: &[[f64; 3]], angulos: &[Angulos]) -> (Vec<[f64; 3]>, Lugares) {
+    /// Como `posar`, y además dónde quedó cada hueso. `activos`: qué tan tenso va cada
+    /// músculo, en su orden (los que falten, sueltos).
+    pub(super) fn posar_con_mundo(&self, vertices: &[[f64; 3]], angulos: &[Angulos], activos: &[f64]) -> (Vec<[f64; 3]>, Lugares) {
         // Los auxiliares hacen su fracción de la flexión que ya trae el hueso al que siguen.
         let angulos: Cow<[Angulos]> = if self.sigue.iter().any(Option::is_some) {
             let mut a = angulos.to_vec();
@@ -307,9 +320,9 @@ impl Esqueleto {
             Cow::Borrowed(vertices)
         } else {
             let mut base = vertices.to_vec();
-            for p in &self.musculos {
+            for (j, p) in self.musculos.iter().enumerate() {
                 let m = &p.musculo;
-                let cambio = m.cambio(p.largo(&mundo) / p.largo0);
+                let cambio = m.cambio(p.largo(&mundo) / p.largo0, activos.get(j).copied().unwrap_or(0.0));
                 if cambio != 0.0 {
                     for &(i, w, r) in &m.huella {
                         for k in 0..3 {

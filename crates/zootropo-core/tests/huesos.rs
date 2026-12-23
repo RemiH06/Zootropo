@@ -28,24 +28,35 @@ fn pista(parametro: &str, de: &str, valores: [f64; 2], curva: &str) -> String {
     )
 }
 
+/// La barra con un músculo de su mitad al hueso: su huella es el anillo del medio.
+fn barra_con_musculo() -> String {
+    BARRA.trim_end_matches('}').to_string()
+        + r#", "musculos": [{"id": "m", "origen": {"punto": [20,50,0]}, "insercion": {"hueso": "codo", "punto": [100,50,0]},
+        "vientre": 0.5, "encoge": 0.3, "huella": [[4,1,[0,-10,-10]],[5,1,[0,10,-10]],[6,1,[0,10,10]],[7,1,[0,-10,10]]]}]}"#
+}
+
 /// Un muñeco de una pieza, con `ajustes` de la pieza (JSON) y sus pistas.
 fn preparar(ajustes: &str, pistas: &str) -> Result<Renderizador> {
+    preparar_con(BARRA, ajustes, pistas)
+}
+
+fn preparar_con(forma: &str, ajustes: &str, pistas: &str) -> Result<Renderizador> {
     let mut px = Pixmap::new(120, 100).unwrap();
     px.fill(Color::from_rgba8(200, 60, 40, 255));
     let png = px.encode_png().unwrap();
     let json = format!(
-        r##"{{ "version": 12, "fps": 8, "resolucion": [160, 90], "semilla": 0, "fondo": "#16141c",
+        r##"{{ "version": 13, "fps": 8, "resolucion": [160, 90], "semilla": 0, "fondo": "#16141c",
   "assets": [{{ "id": "color", "ruta": "c.png", "hash": "{}" }}, {{ "id": "forma", "ruta": "f.json", "hash": "{}" }}],
   "escenas": [{{ "id": "e", "nombre": "E", "tomas": [{{ "id": "t", "duracion": 1.0, "capas": [
     {{ "id": "c", "tipo": "volumen", "volumen": {{ "grosor": 1.0, "luz_azimut": -40.0, "luz_altura": 35.0, "bandas": 3, "brillo": true, "borde": true,
         "contorno": 2.0, "sombra": "#585080", "tinta": "#100e14",
         "piezas": [{{ "id": "barra", "fuente": "color", "completa": true {ajustes} }}] }}, "pistas": [{pistas}] }} ] }}] }}] }}"##,
         zootropo_core::sha256(&png),
-        zootropo_core::sha256(BARRA.as_bytes())
+        zootropo_core::sha256(forma.as_bytes())
     );
     let p = Proyecto::desde_json(&json)?;
     assert_eq!(Proyecto::desde_json(&p.a_json())?, p, "se guarda y se abre igual");
-    let assets = BTreeMap::from([("color".into(), png), ("forma".into(), BARRA.as_bytes().to_vec())]);
+    let assets = BTreeMap::from([("color".into(), png), ("forma".into(), forma.as_bytes().to_vec())]);
     Renderizador::preparar(&p, "t", &assets, AJUSTES)
 }
 
@@ -110,4 +121,33 @@ fn rechaza_pistas_de_huesos_que_no_hay() {
     assert!(falla(MALLA, pista("giro", CODO, [0.0; 2], lineal)).contains("«hueso»"));
     let al_reves = r#", "limites": { "giro": [10.0, 20.0] }"#;
     assert!(falla(al_reves, String::new()).contains("incluye el 0"));
+}
+
+/// A5, la activación (formato 13): tenso, el músculo engorda sin moverse el hueso; suelto
+/// es como sin pista; lo que pasa de 1 se recorta y se avisa.
+#[test]
+fn un_musculo_tenso_engorda() {
+    let forma = barra_con_musculo();
+    let m = r#""musculo": "m","#;
+    let con = |valores| preparar_con(&forma, MALLA, &pista("activacion", m, valores, r#""lineal""#)).unwrap();
+    let sin = cuadros(preparar_con(&forma, MALLA, "").unwrap());
+    assert_eq!(cuadros(con([0.0, 0.0])), sin);
+    let tenso = cuadros(con([1.0, 1.0]));
+    assert_ne!(tenso, sin);
+    let pasada = con([1.5, 1.5]);
+    let avisos: Vec<String> = pasada.avisos().map(String::from).collect();
+    assert_eq!(avisos.len(), 1);
+    assert!(avisos[0].contains("músculo «m»") && avisos[0].contains("0 a 1"), "{}", avisos[0]);
+    assert_eq!(cuadros(pasada), tenso);
+}
+
+#[test]
+fn rechaza_pistas_de_musculos_que_no_hay() {
+    let forma = barra_con_musculo();
+    let falla = |p: String| preparar_con(&forma, MALLA, &p).err().unwrap().0;
+    let lineal = r#""lineal""#;
+    let otro = falla(pista("activacion", r#""musculo": "biceps","#, [0.0; 2], lineal));
+    assert!(otro.contains("«biceps»") && otro.contains("hay: m"), "{otro}");
+    assert!(falla(pista("activacion", "", [0.0; 2], lineal)).contains("«musculo»"));
+    assert!(falla(pista("flexion", r#""hueso": "codo", "musculo": "m","#, [0.0; 2], lineal)).contains("«musculo»"));
 }

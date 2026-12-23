@@ -32,7 +32,7 @@ fn silueta(fija: &Value, pose: &str) -> Vec<bool> {
         .map(|a| json!({ "parametro": a[1], "hueso": a[0], "pieza": "mano", "keyframes": fija_en(&a[2]) }))
         .chain(lugar)
         .collect();
-    let proyecto = json!({ "version": 12, "fps": 1, "resolucion": [n, n], "semilla": 0, "fondo": "#000000",
+    let proyecto = json!({ "version": 13, "fps": 1, "resolucion": [n, n], "semilla": 0, "fondo": "#000000",
         "assets": [{ "id": "color", "ruta": "c.png", "hash": zootropo_core::sha256(&png) },
             { "id": "forma", "ruta": "f.json", "hash": zootropo_core::sha256(&malla) }],
         "escenas": [{ "id": "e", "nombre": "E", "tomas": [{ "id": "t", "duracion": 1.0, "capas": [{ "id": "c", "tipo": "volumen",

@@ -502,9 +502,9 @@ fn normal_en_la_pieza([x, y, z]: [f64; 3], grosor: f64) -> [f64; 3] {
 impl Pieza {
     /// Los huesos de su malla en `angulos`, uno por hueso. La imagen sigue pegada a la
     /// piel como en reposo.
-    pub fn posar(&mut self, angulos: &[Angulos]) {
+    pub fn posar(&mut self, angulos: &[Angulos], activos: &[f64]) {
         let Some((malla, grosor)) = &self.malla else { return };
-        let (puntos, normales) = malla.posar(angulos);
+        let (puntos, normales) = malla.posar(angulos, activos);
         for ((v, p), n) in self.vertices.iter_mut().zip(puntos).zip(normales) {
             v.p = en_la_pieza(p, self.profundidad, *grosor);
             v.n = normal_en_la_pieza(n, *grosor);

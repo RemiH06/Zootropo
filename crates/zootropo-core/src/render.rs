@@ -199,6 +199,7 @@ mod pruebas {
             parametro: Parametro::Avance,
             pieza: None,
             hueso: None,
+            musculo: None,
             keyframes: vec![
                 Keyframe {
                     t: 0.0,

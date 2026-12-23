@@ -822,6 +822,7 @@ mod pruebas {
                 parametro: Parametro::Rotacion,
                 pieza: None,
                 hueso: None,
+                musculo: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,
@@ -849,6 +850,7 @@ mod pruebas {
                 parametro: Parametro::Color,
                 pieza: None,
                 hueso: None,
+                musculo: None,
                 keyframes: vec![
                     Keyframe {
                         t: 0.0,

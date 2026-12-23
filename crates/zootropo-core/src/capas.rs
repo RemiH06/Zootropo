@@ -314,7 +314,7 @@ impl Capa {
         let mut animados = HashSet::new();
         for p in &self.pistas {
             p.validar().map_err(|e| error!("capa {}: {e}", self.id))?;
-            if !animados.insert((p.parametro, p.pieza.clone(), p.hueso.clone())) {
+            if !animados.insert((p.parametro, p.pieza.clone(), p.hueso.clone(), p.musculo.clone())) {
                 return Err(error!("capa {}: dos pistas para {:?}", self.id, p.parametro));
             }
         }

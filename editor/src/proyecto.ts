@@ -1,4 +1,4 @@
-// Tipos del formato `.zoo.json` (versión 12), los mismos que `zootropo-core::proyecto`.
+// Tipos del formato `.zoo.json` (versión 13), los mismos que `zootropo-core::proyecto`.
 // El núcleo es quien valida: el editor manda el JSON y muestra su error si lo hay.
 
 export type Curva =
@@ -31,7 +31,8 @@ export type Parametro =
   | 'dobla'
   | 'flexion'
   | 'abduccion'
-  | 'torsion';
+  | 'torsion'
+  | 'activacion';
 
 export interface Keyframe {
   t: number;
@@ -46,6 +47,8 @@ export interface Pista {
   pieza?: string;
   /** Con `flexion`, `abduccion` o `torsion`: el hueso de la malla de `pieza`. Se edita en el archivo. */
   hueso?: string;
+  /** Con `activacion`: el músculo de la malla de `pieza`. Se edita en el archivo. */
+  musculo?: string;
   keyframes: Keyframe[];
 }
 
@@ -200,7 +203,7 @@ export interface Proyecto {
   escenas: Escena[];
 }
 
-export const VERSION = 12;
+export const VERSION = 13;
 
 /** Los animables que una capa `volumen` guarda en su bloque `volumen`. */
 export type ParametroVolumen = 'giro' | 'inclinacion' | 'luz_azimut' | 'luz_altura';
@@ -215,9 +218,9 @@ export function esDeHueso(p: Parametro): p is ParametroHueso {
 }
 
 /** Los que solo tienen sentido en una pieza: siempre van con pista. */
-export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y' | 'onda' | 'dobla' | ParametroHueso;
+export type ParametroPieza = 'visible' | 'mueve_x' | 'mueve_y' | 'onda' | 'dobla' | 'activacion' | ParametroHueso;
 export function esDePieza(p: Parametro): p is ParametroPieza {
-  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y' || p === 'onda' || p === 'dobla' || esDeHueso(p);
+  return p === 'visible' || p === 'mueve_x' || p === 'mueve_y' || p === 'onda' || p === 'dobla' || p === 'activacion' || esDeHueso(p);
 }
 
 /** Valor fijo de un parámetro, el que vale cuando no tiene pista. */

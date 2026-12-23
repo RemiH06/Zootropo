@@ -16,6 +16,10 @@ negativo ensancha cuando el radio baja.
 
 Un tope manda sobre lo que diga el largo: la anatomía de los extremos es aproximada y un
 vientre no engorda sin límite. Las cifras sin fuente van marcadas.
+
+Tenso (la pista `activacion`, de 0 a 1, formato 13), el músculo no cambia de largo pero
+sus fibras se acortan contra el tendón: el vientre se acorta `ENCOGE` de su largo cuando
+va lo más tenso y su radio crece `1 / √(1 - encoge · activacion)`, encima del tope.
 """
 import math
 
@@ -24,6 +28,10 @@ import numpy as np
 BRIDGMAN = "Bridgman, Constructive Anatomy (1920), pp. 68 a 98"
 M321 = "Muybridge, Animal Locomotion, lámina 321 (1887), cuadros 5 y 6 (codo de ~108° y ~150°)"
 ESTIMADO = "estimado: sin fuente"
+# Lo que se acortan las fibras contra el tendón en una contracción sin movimiento, lo más
+# tensas. Estimado, sin fuente: es el orden de lo que se mide con ultrasonido en
+# contracciones máximas, no una medida de este brazo.
+ENCOGE = 0.15
 
 # Posiciones en «unidades de brazo»: `s` va de 0 en el hombro a 1 en el codo y 2 en la
 # muñeca (el húmero mide 1 y el antebrazo, `l2 / l1`). Los extremos: (hueso, x, s, z), con
@@ -67,13 +75,16 @@ MUSCULOS = {
 }
 
 
-def cambio(rho, vientre, tope):
-    """Cuánto cambia el radio (en fracción) cuando el largo pasa a `rho` veces el de reposo.
-    Es la cuenta de `Musculo::cambio` en el núcleo."""
-    if rho == 1.0:
-        return 0.0
-    v = max(0.25, 1.0 + (rho - 1.0) / vientre)
-    return min(max(1.0 / math.sqrt(v) - 1.0, -tope), tope)
+def cambio(rho, vientre, tope, activo=0.0, encoge=ENCOGE):
+    """Cuánto cambia el radio (en fracción) cuando el largo pasa a `rho` veces el de reposo
+    y el músculo va tenso `activo` (de 0 a 1). Es la cuenta de `Musculo::cambio` en el núcleo."""
+    largo = 0.0
+    if rho != 1.0:
+        v = max(0.25, 1.0 + (rho - 1.0) / vientre)
+        largo = min(max(1.0 / math.sqrt(v) - 1.0, -tope), tope)
+    if activo == 0.0:
+        return largo
+    return (1.0 + largo) / math.sqrt(1.0 - encoge * min(max(activo, 0.0), 1.0)) - 1.0
 
 
 def _y(s, l1, l2):
@@ -125,5 +136,5 @@ def asset(V, l1, l2):
             hueso, punto = _punto(e, l1, l2)
             return dict(**({"hueso": hueso} if hueso else {}), punto=[round(float(p), 2) for p in punto])
         extremos = dict(origen=ancla(m["origen"]), insercion=ancla(m["insercion"]), **({"via": ancla(m["via"])} if m["via"] else {}))
-        salida.append(dict(id=nombre, **extremos, vientre=m["vientre"], tope=m["tope"], huella=huella(V, l1, l2, m)))
+        salida.append(dict(id=nombre, **extremos, vientre=m["vientre"], tope=m["tope"], encoge=m.get("encoge", ENCOGE), huella=huella(V, l1, l2, m)))
     return salida

@@ -323,14 +323,15 @@ def largos(asset_, angulos, mundo=None):
     return salida
 
 
-def posada(asset_, angulos):
+def posada(asset_, angulos, activos=None):
     """Los vértices del asset en una pose, con las mismas cuentas que el núcleo: los huesos
-    (con el auxiliar que sigue a otro), la carne que cambia en el reposo y la piel."""
+    (con el auxiliar que sigue a otro), la carne que cambia en el reposo y la piel.
+    `activos`: {músculo: de 0 a 1}, qué tan tenso va cada uno (los que falten, sueltos)."""
     V = np.array(asset_["vertices"], float)
     mundo = _mundo(asset_, angulos)
     base = V.copy()
     for m in asset_.get("musculos", []):
-        d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"])
+        d = musculos.cambio(largos(dict(asset_, musculos=[m]), angulos, mundo)[m["id"]], m["vientre"], m["tope"], (activos or {}).get(m["id"], 0.0), m["encoge"])
         if d:
             for i, w, r in m["huella"]:
                 base[i] += w * d * np.array(r)

@@ -445,6 +445,13 @@ pub(super) fn validar_pistas(capa: &Capa) -> Result<()> {
                 capa.id, p.parametro
             ));
         }
+        let activa = p.parametro == Parametro::Activacion;
+        if p.musculo.is_some() != activa || activa && (p.pieza.is_none() || p.hueso.is_some()) {
+            return Err(error!(
+                "capa {}: activacion anima un «musculo» de una «pieza», y solo ella (pista de {:?})",
+                capa.id, p.parametro
+            ));
+        }
         let Some(id) = &p.pieza else {
             if visible || mueve || tela {
                 return Err(error!(
@@ -467,8 +474,8 @@ pub(super) fn validar_pistas(capa: &Capa) -> Result<()> {
         if tela && pieza.is_some_and(|q| q.onda.is_none() || q.detalle) {
             return Err(error!("capa {}: la pieza «{id}» no tiene «onda» que animar", capa.id));
         }
-        if p.hueso.is_some() && pieza.is_some() {
-            // Que el hueso exista se revisa al leer la malla (`revisar_huesos`).
+        if (p.hueso.is_some() || activa) && pieza.is_some() {
+            // Que el hueso o el músculo exista se revisa al leer la malla (`revisar_huesos`).
             if pieza.is_some_and(|q| q.malla.is_none()) {
                 return Err(error!("capa {}: la pieza «{id}» no tiene malla con huesos", capa.id));
             }
@@ -541,14 +548,23 @@ fn malla_de<'a>(p: &ParametrosVolumen, mallas: &'a Mallas, id: &str) -> Option<&
 fn revisar_huesos(capa: &Capa, mallas: &Mallas) -> Result<()> {
     let p = bloque(capa)?;
     for pista in &capa.pistas {
-        let (Some(pieza), Some(hueso)) = (&pista.pieza, &pista.hueso) else {
+        let Some(pieza) = &pista.pieza else { continue };
+        if pista.hueso.is_none() && pista.musculo.is_none() {
             continue;
-        };
+        }
         let falla = |que: String| Err(error!("capa {}: la malla de «{pieza}» {que}", capa.id));
         let Some(malla) = malla_de(p, mallas, pieza) else {
             return falla("no se ha leído".into());
         };
         let e = &malla.esqueleto;
+        if let Some(m) = &pista.musculo {
+            if e.indice_musculo(m).is_none() {
+                let hay: Vec<&str> = e.ids_musculos().collect();
+                return falla(format!("no tiene el músculo «{m}»; hay: {}", hay.join(", ")));
+            }
+            continue;
+        }
+        let Some(hueso) = &pista.hueso else { continue };
         let Some(i) = e.indice(hueso) else {
             let hay: Vec<&str> = e.ids().collect();
             return falla(format!("no tiene el hueso «{hueso}»; hay: {}", hay.join(", ")));
@@ -563,6 +579,9 @@ fn revisar_huesos(capa: &Capa, mallas: &Mallas) -> Result<()> {
 /// El límite de la pista, de su pieza o de su hueso.
 fn limite(p: &ParametrosVolumen, mallas: &Mallas, pista: &Pista) -> Option<[f64; 2]> {
     let id = pista.pieza.as_ref()?;
+    if pista.musculo.is_some() {
+        return Some([0.0, 1.0]);
+    }
     match &pista.hueso {
         Some(h) => {
             let e = &malla_de(p, mallas, id)?.esqueleto;
@@ -915,14 +934,19 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
     for (pieza, id) in muneco.piezas.iter_mut().zip(ids.iter()) {
         if let Some(e) = malla_de(parametros, mallas, id).map(|m| &m.esqueleto).filter(|e| !e.vacio()) {
             let mut angulos: Vec<Angulos> = vec![[0.0; 3]; e.cuantos()];
+            let mut activos = vec![0.0; e.musculos()];
             for p in capa.comun.pistas.iter().filter(|p| p.pieza.as_deref() == Some(id.as_str())) {
+                if let Some(j) = p.musculo.as_ref().and_then(|m| e.indice_musculo(m)) {
+                    activos[j] = limites::valor(p, limite(parametros, mallas, p), t);
+                    continue;
+                }
                 let hueso = p.hueso.as_ref().and_then(|h| e.indice(h));
                 let giro = GIROS.iter().position(|g| *g == p.parametro);
                 if let (Some(i), Some(k)) = (hueso, giro) {
                     angulos[i][k] = limites::valor(p, limite(parametros, mallas, p), t);
                 }
             }
-            pieza.posar(&angulos);
+            pieza.posar(&angulos, &activos);
         }
         let valor = |q: Parametro, fijo: f64| {
             let mut suyas = capa.comun.pistas.iter().filter(|p| p.parametro == q);

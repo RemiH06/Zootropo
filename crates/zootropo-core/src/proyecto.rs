@@ -44,7 +44,9 @@ use std::path::Path;
 ///   todo sale como antes.
 /// - 12: los `limites` de una pieza y las pistas de un `hueso` (`flexion`, `abduccion`,
 ///   `torsion`), con los huesos en el asset de la malla. Sin ellos, todo sale como antes.
-pub const VERSION: u32 = 12;
+/// - 13: las pistas de un `musculo` (`activacion`), con los músculos en el asset de la
+///   malla y lo que encoge cada uno al tensarse (`encoge`). Sin ellas, todo sale como antes.
+pub const VERSION: u32 = 13;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

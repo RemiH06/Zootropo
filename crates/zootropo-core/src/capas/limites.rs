@@ -65,9 +65,14 @@ pub(super) fn aviso(p: &Pista, limite: [f64; 2], c: &Contexto) -> Option<String>
         .iter()
         .copied()
         .reduce(|a, b| if exceso(b.1) > exceso(a.1) { b } else { a })?;
-    let hueso = p.hueso.as_ref().map_or(String::new(), |h| format!(", hueso «{h}»"));
+    let hueso = match (&p.hueso, &p.musculo) {
+        (Some(h), _) => format!(", hueso «{h}»"),
+        (_, Some(m)) => format!(", músculo «{m}»"),
+        _ => String::new(),
+    };
+    let grados = if p.parametro == Parametro::Activacion { "" } else { "°" };
     Some(format!(
-        "toma {}: pieza «{}»{hueso}: {} pide {v:.1}° en {t:.2} s y su límite va de {} a {}; se recorta en {} de {cuadros} cuadros",
+        "toma {}: pieza «{}»{hueso}: {} pide {v:.1}{grados} en {t:.2} s y su límite va de {} a {}; se recorta en {} de {cuadros} cuadros",
         c.toma.id,
         p.pieza.as_deref().unwrap_or_default(),
         format!("{:?}", p.parametro).to_lowercase(),

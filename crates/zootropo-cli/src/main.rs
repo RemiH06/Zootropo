@@ -393,6 +393,7 @@ fn nuevo(args: &[String]) -> Result<()> {
         parametro: Parametro::Avance,
         pieza: None,
         hueso: None,
+        musculo: None,
         // Sola: dibuja la figura en el 80 % del tiempo y la deja completa el resto. En
         // morph, dibuja la primera en el 30 % y el resto es para transformarla.
         keyframes: vec![lineal(0.0, 0.0), lineal(duracion * if morph { 0.3 } else { 0.8 }, 1.0)],
@@ -413,6 +414,7 @@ fn nuevo(args: &[String]) -> Result<()> {
             parametro: Parametro::Forma,
             pieza: None,
             hueso: None,
+            musculo: None,
             keyframes,
         });
     }
@@ -463,6 +465,7 @@ fn importar_cmd(args: &[String]) -> Result<()> {
         parametro: Parametro::Giro,
         pieza: None,
         hueso: None,
+        musculo: None,
         keyframes: [(0.0, -30.0, Curva::EaseInOut), (duracion, 30.0, Curva::Lineal)]
             .map(|(t, valor, curva)| Keyframe {
                 t,

@@ -504,7 +504,7 @@ class Caminar(unittest.TestCase):
         marcas = dict(malla, vertices=[cabeza["antebrazo"], agarre], musculos=[], contactos=[],
                       huesos=[dict(h, pesos={"humero": [[0, 1]], "mano": [[1, 1]]}.get(h["id"], [])) for h in malla["huesos"]])
         codo, puno = brazo3d.posada(marcas, angulos)
-        self.assertLess(math.dist(codo[:2], c.CODO_CERCANO), 0.5)
+        self.assertLess(math.dist(codo[:2], c.codo_cercano()), 0.5)
         self.assertLess(math.dist(puno, (*c.en_asta(c.AGARRE), 0.0)), 0.5)
 
     def test_el_puno_sigue_al_asta_al_caminar(self):
@@ -525,7 +525,7 @@ class Caminar(unittest.TestCase):
                      huesos=[dict(h, pesos=[[0, 1]] if h["id"] == "mano" else []) for h in malla["huesos"]])
         pistas = c.caminar(c.CAMINATA.ciclo, FPS)
         asta = next(p for p in pistas if p["pieza"] == "asta" and p["parametro"] == "rotacion")["keyframes"]
-        carga = {(p["hueso"], p["parametro"]): p["keyframes"] for p in pistas if p["pieza"] == "brazo-cercano"}
+        carga = {(p["hueso"], p["parametro"]): p["keyframes"] for p in pistas if p["pieza"] == "brazo-cercano" and "hueso" in p}
         fijo = {**angulos}
         peor, quieto = 0.0, 0.0
         for i, k in enumerate(asta):
@@ -584,6 +584,31 @@ class Caminar(unittest.TestCase):
                 self.assertLess(np.abs(c._muneca()).max(), 2)
             finally:
                 c._muneca.cache_clear()
+
+    def test_cargar_la_guadana_tensa_el_triceps_y_no_el_biceps(self):
+        """A5, la activación: la cabeza de la guadaña pesa atrás del apoyo, la mano jala hacia
+        abajo y eso lo aguantan el tríceps y el deltoides de atrás, más cuando el paso
+        acelera el hombro hacia arriba. Tenso, el tríceps engorda sin mover el hueso; suelto,
+        el brazo es el de antes. Sin la hoja de hierro, la tensión baja a menos de la mitad."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        fases = [j / 48 for j in range(48)]
+        t = {m: [c.tension(f)[m] for f in fases] for m in c.FUERZA}
+        self.assertEqual(set(t), {"triceps", "deltoides-posterior"})
+        for m, v in t.items():
+            self.assertTrue(0.3 < min(v) and max(v) < 0.8, (m, min(v), max(v)))
+            self.assertGreater(max(v) - min(v), 0.05, m)
+        pistas = c.caminar(c.CAMINATA.ciclo, FPS)
+        tensos = {p["musculo"] for p in pistas if p["parametro"] == "activacion"}
+        self.assertEqual(tensos, set(c.FUERZA))
+        angulos, l2 = c.agarre()
+        malla = brazo3d.asset(c.HUMERO, l2, c.MANOS["cercano"], (0, 0))
+        suelto, tenso = brazo3d.posada(malla, angulos), brazo3d.posada(malla, angulos, {"triceps": 1.0})
+        self.assertEqual(np.abs(brazo3d.posada(malla, angulos, {"triceps": 0.0}) - suelto).max(), 0.0)
+        self.assertGreater(np.abs(tenso - suelto).max(), 1.0)
+        with mock.patch.object(c, "PESO_HOJA", 0.0):
+            self.assertLess(c.tension(0.0)["triceps"], 0.5 * t["triceps"][0])
 
     def test_ninguna_pista_pasa_de_su_limite(self):
         """RF-A-05: la caminata entera cabe en la tabla de límites, y cada límite dice de

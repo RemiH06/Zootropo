@@ -135,8 +135,8 @@ impl MallaRigida {
     }
 
     /// Lugar y normal de cada vértice con los huesos en `angulos`.
-    pub(super) fn posar(&self, angulos: &[Angulos]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
-        let (mut v, mundo) = self.esqueleto.posar_con_mundo(&self.vertices, angulos);
+    pub(super) fn posar(&self, angulos: &[Angulos], activos: &[f64]) -> (Vec<[f64; 3]>, Vec<[f64; 3]>) {
+        let (mut v, mundo) = self.esqueleto.posar_con_mundo(&self.vertices, angulos, activos);
         for c in &self.choques {
             c.aplicar(&mut v, &mundo);
         }
@@ -196,7 +196,7 @@ mod pruebas {
                     let k = ["flexion", "abduccion", "torsion"].iter().position(|g| *g == q[1].as_str().unwrap()).unwrap();
                     angulos[i][k] = q[2].as_f64().unwrap();
                 }
-                let (v, _) = m.posar(&angulos);
+                let (v, _) = m.posar(&angulos, &[]);
                 let d = |(a, b): (&[f64; 3], &[f64; 3])| (0..3).map(|k| (a[k] - b[k]).abs()).fold(0.0, f64::max);
                 v.iter().zip(&esperado).map(d).fold(0.0, f64::max)
             };

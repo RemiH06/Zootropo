@@ -63,6 +63,9 @@ pub enum Parametro {
     Abduccion,
     /// Igual, sobre su propio eje: el antebrazo que voltea la palma.
     Torsion,
+    /// Solo en un músculo de la malla de una pieza: de 0 (suelto) a 1 (lo más tenso).
+    /// Tenso, sus fibras se acortan contra el tendón y su vientre engorda.
+    Activacion,
 }
 
 impl Parametro {
@@ -84,6 +87,7 @@ impl Parametro {
                 | Parametro::Onda
                 | Parametro::Dobla
         ) || self.es_de_hueso()
+            || self == Parametro::Activacion
     }
 
     /// Los que giran un hueso de una malla.
@@ -199,6 +203,9 @@ pub struct Pista {
     /// El hueso de la malla de `pieza` que anima (`flexion`, `abduccion` o `torsion`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hueso: Option<String>,
+    /// El músculo de la malla de `pieza` que anima (`activacion`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub musculo: Option<String>,
     pub keyframes: Vec<Keyframe>,
 }
 
@@ -287,6 +294,7 @@ mod pruebas {
             parametro: Parametro::Avance,
             pieza: None,
             hueso: None,
+            musculo: None,
             keyframes: vec![
                 Keyframe {
                     t: 1.0,

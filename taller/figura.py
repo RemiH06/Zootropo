@@ -27,7 +27,23 @@ DIBUJO = Medidas(metro=600, suelo=1550, cadera=(1000, 1022), rodilla=(1000, 1274
 CINTURA, CUELLO = (995, 905), (1003, 700)
 # El hombro es la cabeza del húmero: a media hondura del pecho y unos 5 cm bajo lo alto
 # del hombro. La clavícula gira en el esternón, adelante de la base del cuello.
-HOMBRO, ESTERNON = (990, 770), (1034, 742)
+# V2-37: lo alto del hombro iba 3.2 cm bajo y del mentón a él 1.6 cm de más (Drillis y
+# Contini: 0.818 y 0.870 de la estatura). Del pecho para arriba sube `SUBE` px; hacia la
+# cintura se desvanece, así el torso se estira y no se parte. La cabeza no se mueve.
+SUBE = 12
+
+
+def sube(p, desde=780, hasta=930):
+    """El punto `p` del dibujo con el hombro subido."""
+    w = 1.0 if p[1] <= desde else max(0.0, (hasta - p[1]) / (hasta - desde))
+    return (p[0], p[1] - SUBE * w)
+
+
+def subidos(puntos):
+    return [sube(q) for q in puntos]
+
+
+HOMBRO, ESTERNON = sube((990, 770)), sube((1034, 742))
 
 # La carne, en fracciones del largo de cada tramo: (s del hueso, adelante, atrás).
 # Pierna: medida en la lámina 13 de Muybridge (`salidas/proceso/carne/`), mediana de 6 a
@@ -144,12 +160,12 @@ class Figura:
 
     def torso(self, color):
         c = self.pieza("torso", padre="cadera", grosor=0.75, pivote=CINTURA)
-        c.forma(suave([(975, 706), (1022, 722), (1052, 770), (1054, 820), (1040, 872), (1046, 930), (1000, 946), (950, 930), (944, 880), (930, 810), (934, 745)]), color)
+        c.forma(suave(subidos([(975, 706), (1022, 722), (1052, 770), (1054, 820), (1040, 872), (1046, 930), (1000, 946), (950, 930), (944, 880), (930, 810), (934, 745)])), color)
         return c
 
     def cuello(self, piel, sombra):
-        c = self.pieza("cuello", padre="torso", grosor=0.75, piel=True, pivote=(998, 730))
-        miembro(c, [(1004, 640, 25), (1003, 690, 26), (996, 752, 34)], piel)
+        c = self.pieza("cuello", padre="torso", grosor=0.75, piel=True, pivote=sube((998, 730)))
+        miembro(c, [(1004, 640, 25), (1003, 690, 26), (*sube((996, 752)), 34)], piel)
         c.velo([(990, 630), (1040, 640), (1034, 676), (1000, 690)], sombra, 0.85, 8)
         return c
 
@@ -157,5 +173,5 @@ class Figura:
         """La cintura del hombro: gira en el esternón y lleva al brazo. Se pinta el
         hombro de arriba, del cuello a la cabeza del húmero."""
         c = self.pieza(f"clavicula {lado}", padre="torso", grosor=0.75, pivote=ESTERNON)
-        c.forma(suave([(1040, 734), (1010, 724), (976, 730), (954, 752), (962, 784), (1000, 790), (1036, 760)]), piel)
+        c.forma(suave(subidos([(1040, 734), (1010, 724), (976, 730), (954, 752), (962, 784), (1000, 790), (1036, 760)])), piel)
         return c
