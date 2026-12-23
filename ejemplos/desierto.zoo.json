@@ -4409,112 +4409,112 @@
           },
           {
            "t": 0.2917,
-           "valor": -2.001,
+           "valor": 0.565,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -3.666,
+           "valor": 1.246,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -3.94,
+           "valor": 2.845,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -2.916,
+           "valor": 5.648,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": -0.314,
+           "valor": 8.691,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": 3.456,
+           "valor": 11.251,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": 7.386,
+           "valor": 13.343,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": 10.064,
+           "valor": 15.245,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": 12.052,
+           "valor": 16.767,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": 14.206,
+           "valor": 17.659,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": 17.229,
+           "valor": 17.823,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": 21.542,
+           "valor": 15.519,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": 16.193,
+           "valor": 10.403,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": 9.591,
+           "valor": 4.088,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": 1.846,
+           "valor": -3.409,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": -6.598,
+           "valor": -11.633,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": -14.988,
+           "valor": -19.739,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": -21.942,
+           "valor": -26.606,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": -26.836,
+           "valor": -31.158,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -29.555,
+           "valor": -32.763,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -29.796,
+           "valor": -31.417,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -27.828,
+           "valor": -27.702,
            "curva": "lineal"
           },
           {
@@ -4589,112 +4589,112 @@
           },
           {
            "t": 1.7917,
-           "valor": -2.475,
+           "valor": 0.73,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -3.841,
+           "valor": 1.516,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -3.849,
+           "valor": 3.336,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -2.449,
+           "valor": 6.372,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": 0.461,
+           "valor": 9.32,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": 4.413,
+           "valor": 11.752,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": 8.105,
+           "valor": 13.792,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": 10.527,
+           "valor": 15.64,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": 12.508,
+           "valor": 17.028,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": 14.781,
+           "valor": 17.765,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": 18.171,
+           "valor": 17.623,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": 20.421,
+           "valor": 14.446,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": 14.807,
+           "valor": 9.08,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": 7.918,
+           "valor": 2.479,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": -0.024,
+           "valor": -5.238,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": -8.55,
+           "valor": -13.523,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": -16.733,
+           "valor": -21.45,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": -23.219,
+           "valor": -27.875,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -27.658,
+           "valor": -31.792,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -29.809,
+           "valor": -32.704,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -29.602,
+           "valor": -30.748,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -26.944,
+           "valor": -26.652,
            "curva": "lineal"
           },
           {
@@ -4764,117 +4764,117 @@
           },
           {
            "t": 3.25,
-           "valor": -0.636,
+           "valor": -0.07,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -2.898,
+           "valor": 0.867,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -3.944,
+           "valor": 1.845,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -3.692,
+           "valor": 3.901,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -1.907,
+           "valor": 7.079,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": 1.291,
+           "valor": 9.921,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": 5.355,
+           "valor": 12.232,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": 8.754,
+           "valor": 14.233,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": 10.977,
+           "valor": 16.008,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": 12.979,
+           "valor": 17.256,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": 15.409,
+           "valor": 17.832,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": 19.274,
+           "valor": 17.177,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": 19.25,
+           "valor": 13.325,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": 13.353,
+           "valor": 7.692,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": 6.19,
+           "valor": 0.81,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": -1.93,
+           "valor": -7.098,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": -10.49,
+           "valor": -15.395,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": -18.392,
+           "valor": -23.083,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": -24.403,
+           "valor": -29.013,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -28.369,
+           "valor": -32.268,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -29.935,
+           "valor": -32.494,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -29.271,
+           "valor": -29.966,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -25.852,
+           "valor": -25.595,
            "curva": "lineal"
           },
           {
@@ -4944,37 +4944,37 @@
           },
           {
            "t": 4.75,
-           "valor": -1.241,
+           "valor": 0.256,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -3.275,
+           "valor": 0.988,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -3.982,
+           "valor": 2.229,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -3.433,
+           "valor": 4.607,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -1.296,
+           "valor": 7.766,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": 2.166,
+           "valor": 10.495,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": 6.252,
+           "valor": 12.699,
            "curva": "lineal"
           }
          ]
@@ -5020,112 +5020,112 @@
           },
           {
            "t": 0.2917,
-           "valor": 18.059,
+           "valor": 12.962,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": 27.376,
+           "valor": 17.845,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": 34.256,
+           "valor": 21.292,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": 38.612,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": 39.331,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": 36.881,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": 33.294,
+           "valor": 22.363,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": 31.71,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": 30.676,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": 28.284,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": 23.358,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": 15.053,
+           "valor": 24.859,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": 22.21,
+           "valor": 32.206,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": 29.387,
+           "valor": 39.359,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": 36.112,
+           "valor": 45.95,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": 41.567,
+           "valor": 51.057,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": 44.792,
+           "valor": 53.543,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": 44.08,
+           "valor": 52.46,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": 39.857,
+           "valor": 47.434,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": 33.348,
+           "valor": 38.822,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": 24.91,
+           "valor": 27.574,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": 15.54,
+           "valor": 15.089,
            "curva": "lineal"
           },
           {
@@ -5200,112 +5200,112 @@
           },
           {
            "t": 1.7917,
-           "valor": 20.322,
+           "valor": 13.992,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": 29.142,
+           "valor": 18.791,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": 35.544,
+           "valor": 21.852,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": 39.08,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": 39.019,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": 35.988,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": 32.764,
+           "valor": 22.364,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": 31.543,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": 30.283,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": 27.448,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": 21.651,
+           "valor": 22.56,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": 16.692,
+           "valor": 26.555,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": 23.841,
+           "valor": 33.85,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": 30.986,
+           "valor": 40.932,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": 37.475,
+           "valor": 47.28,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": 42.551,
+           "valor": 51.892,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": 44.999,
+           "valor": 53.635,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": 43.335,
+           "valor": 51.663,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": 38.564,
+           "valor": 45.766,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": 31.54,
+           "valor": 36.455,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": 22.972,
+           "valor": 24.784,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": 13.028,
+           "valor": 12.312,
            "curva": "lineal"
           },
           {
@@ -5375,117 +5375,117 @@
           },
           {
            "t": 3.25,
-           "valor": 12.284,
+           "valor": 11.145,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": 22.513,
+           "valor": 15.116,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": 30.777,
+           "valor": 19.633,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": 36.7,
+           "valor": 22.26,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": 39.37,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": 38.549,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": 35.089,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": 32.347,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": 31.351,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": 29.812,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": 26.466,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": 19.605,
+           "valor": 23.048,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": 18.314,
+           "valor": 28.23,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": 25.477,
+           "valor": 35.486,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": 32.553,
+           "valor": 42.469,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": 38.775,
+           "valor": 48.522,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": 43.407,
+           "valor": 52.578,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": 44.995,
+           "valor": 53.532,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": 42.459,
+           "valor": 50.66,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": 37.169,
+           "valor": 43.919,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": 29.64,
+           "valor": 33.965,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": 20.946,
+           "valor": 21.947,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": 10.268,
+           "valor": 9.694,
            "curva": "lineal"
           },
           {
@@ -5555,37 +5555,37 @@
           },
           {
            "t": 4.75,
-           "valor": 14.742,
+           "valor": 11.745,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": 24.638,
+           "valor": 16.309,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": 32.297,
+           "valor": 20.382,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": 37.638,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": 39.488,
+           "valor": 22.368,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": 37.942,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": 34.255,
+           "valor": 22.365,
            "curva": "lineal"
           }
          ]
@@ -5631,112 +5631,112 @@
           },
           {
            "t": 0.2917,
-           "valor": -16.079,
+           "valor": -15.626,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -19.59,
+           "valor": -20.595,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -21.702,
+           "valor": -24.863,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -22.553,
+           "valor": -27.665,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": -21.391,
+           "valor": -27.052,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": -18.145,
+           "valor": -22.894,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -13.609,
+           "valor": -17.079,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -9.336,
+           "valor": -12.505,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -4.485,
+           "valor": -7.674,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": 1.622,
+           "valor": -0.96,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": 8.76,
+           "valor": 8.284,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": 16.414,
+           "valor": 21.418,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": 15.737,
+           "valor": 18.74,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": 13.009,
+           "valor": 14.329,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": 8.281,
+           "valor": 8.221,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": 2.201,
+           "valor": 1.161,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": -4.145,
+           "valor": -5.685,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": -9.071,
+           "valor": -11.125,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": -12.023,
+           "valor": -14.257,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -12.799,
+           "valor": -14.531,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -10.893,
+           "valor": -11.732,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -6.466,
+           "valor": -6.111,
            "curva": "lineal"
           },
           {
@@ -5811,112 +5811,112 @@
           },
           {
            "t": 1.7917,
-           "valor": -16.982,
+           "valor": -16.706,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -20.175,
+           "valor": -21.647,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -22.048,
+           "valor": -25.72,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -22.467,
+           "valor": -27.844,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": -20.831,
+           "valor": -26.393,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": -17.136,
+           "valor": -21.543,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -12.624,
+           "valor": -15.946,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -8.345,
+           "valor": -11.539,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -3.201,
+           "valor": -6.331,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": 3.16,
+           "valor": 0.883,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": 10.529,
+           "valor": 10.976,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": 16.408,
+           "valor": 20.935,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": 15.309,
+           "valor": 17.902,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": 12.092,
+           "valor": 13.074,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": 6.997,
+           "valor": 6.663,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": 0.726,
+           "valor": -0.459,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": -5.429,
+           "valor": -7.082,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": -9.896,
+           "valor": -12.064,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -12.411,
+           "valor": -14.583,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -12.59,
+           "valor": -14.166,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -10.165,
+           "valor": -10.68,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -4.984,
+           "valor": -4.549,
            "curva": "lineal"
           },
           {
@@ -5986,117 +5986,117 @@
           },
           {
            "t": 3.25,
-           "valor": -13.616,
+           "valor": -13.395,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -17.825,
+           "valor": -17.84,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -20.69,
+           "valor": -22.646,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -22.331,
+           "valor": -26.497,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -22.28,
+           "valor": -27.842,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": -20.163,
+           "valor": -25.553,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": -16.087,
+           "valor": -20.161,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -11.655,
+           "valor": -14.882,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -7.293,
+           "valor": -10.509,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -1.854,
+           "valor": -4.885,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": 4.747,
+           "valor": 2.864,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": 12.386,
+           "valor": 14.144,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": 16.325,
+           "valor": 20.386,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": 14.769,
+           "valor": 16.967,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": 11.075,
+           "valor": 11.734,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": 5.646,
+           "valor": 5.067,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": -0.747,
+           "valor": -2.052,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": -6.626,
+           "valor": -8.394,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": -10.635,
+           "valor": -12.875,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -12.686,
+           "valor": -14.757,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -12.239,
+           "valor": -13.64,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -9.285,
+           "valor": -9.485,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -3.278,
+           "valor": -2.957,
            "curva": "lineal"
           },
           {
@@ -6166,37 +6166,37 @@
           },
           {
            "t": 4.75,
-           "valor": -14.693,
+           "valor": -14.239,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -18.62,
+           "valor": -19.015,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -21.146,
+           "valor": -23.598,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -22.499,
+           "valor": -27.108,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -21.993,
+           "valor": -27.66,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": -19.392,
+           "valor": -24.551,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": -15.036,
+           "valor": -18.815,
            "curva": "lineal"
           }
          ]
@@ -6242,77 +6242,77 @@
           },
           {
            "t": 0.2917,
-           "valor": -2.078,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -5.625,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -9.339,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -13.001,
+           "valor": -0.206,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": -16.634,
+           "valor": -3.012,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": -20.471,
+           "valor": -9.001,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -24.832,
+           "valor": -16.386,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -29.952,
+           "valor": -22.621,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -35.815,
+           "valor": -29.032,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -42.041,
+           "valor": -36.994,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": -47.882,
+           "valor": -47.009,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": -51.84,
+           "valor": -60.801,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": -42.43,
+           "valor": -49.764,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": -20.407,
+           "valor": -23.935,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": -3.075,
+           "valor": -3.607,
            "curva": "lineal"
           },
           {
@@ -6422,77 +6422,77 @@
           },
           {
            "t": 1.7917,
-           "valor": -2.85,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -6.465,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -10.178,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -13.823,
+           "valor": -0.553,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": -17.476,
+           "valor": -4.121,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": -21.404,
+           "valor": -10.713,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -25.924,
+           "valor": -17.889,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -31.227,
+           "valor": -23.968,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -37.219,
+           "valor": -30.692,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": -43.435,
+           "valor": -39.061,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": -49.054,
+           "valor": -49.861,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": -51.091,
+           "valor": -59.922,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": -38.135,
+           "valor": -44.727,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": -15.348,
+           "valor": -18.001,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": -1.258,
+           "valor": -1.475,
            "curva": "lineal"
           },
           {
@@ -6597,82 +6597,82 @@
           },
           {
            "t": 3.25,
-           "valor": -0.352,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -3.646,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -7.31,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -11.013,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -14.645,
+           "valor": -1.066,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": -18.333,
+           "valor": -5.391,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": -22.369,
+           "valor": -12.449,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -27.058,
+           "valor": -19.328,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -32.538,
+           "valor": -25.369,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -38.636,
+           "valor": -32.435,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": -44.799,
+           "valor": -41.239,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": -50.142,
+           "valor": -53.246,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": -49.544,
+           "valor": -58.108,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": -33.231,
+           "valor": -38.976,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": -10.834,
+           "valor": -12.706,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": -0.252,
+           "valor": -0.295,
            "curva": "lineal"
           },
           {
@@ -6777,37 +6777,37 @@
           },
           {
            "t": 4.75,
-           "valor": -1.046,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -4.461,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -8.156,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -11.844,
+           "valor": -0.002,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -15.469,
+           "valor": -1.744,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": -19.207,
+           "valor": -6.803,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": -23.368,
+           "valor": -14.147,
            "curva": "lineal"
           }
          ]
@@ -8040,57 +8040,57 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": 22.088,
+           "valor": 16.04,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": 16.86,
+           "valor": 11.04,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": 10.405,
+           "valor": 4.869,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": 2.77,
+           "valor": -2.508,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": -5.621,
+           "valor": -10.686,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": -14.084,
+           "valor": -18.859,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": -21.259,
+           "valor": -25.925,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": -26.383,
+           "valor": -30.783,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -29.377,
+           "valor": -32.734,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -29.868,
+           "valor": -31.705,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -28.204,
+           "valor": -28.21,
            "curva": "lineal"
           },
           {
@@ -8165,112 +8165,112 @@
           },
           {
            "t": 1.0417,
-           "valor": -2.244,
+           "valor": 0.652,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -3.763,
+           "valor": 1.373,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -3.9,
+           "valor": 3.086,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -2.692,
+           "valor": 6.012,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": 0.067,
+           "valor": 9.009,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": 3.931,
+           "valor": 11.505,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": 7.755,
+           "valor": 13.569,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": 10.299,
+           "valor": 15.446,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": 12.279,
+           "valor": 16.902,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": 14.488,
+           "valor": 17.716,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": 17.683,
+           "valor": 17.788,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": 20.987,
+           "valor": 14.988,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": 15.508,
+           "valor": 9.75,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": 8.762,
+           "valor": 3.291,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": 0.915,
+           "valor": -4.319,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": -7.575,
+           "valor": -12.58,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": -15.871,
+           "valor": -20.604,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": -22.593,
+           "valor": -27.256,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": -27.261,
+           "valor": -31.495,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -29.699,
+           "valor": -32.752,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -29.708,
+           "valor": -31.098,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -27.408,
+           "valor": -27.181,
            "curva": "lineal"
           },
           {
@@ -8340,117 +8340,117 @@
           },
           {
            "t": 2.5,
-           "valor": -0.33,
+           "valor": -0.295,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -2.692,
+           "valor": 0.801,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -3.901,
+           "valor": 1.673,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -3.783,
+           "valor": 3.601,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -2.187,
+           "valor": 6.728,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": 0.87,
+           "valor": 9.624,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": 4.89,
+           "valor": 11.994,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": 8.438,
+           "valor": 14.014,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": 10.753,
+           "valor": 15.828,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": 12.741,
+           "valor": 17.146,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": 15.087,
+           "valor": 17.803,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": 18.699,
+           "valor": 17.41,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": 19.842,
+           "valor": 13.892,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": 14.089,
+           "valor": 8.394,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": 7.061,
+           "valor": 1.652,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": -0.973,
+           "valor": -6.164,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": -9.523,
+           "valor": -14.462,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": -17.574,
+           "valor": -22.277,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": -23.822,
+           "valor": -28.461,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -28.027,
+           "valor": -32.05,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -29.887,
+           "valor": -32.617,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -29.456,
+           "valor": -30.371,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -26.428,
+           "valor": -26.12,
            "curva": "lineal"
           },
           {
@@ -8520,117 +8520,117 @@
           },
           {
            "t": 4.0,
-           "valor": -0.941,
+           "valor": 0.112,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -3.092,
+           "valor": 0.928,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -3.971,
+           "valor": 2.031,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -3.574,
+           "valor": 4.237,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -1.61,
+           "valor": 7.425,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": 1.724,
+           "valor": 10.212,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": 5.81,
+           "valor": 12.467,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": 9.054,
+           "valor": 14.45,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": 11.2,
+           "valor": 16.181,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": 13.221,
+           "valor": 17.356,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": 15.747,
+           "valor": 17.851,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": 19.903,
+           "valor": 16.919,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": 18.644,
+           "valor": 12.745,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": 12.601,
+           "valor": 6.972,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": 5.306,
+           "valor": -0.044,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": -2.894,
+           "valor": -8.036,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": -11.45,
+           "valor": -16.32,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": -19.185,
+           "valor": -23.866,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": -24.962,
+           "valor": -29.53,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -28.683,
+           "valor": -32.446,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -29.953,
+           "valor": -32.335,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -29.046,
+           "valor": -29.535,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -25.199,
+           "valor": -25.09,
            "curva": "lineal"
           },
           {
@@ -8651,57 +8651,57 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": 14.221,
+           "valor": 24.0,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": 21.396,
+           "valor": 31.382,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": 28.579,
+           "valor": 38.562,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": 35.401,
+           "valor": 45.255,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": 41.032,
+           "valor": 50.588,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": 44.605,
+           "valor": 53.427,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": 44.378,
+           "valor": 52.781,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": 40.461,
+           "valor": 48.198,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": 34.209,
+           "valor": 39.955,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": 25.895,
+           "valor": 28.945,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": 16.731,
+           "valor": 16.506,
            "curva": "lineal"
           },
           {
@@ -8776,112 +8776,112 @@
           },
           {
            "t": 1.0417,
-           "valor": 19.2,
+           "valor": 13.463,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": 28.277,
+           "valor": 18.332,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": 34.91,
+           "valor": 21.581,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": 38.869,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": 39.195,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": 36.448,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": 33.014,
+           "valor": 22.363,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": 31.625,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": 30.489,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": 27.883,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": 22.541,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": 15.876,
+           "valor": 25.711,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": 23.025,
+           "valor": 33.029,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": 30.19,
+           "valor": 40.149,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": 36.803,
+           "valor": 46.625,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": 42.074,
+           "valor": 51.493,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": 44.922,
+           "valor": 53.613,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": 43.727,
+           "valor": 52.087,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": 39.224,
+           "valor": 46.623,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": 32.457,
+           "valor": 37.655,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": 23.937,
+           "valor": 26.186,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": 14.308,
+           "valor": 13.688,
            "curva": "lineal"
           },
           {
@@ -8951,117 +8951,117 @@
           },
           {
            "t": 2.5,
-           "valor": 11.062,
+           "valor": 10.99,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": 21.426,
+           "valor": 14.544,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": 29.975,
+           "valor": 19.224,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": 36.15,
+           "valor": 22.093,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": 39.246,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": 38.802,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": 35.531,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": 32.542,
+           "valor": 22.364,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": 31.452,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": 30.058,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": 26.977,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": 20.677,
+           "valor": 22.802,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": 17.504,
+           "valor": 27.395,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": 24.659,
+           "valor": 34.669,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": 31.775,
+           "valor": 41.706,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": 38.133,
+           "valor": 47.913,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": 42.996,
+           "valor": 52.255,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": 45.024,
+           "valor": 53.608,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": 42.91,
+           "valor": 51.187,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": 37.878,
+           "valor": 44.864,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": 30.599,
+           "valor": 35.225,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": 21.976,
+           "valor": 23.37,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": 11.688,
+           "valor": 10.975,
            "curva": "lineal"
           },
           {
@@ -9131,117 +9131,117 @@
           },
           {
            "t": 4.0,
-           "valor": 13.514,
+           "valor": 11.401,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": 23.584,
+           "valor": 15.706,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": 31.551,
+           "valor": 20.018,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": 37.196,
+           "valor": 22.35,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": 39.45,
+           "valor": 22.368,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": 38.262,
+           "valor": 22.368,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": 34.662,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": 32.176,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": 31.237,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": 29.543,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": 25.914,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": 18.419,
+           "valor": 23.296,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": 19.123,
+           "valor": 29.062,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": 26.295,
+           "valor": 36.3,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": 33.321,
+           "valor": 43.221,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": 39.398,
+           "valor": 49.105,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": 43.782,
+           "valor": 52.861,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": 44.911,
+           "valor": 53.406,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": 41.98,
+           "valor": 50.082,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": 36.441,
+           "valor": 42.933,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": 28.665,
+           "valor": 32.679,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": 19.884,
+           "valor": 20.517,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": 8.732,
+           "valor": 8.495,
            "curva": "lineal"
           },
           {
@@ -9262,57 +9262,57 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": 16.394,
+           "valor": 21.64,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": 15.909,
+           "valor": 19.125,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": 13.428,
+           "valor": 14.923,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": 8.899,
+           "valor": 8.982,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": 2.934,
+           "valor": 1.975,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": -3.472,
+           "valor": -4.958,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": -8.617,
+           "valor": -10.61,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": -11.786,
+           "valor": -14.037,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -12.848,
+           "valor": -14.654,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -11.224,
+           "valor": -12.203,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -7.136,
+           "valor": -6.864,
            "curva": "lineal"
           },
           {
@@ -9387,112 +9387,112 @@
           },
           {
            "t": 1.0417,
-           "valor": -16.538,
+           "valor": -16.158,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -19.892,
+           "valor": -21.128,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -21.88,
+           "valor": -25.296,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -22.522,
+           "valor": -27.777,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": -21.125,
+           "valor": -26.746,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": -17.653,
+           "valor": -22.235,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -13.113,
+           "valor": -16.503,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -8.845,
+           "valor": -12.026,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -3.851,
+           "valor": -7.015,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": 2.385,
+           "valor": -0.055,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": 9.635,
+           "valor": 9.551,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": 16.419,
+           "valor": 21.184,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": 15.537,
+           "valor": 18.333,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": 12.563,
+           "valor": 13.712,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": 7.647,
+           "valor": 7.448,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": 1.465,
+           "valor": 0.349,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": -4.797,
+           "valor": -6.394,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": -9.495,
+           "valor": -11.61,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": -12.231,
+           "valor": -14.439,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -12.713,
+           "valor": -14.368,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -10.54,
+           "valor": -11.224,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -5.75,
+           "valor": -5.337,
            "curva": "lineal"
           },
           {
@@ -9562,117 +9562,117 @@
           },
           {
            "t": 2.5,
-           "valor": -13.066,
+           "valor": -13.05,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -17.41,
+           "valor": -17.267,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -20.441,
+           "valor": -22.152,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -22.204,
+           "valor": -26.129,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -22.386,
+           "valor": -27.866,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": -20.51,
+           "valor": -25.995,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": -16.613,
+           "valor": -20.848,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -12.138,
+           "valor": -15.406,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -7.827,
+           "valor": -11.034,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -2.535,
+           "valor": -5.621,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": 3.948,
+           "valor": 1.856,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": 11.444,
+           "valor": 12.51,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": 16.377,
+           "valor": 20.669,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": 15.053,
+           "valor": 17.447,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": 11.596,
+           "valor": 12.414,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": 6.33,
+           "valor": 5.869,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": -0.012,
+           "valor": -1.26,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": -6.039,
+           "valor": -7.75,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": -10.275,
+           "valor": -12.486,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -12.562,
+           "valor": -14.689,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -12.431,
+           "valor": -13.923,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -9.747,
+           "valor": -10.1,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -4.164,
+           "valor": -3.752,
            "curva": "lineal"
           },
           {
@@ -9742,117 +9742,117 @@
           },
           {
            "t": 4.0,
-           "valor": -14.159,
+           "valor": -13.793,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -18.228,
+           "valor": -18.423,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -20.925,
+           "valor": -23.127,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -22.429,
+           "valor": -26.823,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -22.149,
+           "valor": -27.774,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": -19.79,
+           "valor": -25.072,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": -15.561,
+           "valor": -19.482,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -11.174,
+           "valor": -14.37,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -6.742,
+           "valor": -9.962,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -1.157,
+           "valor": -4.123,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": 5.559,
+           "valor": 3.911,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": 13.361,
+           "valor": 15.895,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": 16.251,
+           "valor": 20.083,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": 14.456,
+           "valor": 16.463,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": 10.532,
+           "valor": 11.034,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": 4.948,
+           "valor": 4.258,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": -1.478,
+           "valor": -2.834,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": -7.188,
+           "valor": -9.013,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": -10.974,
+           "valor": -13.23,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -12.781,
+           "valor": -14.785,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -12.014,
+           "valor": -13.317,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -8.781,
+           "valor": -8.838,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -2.308,
+           "valor": -2.179,
            "curva": "lineal"
           },
           {
@@ -9873,22 +9873,22 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": -51.931,
+           "valor": -60.907,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": -44.301,
+           "valor": -51.959,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": -23.067,
+           "valor": -27.054,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": -4.298,
+           "valor": -5.041,
            "curva": "lineal"
           },
           {
@@ -9998,77 +9998,77 @@
           },
           {
            "t": 1.0417,
-           "valor": -2.461,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -6.044,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -9.759,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -13.412,
+           "valor": -0.358,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": -17.053,
+           "valor": -3.546,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": -20.934,
+           "valor": -9.843,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -25.373,
+           "valor": -17.146,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -30.585,
+           "valor": -23.291,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -36.515,
+           "valor": -29.852,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": -42.741,
+           "valor": -38.014,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": -48.478,
+           "valor": -48.324,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": -51.562,
+           "valor": -60.475,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": -40.369,
+           "valor": -47.348,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": -17.823,
+           "valor": -20.904,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": -2.063,
+           "valor": -2.419,
            "curva": "lineal"
           },
           {
@@ -10173,82 +10173,82 @@
           },
           {
            "t": 2.5,
-           "valor": -0.021,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -3.246,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -6.887,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -10.597,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -14.234,
+           "valor": -0.789,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": -17.902,
+           "valor": -4.737,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": -21.882,
+           "valor": -11.585,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -26.486,
+           "valor": -18.615,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -31.878,
+           "valor": -24.66,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -37.927,
+           "valor": -31.553,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": -44.122,
+           "valor": -40.135,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": -49.609,
+           "valor": -51.511,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": -50.42,
+           "valor": -59.135,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": -35.747,
+           "valor": -41.926,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": -13.01,
+           "valor": -15.259,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": -0.656,
+           "valor": -0.769,
            "curva": "lineal"
           },
           {
@@ -10353,82 +10353,82 @@
           },
           {
            "t": 4.0,
-           "valor": -0.694,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -4.051,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -7.733,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -11.429,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -15.056,
+           "valor": -1.384,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": -18.767,
+           "valor": -6.08,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": -22.864,
+           "valor": -13.304,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -27.64,
+           "valor": -20.029,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -33.207,
+           "valor": -26.095,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -39.347,
+           "valor": -33.34,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": -45.466,
+           "valor": -42.374,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": -50.65,
+           "valor": -55.076,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": -48.46,
+           "valor": -56.836,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": -30.618,
+           "valor": -35.91,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": -8.836,
+           "valor": -10.364,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": -0.039,
+           "valor": -0.046,
            "curva": "lineal"
           },
           {
@@ -29142,87 +29142,87 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": 5.622,
+           "valor": 12.37,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": 8.931,
+           "valor": 14.36,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": 11.107,
+           "valor": 16.11,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": 13.119,
+           "valor": 17.315,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": 15.603,
+           "valor": 17.844,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": 19.633,
+           "valor": 17.03,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": 18.899,
+           "valor": 12.989,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": 12.918,
+           "valor": 7.275,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": 5.677,
+           "valor": 0.314,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -2.49,
+           "valor": -7.644,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -11.05,
+           "valor": -15.934,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": -18.856,
+           "valor": -23.542,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": -24.732,
+           "valor": -29.318,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -28.555,
+           "valor": -32.376,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -29.949,
+           "valor": -32.406,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -29.144,
+           "valor": -29.718,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -25.482,
+           "valor": -25.298,
            "curva": "lineal"
           },
           {
@@ -29292,112 +29292,112 @@
           },
           {
            "t": 1.25,
-           "valor": -1.409,
+           "valor": 0.33,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -3.372,
+           "valor": 1.029,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -3.982,
+           "valor": 2.349,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -3.34,
+           "valor": 4.825,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": -1.105,
+           "valor": 7.962,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": 2.428,
+           "valor": 10.657,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": 6.5,
+           "valor": 12.834,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": 9.498,
+           "valor": 14.787,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": 11.553,
+           "valor": 16.439,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": 13.617,
+           "valor": 17.498,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": 16.322,
+           "valor": 17.858,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": 21.043,
+           "valor": 16.455,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": 17.653,
+           "valor": 11.798,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": 11.377,
+           "valor": 5.801,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": 3.885,
+           "valor": -1.423,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": -4.429,
+           "valor": -9.53,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -12.952,
+           "valor": -17.764,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": -20.383,
+           "valor": -25.054,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": -25.791,
+           "valor": -30.273,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -29.11,
+           "valor": -32.647,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -29.927,
+           "valor": -32.012,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -28.609,
+           "valor": -28.807,
            "curva": "lineal"
           },
           {
@@ -29472,112 +29472,112 @@
           },
           {
            "t": 2.75,
-           "valor": -1.944,
+           "valor": 0.546,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -3.641,
+           "valor": 1.22,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -3.947,
+           "valor": 2.794,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -2.963,
+           "valor": 5.567,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": -0.396,
+           "valor": 8.619,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": 3.352,
+           "valor": 11.193,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": 7.302,
+           "valor": 13.291,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": 10.01,
+           "valor": 15.201,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": 12.002,
+           "valor": 16.736,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": 14.145,
+           "valor": 17.645,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": 17.132,
+           "valor": 17.829,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": 21.664,
+           "valor": 15.635,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": 16.342,
+           "valor": 10.546,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": 9.772,
+           "valor": 4.262,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": 2.052,
+           "valor": -3.208,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": -6.382,
+           "valor": -11.424,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -14.789,
+           "valor": -19.546,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": -21.793,
+           "valor": -26.458,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": -26.738,
+           "valor": -31.079,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -29.519,
+           "valor": -32.76,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -29.814,
+           "valor": -31.483,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -27.915,
+           "valor": -27.816,
            "curva": "lineal"
           },
           {
@@ -29652,112 +29652,112 @@
           },
           {
            "t": 4.25,
-           "valor": -2.425,
+           "valor": 0.713,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -3.826,
+           "valor": 1.483,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -3.861,
+           "valor": 3.28,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -2.505,
+           "valor": 6.293,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": 0.373,
+           "valor": 9.251,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": 4.306,
+           "valor": 11.698,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": 8.029,
+           "valor": 13.742,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": 10.477,
+           "valor": 15.598,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": 12.457,
+           "valor": 17.0,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": 14.715,
+           "valor": 17.755,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": 18.06,
+           "valor": 17.668,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": 20.547,
+           "valor": 14.567,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": 14.964,
+           "valor": 9.23,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": 8.106,
+           "valor": 2.66,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": 0.184,
+           "valor": -5.033,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": -8.335,
+           "valor": -13.314,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -16.544,
+           "valor": -21.264,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": -23.082,
+           "valor": -27.741,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": -27.573,
+           "valor": -31.73,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": -29.788,
+           "valor": -32.718,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": -29.628,
+           "valor": -30.828,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": -27.052,
+           "valor": -26.769,
            "curva": "lineal"
           },
           {
@@ -29827,117 +29827,117 @@
           },
           {
            "t": 5.7083,
-           "valor": -0.568,
+           "valor": -0.115,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": -2.854,
+           "valor": 0.852,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": -3.936,
+           "valor": 1.806,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": -3.714,
+           "valor": 3.831,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": -1.971,
+           "valor": 7.002,
            "curva": "lineal"
           },
           {
            "t": 5.9167,
-           "valor": 1.197,
+           "valor": 9.856,
            "curva": "lineal"
           },
           {
            "t": 5.9583,
-           "valor": 5.253,
+           "valor": 12.18,
            "curva": "lineal"
           },
           {
            "t": 6.0,
-           "valor": 8.685,
+           "valor": 14.185,
            "curva": "lineal"
           },
           {
            "t": 6.0417,
-           "valor": 10.928,
+           "valor": 15.969,
            "curva": "lineal"
           },
           {
            "t": 6.0833,
-           "valor": 12.926,
+           "valor": 17.232,
            "curva": "lineal"
           },
           {
            "t": 6.125,
-           "valor": 15.336,
+           "valor": 17.827,
            "curva": "lineal"
           },
           {
            "t": 6.1667,
-           "valor": 19.142,
+           "valor": 17.231,
            "curva": "lineal"
           },
           {
            "t": 6.2083,
-           "valor": 19.383,
+           "valor": 13.452,
            "curva": "lineal"
           },
           {
            "t": 6.25,
-           "valor": 13.518,
+           "valor": 7.849,
            "curva": "lineal"
           },
           {
            "t": 6.2917,
-           "valor": 6.384,
+           "valor": 0.998,
            "curva": "lineal"
           },
           {
            "t": 6.3333,
-           "valor": -1.717,
+           "valor": -6.891,
            "curva": "lineal"
           },
           {
            "t": 6.375,
-           "valor": -10.276,
+           "valor": -15.189,
            "curva": "lineal"
           },
           {
            "t": 6.4167,
-           "valor": -18.213,
+           "valor": -22.907,
            "curva": "lineal"
           },
           {
            "t": 6.4583,
-           "valor": -24.276,
+           "valor": -28.894,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": -28.296,
+           "valor": -32.223,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": -29.927,
+           "valor": -32.525,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": -29.316,
+           "valor": -30.058,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": -25.986,
+           "valor": -25.711,
            "curva": "lineal"
           },
           {
@@ -29993,87 +29993,87 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": 34.838,
+           "valor": 22.364,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": 32.245,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": 31.286,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": 29.658,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": 26.15,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": 18.93,
+           "valor": 23.191,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": 18.785,
+           "valor": 28.715,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": 25.953,
+           "valor": 35.96,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": 33.002,
+           "valor": 42.909,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": 39.14,
+           "valor": 48.865,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": 43.63,
+           "valor": 52.748,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": 44.953,
+           "valor": 53.465,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": 42.184,
+           "valor": 50.33,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": 36.747,
+           "valor": 43.35,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": 29.074,
+           "valor": 33.219,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": 20.332,
+           "valor": 21.115,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": 9.39,
+           "valor": 8.984,
            "curva": "lineal"
           },
           {
@@ -30143,112 +30143,112 @@
           },
           {
            "t": 1.25,
-           "valor": 15.446,
+           "valor": 11.971,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": 25.235,
+           "valor": 16.651,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": 32.719,
+           "valor": 20.583,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": 37.872,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": 39.489,
+           "valor": 22.37,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": 37.741,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": 34.032,
+           "valor": 22.364,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": 31.95,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": 31.031,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": 29.067,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": 24.945,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": 16.244,
+           "valor": 23.693,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": 20.405,
+           "valor": 30.373,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": 27.586,
+           "valor": 37.581,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": 34.51,
+           "valor": 44.384,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": 40.343,
+           "valor": 49.971,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": 44.297,
+           "valor": 53.223,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": 44.664,
+           "valor": 53.103,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": 41.155,
+           "valor": 49.066,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": 35.217,
+           "valor": 41.289,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": 27.105,
+           "valor": 30.593,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": 18.137,
+           "valor": 18.251,
            "curva": "lineal"
           },
           {
@@ -30323,112 +30323,112 @@
           },
           {
            "t": 2.75,
-           "valor": 17.802,
+           "valor": 12.853,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": 27.172,
+           "valor": 17.733,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": 34.108,
+           "valor": 21.226,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": 38.549,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": 39.357,
+           "valor": 22.369,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": 36.973,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": 33.362,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": 31.731,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": 30.715,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": 28.369,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": 23.529,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": 14.87,
+           "valor": 24.67,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": 22.029,
+           "valor": 32.024,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": 29.208,
+           "valor": 39.183,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": 35.956,
+           "valor": 45.798,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": 41.452,
+           "valor": 50.956,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": 44.756,
+           "valor": 53.521,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": 44.15,
+           "valor": 52.535,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": 39.993,
+           "valor": 47.607,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": 33.542,
+           "valor": 39.076,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": 25.127,
+           "valor": 27.879,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": 15.808,
+           "valor": 15.401,
            "curva": "lineal"
           },
           {
@@ -30503,112 +30503,112 @@
           },
           {
            "t": 4.25,
-           "valor": 20.075,
+           "valor": 13.872,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": 28.953,
+           "valor": 18.692,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": 35.405,
+           "valor": 21.793,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": 39.038,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": 39.062,
+           "valor": 22.369,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": 36.091,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": 32.817,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": 31.562,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": 30.331,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": 27.547,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": 21.855,
+           "valor": 22.505,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": 16.511,
+           "valor": 26.369,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": 23.66,
+           "valor": 33.668,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": 30.81,
+           "valor": 40.759,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": 37.328,
+           "valor": 47.137,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": 42.449,
+           "valor": 51.807,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": 44.987,
+           "valor": 53.634,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": 43.424,
+           "valor": 51.761,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": 38.712,
+           "valor": 45.96,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": 31.745,
+           "valor": 36.724,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": 23.188,
+           "valor": 25.096,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": 13.319,
+           "valor": 12.614,
            "curva": "lineal"
           },
           {
@@ -30678,117 +30678,117 @@
           },
           {
            "t": 5.7083,
-           "valor": 12.012,
+           "valor": 11.101,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": 22.275,
+           "valor": 14.989,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": 30.602,
+           "valor": 19.544,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": 36.584,
+           "valor": 22.231,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": 39.347,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 5.9167,
-           "valor": 38.608,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 5.9583,
-           "valor": 35.186,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 6.0,
-           "valor": 32.388,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 6.0417,
-           "valor": 31.374,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.0833,
-           "valor": 29.868,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.125,
-           "valor": 26.583,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.1667,
-           "valor": 19.852,
+           "valor": 22.991,
            "curva": "lineal"
           },
           {
            "t": 6.2083,
-           "valor": 18.135,
+           "valor": 28.045,
            "curva": "lineal"
           },
           {
            "t": 6.25,
-           "valor": 25.296,
+           "valor": 35.305,
            "curva": "lineal"
           },
           {
            "t": 6.2917,
-           "valor": 32.382,
+           "valor": 42.301,
            "curva": "lineal"
           },
           {
            "t": 6.3333,
-           "valor": 38.634,
+           "valor": 48.389,
            "curva": "lineal"
           },
           {
            "t": 6.375,
-           "valor": 43.319,
+           "valor": 52.51,
            "curva": "lineal"
           },
           {
            "t": 6.4167,
-           "valor": 45.006,
+           "valor": 53.554,
            "curva": "lineal"
           },
           {
            "t": 6.4583,
-           "valor": 42.561,
+           "valor": 50.781,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": 37.328,
+           "valor": 44.132,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": 29.854,
+           "valor": 34.246,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": 21.179,
+           "valor": 22.263,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": 10.592,
+           "valor": 9.971,
            "curva": "lineal"
           },
           {
@@ -30844,87 +30844,87 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": -15.781,
+           "valor": -19.764,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": -11.375,
+           "valor": -14.582,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": -6.974,
+           "valor": -10.193,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": -1.45,
+           "valor": -4.444,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": 5.218,
+           "valor": 3.469,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": 12.948,
+           "valor": 15.148,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": 16.285,
+           "valor": 20.212,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": 14.59,
+           "valor": 16.677,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": 10.762,
+           "valor": 11.329,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": 5.241,
+           "valor": 4.597,
            "curva": "lineal"
           },
           {
            "t": 0.4167,
-           "valor": -1.173,
+           "valor": -2.509,
            "curva": "lineal"
           },
           {
            "t": 0.4583,
-           "valor": -6.956,
+           "valor": -8.758,
            "curva": "lineal"
           },
           {
            "t": 0.5,
-           "valor": -10.836,
+           "valor": -13.086,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -12.744,
+           "valor": -14.778,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -12.112,
+           "valor": -13.457,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -8.997,
+           "valor": -9.113,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -2.725,
+           "valor": -2.501,
            "curva": "lineal"
           },
           {
@@ -30994,112 +30994,112 @@
           },
           {
            "t": 1.25,
-           "valor": -14.994,
+           "valor": -14.512,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -18.838,
+           "valor": -19.354,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -21.269,
+           "valor": -23.867,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -22.527,
+           "valor": -27.253,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": -21.888,
+           "valor": -27.57,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": -19.149,
+           "valor": -24.231,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": -14.734,
+           "valor": -18.438,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": -10.413,
+           "valor": -13.582,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": -5.833,
+           "valor": -9.052,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": -0.025,
+           "valor": -2.859,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": 6.867,
+           "valor": 5.65,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": 15.001,
+           "valor": 18.958,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": 16.083,
+           "valor": 19.563,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": 13.903,
+           "valor": 15.617,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": 9.63,
+           "valor": 9.892,
            "curva": "lineal"
           },
           {
            "t": 1.875,
-           "valor": 3.82,
+           "valor": 2.972,
            "curva": "lineal"
           },
           {
            "t": 1.9167,
-           "valor": -2.619,
+           "valor": -4.047,
            "curva": "lineal"
           },
           {
            "t": 1.9583,
-           "valor": -8.022,
+           "valor": -9.941,
            "curva": "lineal"
           },
           {
            "t": 2.0,
-           "valor": -11.459,
+           "valor": -13.72,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -12.856,
+           "valor": -14.749,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -11.595,
+           "valor": -12.726,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -7.894,
+           "valor": -7.751,
            "curva": "lineal"
           },
           {
@@ -31174,112 +31174,112 @@
           },
           {
            "t": 2.75,
-           "valor": -15.975,
+           "valor": -15.51,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -19.52,
+           "valor": -20.475,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -21.661,
+           "valor": -24.766,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -22.556,
+           "valor": -27.634,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": -21.447,
+           "valor": -27.115,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": -18.25,
+           "valor": -23.035,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": -13.72,
+           "valor": -17.21,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": -9.444,
+           "valor": -12.611,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": -4.624,
+           "valor": -7.817,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": 1.455,
+           "valor": -1.156,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": 8.568,
+           "valor": 8.01,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": 16.41,
+           "valor": 21.469,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": 15.777,
+           "valor": 18.827,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": 13.104,
+           "valor": 14.463,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": 8.419,
+           "valor": 8.391,
            "curva": "lineal"
           },
           {
            "t": 3.375,
-           "valor": 2.364,
+           "valor": 1.341,
            "curva": "lineal"
           },
           {
            "t": 3.4167,
-           "valor": -3.998,
+           "valor": -5.525,
            "curva": "lineal"
           },
           {
            "t": 3.4583,
-           "valor": -8.973,
+           "valor": -11.014,
            "curva": "lineal"
           },
           {
            "t": 3.5,
-           "valor": -11.972,
+           "valor": -14.211,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -12.813,
+           "valor": -14.562,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -10.968,
+           "valor": -11.84,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -6.619,
+           "valor": -6.279,
            "curva": "lineal"
           },
           {
@@ -31354,112 +31354,112 @@
           },
           {
            "t": 4.25,
-           "valor": -16.885,
+           "valor": -16.583,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -20.114,
+           "valor": -21.533,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -22.012,
+           "valor": -25.627,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -22.482,
+           "valor": -27.834,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": -20.899,
+           "valor": -26.476,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": -17.252,
+           "valor": -21.698,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": -12.732,
+           "valor": -16.068,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": -8.457,
+           "valor": -11.649,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": -3.347,
+           "valor": -6.484,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": 2.988,
+           "valor": 0.673,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": 10.33,
+           "valor": 10.648,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": 16.412,
+           "valor": 20.991,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": 15.362,
+           "valor": 17.999,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": 12.198,
+           "valor": 13.217,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": 7.142,
+           "valor": 6.838,
            "curva": "lineal"
           },
           {
            "t": 4.875,
-           "valor": 0.89,
+           "valor": -0.28,
            "curva": "lineal"
           },
           {
            "t": 4.9167,
-           "valor": -5.291,
+           "valor": -6.932,
            "curva": "lineal"
           },
           {
            "t": 4.9583,
-           "valor": -9.809,
+           "valor": -11.966,
            "curva": "lineal"
           },
           {
            "t": 5.0,
-           "valor": -12.374,
+           "valor": -14.554,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": -12.62,
+           "valor": -14.214,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": -10.252,
+           "valor": -10.804,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": -5.16,
+           "valor": -4.724,
            "curva": "lineal"
           },
           {
@@ -31529,117 +31529,117 @@
           },
           {
            "t": 5.7083,
-           "valor": -13.494,
+           "valor": -13.313,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": -17.735,
+           "valor": -17.713,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": -20.636,
+           "valor": -22.537,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": -22.306,
+           "valor": -26.42,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": -22.306,
+           "valor": -27.852,
            "curva": "lineal"
           },
           {
            "t": 5.9167,
-           "valor": -20.242,
+           "valor": -25.654,
            "curva": "lineal"
           },
           {
            "t": 5.9583,
-           "valor": -16.204,
+           "valor": -20.313,
            "curva": "lineal"
           },
           {
            "t": 6.0,
-           "valor": -11.762,
+           "valor": -14.997,
            "curva": "lineal"
           },
           {
            "t": 6.0417,
-           "valor": -7.413,
+           "valor": -10.627,
            "curva": "lineal"
           },
           {
            "t": 6.0833,
-           "valor": -2.006,
+           "valor": -5.05,
            "curva": "lineal"
           },
           {
            "t": 6.125,
-           "valor": 4.569,
+           "valor": 2.638,
            "curva": "lineal"
           },
           {
            "t": 6.1667,
-           "valor": 12.175,
+           "valor": 13.772,
            "curva": "lineal"
           },
           {
            "t": 6.2083,
-           "valor": 16.339,
+           "valor": 20.45,
            "curva": "lineal"
           },
           {
            "t": 6.25,
-           "valor": 14.834,
+           "valor": 17.075,
            "curva": "lineal"
           },
           {
            "t": 6.2917,
-           "valor": 11.193,
+           "valor": 11.886,
            "curva": "lineal"
           },
           {
            "t": 6.3333,
-           "valor": 5.799,
+           "valor": 5.245,
            "curva": "lineal"
           },
           {
            "t": 6.375,
-           "valor": -0.585,
+           "valor": -1.877,
            "curva": "lineal"
           },
           {
            "t": 6.4167,
-           "valor": -6.498,
+           "valor": -8.253,
            "curva": "lineal"
           },
           {
            "t": 6.4583,
-           "valor": -10.557,
+           "valor": -12.792,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": -12.661,
+           "valor": -14.745,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": -12.285,
+           "valor": -13.706,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": -9.392,
+           "valor": -9.624,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": -3.481,
+           "valor": -3.132,
            "curva": "lineal"
           },
           {
@@ -31695,52 +31695,52 @@
          "keyframes": [
           {
            "t": 0.0,
-           "valor": -22.656,
+           "valor": -12.947,
            "curva": "lineal"
           },
           {
            "t": 0.0417,
-           "valor": -27.396,
+           "valor": -19.738,
            "curva": "lineal"
           },
           {
            "t": 0.0833,
-           "valor": -32.926,
+           "valor": -25.789,
            "curva": "lineal"
           },
           {
            "t": 0.125,
-           "valor": -39.05,
+           "valor": -32.959,
            "curva": "lineal"
           },
           {
            "t": 0.1667,
-           "valor": -45.189,
+           "valor": -41.896,
            "curva": "lineal"
           },
           {
            "t": 0.2083,
-           "valor": -50.44,
+           "valor": -54.298,
            "curva": "lineal"
           },
           {
            "t": 0.25,
-           "valor": -48.938,
+           "valor": -57.398,
            "curva": "lineal"
           },
           {
            "t": 0.2917,
-           "valor": -31.72,
+           "valor": -37.203,
            "curva": "lineal"
           },
           {
            "t": 0.3333,
-           "valor": -9.648,
+           "valor": -11.316,
            "curva": "lineal"
           },
           {
            "t": 0.375,
-           "valor": -0.105,
+           "valor": -0.123,
            "curva": "lineal"
           },
           {
@@ -31845,77 +31845,77 @@
           },
           {
            "t": 1.25,
-           "valor": -1.255,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -4.701,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -8.402,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -12.085,
+           "valor": -0.017,
            "curva": "lineal"
           },
           {
            "t": 1.4167,
-           "valor": -15.71,
+           "valor": -1.976,
            "curva": "lineal"
           },
           {
            "t": 1.4583,
-           "valor": -19.466,
+           "valor": -7.238,
            "curva": "lineal"
           },
           {
            "t": 1.5,
-           "valor": -23.666,
+           "valor": -14.627,
            "curva": "lineal"
           },
           {
            "t": 1.5417,
-           "valor": -28.584,
+           "valor": -21.119,
            "curva": "lineal"
           },
           {
            "t": 1.5833,
-           "valor": -34.28,
+           "valor": -27.283,
            "curva": "lineal"
           },
           {
            "t": 1.625,
-           "valor": -40.471,
+           "valor": -34.817,
            "curva": "lineal"
           },
           {
            "t": 1.6667,
-           "valor": -46.497,
+           "valor": -44.238,
            "curva": "lineal"
           },
           {
            "t": 1.7083,
-           "valor": -51.4,
+           "valor": -58.218,
            "curva": "lineal"
           },
           {
            "t": 1.75,
-           "valor": -46.314,
+           "valor": -54.32,
            "curva": "lineal"
           },
           {
            "t": 1.7917,
-           "valor": -26.366,
+           "valor": -30.924,
            "curva": "lineal"
           },
           {
            "t": 1.8333,
-           "valor": -6.076,
+           "valor": -7.127,
            "curva": "lineal"
           },
           {
@@ -32025,77 +32025,77 @@
           },
           {
            "t": 2.75,
-           "valor": -1.994,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -5.532,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -9.246,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -12.91,
+           "valor": -0.178,
            "curva": "lineal"
           },
           {
            "t": 2.9167,
-           "valor": -16.541,
+           "valor": -2.901,
            "curva": "lineal"
           },
           {
            "t": 2.9583,
-           "valor": -20.369,
+           "valor": -8.818,
            "curva": "lineal"
           },
           {
            "t": 3.0,
-           "valor": -24.713,
+           "valor": -16.216,
            "curva": "lineal"
           },
           {
            "t": 3.0417,
-           "valor": -29.814,
+           "valor": -22.472,
            "curva": "lineal"
           },
           {
            "t": 3.0833,
-           "valor": -35.661,
+           "valor": -28.854,
            "curva": "lineal"
           },
           {
            "t": 3.125,
-           "valor": -41.885,
+           "valor": -36.771,
            "curva": "lineal"
           },
           {
            "t": 3.1667,
-           "valor": -47.748,
+           "valor": -46.724,
            "curva": "lineal"
           },
           {
            "t": 3.2083,
-           "valor": -51.876,
+           "valor": -60.843,
            "curva": "lineal"
           },
           {
            "t": 3.25,
-           "valor": -42.861,
+           "valor": -50.27,
            "curva": "lineal"
           },
           {
            "t": 3.2917,
-           "valor": -20.991,
+           "valor": -24.619,
            "curva": "lineal"
           },
           {
            "t": 3.3333,
-           "valor": -3.328,
+           "valor": -3.903,
            "curva": "lineal"
           },
           {
@@ -32205,77 +32205,77 @@
           },
           {
            "t": 4.25,
-           "valor": -2.764,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -6.372,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -10.086,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -13.732,
+           "valor": -0.506,
            "curva": "lineal"
           },
           {
            "t": 4.4167,
-           "valor": -17.382,
+           "valor": -3.991,
            "curva": "lineal"
           },
           {
            "t": 4.4583,
-           "valor": -21.299,
+           "valor": -10.519,
            "curva": "lineal"
           },
           {
            "t": 4.5,
-           "valor": -25.801,
+           "valor": -17.726,
            "curva": "lineal"
           },
           {
            "t": 4.5417,
-           "valor": -31.084,
+           "valor": -23.817,
            "curva": "lineal"
           },
           {
            "t": 4.5833,
-           "valor": -37.063,
+           "valor": -30.504,
            "curva": "lineal"
           },
           {
            "t": 4.625,
-           "valor": -43.282,
+           "valor": -38.826,
            "curva": "lineal"
           },
           {
            "t": 4.6667,
-           "valor": -48.928,
+           "valor": -49.504,
            "curva": "lineal"
           },
           {
            "t": 4.7083,
-           "valor": -51.212,
+           "valor": -60.065,
            "curva": "lineal"
           },
           {
            "t": 4.75,
-           "valor": -38.644,
+           "valor": -45.324,
            "curva": "lineal"
           },
           {
            "t": 4.7917,
-           "valor": -15.885,
+           "valor": -18.631,
            "curva": "lineal"
           },
           {
            "t": 4.8333,
-           "valor": -1.418,
+           "valor": -1.663,
            "curva": "lineal"
           },
           {
@@ -32380,82 +32380,82 @@
           },
           {
            "t": 5.7083,
-           "valor": -0.278,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": -3.557,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": -7.217,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": -10.921,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": -14.554,
+           "valor": -1.0,
            "curva": "lineal"
           },
           {
            "t": 5.9167,
-           "valor": -18.237,
+           "valor": -5.243,
            "curva": "lineal"
           },
           {
            "t": 5.9583,
-           "valor": -22.26,
+           "valor": -12.258,
            "curva": "lineal"
           },
           {
            "t": 6.0,
-           "valor": -26.93,
+           "valor": -19.172,
            "curva": "lineal"
           },
           {
            "t": 6.0417,
-           "valor": -32.391,
+           "valor": -25.21,
            "curva": "lineal"
           },
           {
            "t": 6.0833,
-           "valor": -38.479,
+           "valor": -32.239,
            "curva": "lineal"
           },
           {
            "t": 6.125,
-           "valor": -44.65,
+           "valor": -40.992,
            "curva": "lineal"
           },
           {
            "t": 6.1667,
-           "valor": -50.026,
+           "valor": -52.852,
            "curva": "lineal"
           },
           {
            "t": 6.2083,
-           "valor": -49.756,
+           "valor": -58.357,
            "curva": "lineal"
           },
           {
            "t": 6.25,
-           "valor": -33.798,
+           "valor": -39.64,
            "curva": "lineal"
           },
           {
            "t": 6.2917,
-           "valor": -11.301,
+           "valor": -13.254,
            "curva": "lineal"
           },
           {
            "t": 6.3333,
-           "valor": -0.325,
+           "valor": -0.381,
            "curva": "lineal"
           },
           {
@@ -34308,112 +34308,112 @@
           },
           {
            "t": 0.5,
-           "valor": -1.117,
+           "valor": 0.198,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -3.2,
+           "valor": 0.963,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -3.979,
+           "valor": 2.144,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -3.495,
+           "valor": 4.449,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -1.429,
+           "valor": 7.625,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": 1.98,
+           "valor": 10.378,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": 6.069,
+           "valor": 12.603,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": 9.221,
+           "valor": 14.575,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": 11.33,
+           "valor": 16.278,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": 13.365,
+           "valor": 17.411,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": 15.953,
+           "valor": 17.856,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": 20.3,
+           "valor": 16.757,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": 18.284,
+           "valor": 12.401,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": 12.156,
+           "valor": 6.546,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": 4.787,
+           "valor": -0.548,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": -3.457,
+           "valor": -8.585,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -12.006,
+           "valor": -16.855,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": -19.634,
+           "valor": -24.311,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": -25.275,
+           "valor": -29.814,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -28.851,
+           "valor": -32.531,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -29.951,
+           "valor": -32.226,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -28.896,
+           "valor": -29.274,
            "curva": "lineal"
           },
           {
@@ -34488,112 +34488,112 @@
           },
           {
            "t": 2.0,
-           "valor": -1.684,
+           "valor": 0.445,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -3.518,
+           "valor": 1.115,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -3.971,
+           "valor": 2.566,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -3.162,
+           "valor": 5.198,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": -0.758,
+           "valor": 8.294,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": 2.886,
+           "valor": 10.929,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": 6.91,
+           "valor": 13.063,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": 9.76,
+           "valor": 14.996,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": 11.777,
+           "valor": 16.591,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": 13.877,
+           "valor": 17.576,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": 16.714,
+           "valor": 17.849,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": 21.885,
+           "valor": 16.117,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": 17.006,
+           "valor": 11.179,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": 10.583,
+           "valor": 5.039,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": 2.973,
+           "valor": -2.31,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": -5.405,
+           "valor": -10.476,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -13.881,
+           "valor": -18.662,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": -21.104,
+           "valor": -25.77,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": -26.279,
+           "valor": -30.695,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -29.332,
+           "valor": -32.723,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -29.881,
+           "valor": -31.764,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -28.282,
+           "valor": -28.32,
            "curva": "lineal"
           },
           {
@@ -34668,112 +34668,112 @@
           },
           {
            "t": 3.5,
-           "valor": -2.191,
+           "valor": 0.634,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -3.743,
+           "valor": 1.343,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -3.91,
+           "valor": 3.032,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -2.744,
+           "valor": 5.932,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": -0.019,
+           "valor": 8.938,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": 3.825,
+           "valor": 11.45,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": 7.675,
+           "valor": 13.518,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": 10.248,
+           "valor": 15.402,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": 12.228,
+           "valor": 16.872,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": 14.424,
+           "valor": 17.705,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": 17.58,
+           "valor": 17.797,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": 21.111,
+           "valor": 15.106,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": 15.661,
+           "valor": 9.896,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": 8.947,
+           "valor": 3.468,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": 1.122,
+           "valor": -4.116,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": -7.359,
+           "valor": -12.37,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -15.677,
+           "valor": -20.414,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": -22.451,
+           "valor": -27.115,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": -27.17,
+           "valor": -31.424,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -29.67,
+           "valor": -32.758,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -29.729,
+           "valor": -31.171,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -27.506,
+           "valor": -27.297,
            "curva": "lineal"
           },
           {
@@ -34848,112 +34848,112 @@
           },
           {
            "t": 5.0,
-           "valor": -2.646,
+           "valor": 0.785,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": -3.89,
+           "valor": 1.637,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": -3.8,
+           "valor": 3.54,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": -2.247,
+           "valor": 6.649,
            "curva": "lineal"
           },
           {
            "t": 5.1667,
-           "valor": 0.779,
+           "valor": 9.557,
            "curva": "lineal"
           },
           {
            "t": 5.2083,
-           "valor": 4.785,
+           "valor": 11.94,
            "curva": "lineal"
           },
           {
            "t": 5.25,
-           "valor": 8.366,
+           "valor": 13.965,
            "curva": "lineal"
           },
           {
            "t": 5.2917,
-           "valor": 10.703,
+           "valor": 15.787,
            "curva": "lineal"
           },
           {
            "t": 5.3333,
-           "valor": 12.689,
+           "valor": 17.12,
            "curva": "lineal"
           },
           {
            "t": 5.375,
-           "valor": 15.018,
+           "valor": 17.796,
            "curva": "lineal"
           },
           {
            "t": 5.4167,
-           "valor": 18.579,
+           "valor": 17.46,
            "curva": "lineal"
           },
           {
            "t": 5.4583,
-           "valor": 19.971,
+           "valor": 14.016,
            "curva": "lineal"
           },
           {
            "t": 5.5,
-           "valor": 14.249,
+           "valor": 8.547,
            "curva": "lineal"
           },
           {
            "t": 5.5417,
-           "valor": 7.252,
+           "valor": 1.836,
            "curva": "lineal"
           },
           {
            "t": 5.5833,
-           "valor": -0.762,
+           "valor": -5.959,
            "curva": "lineal"
           },
           {
            "t": 5.625,
-           "valor": -9.308,
+           "valor": -14.254,
            "curva": "lineal"
           },
           {
            "t": 5.6667,
-           "valor": -17.39,
+           "valor": -22.096,
            "curva": "lineal"
           },
           {
            "t": 5.7083,
-           "valor": -23.69,
+           "valor": -28.335,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": -27.948,
+           "valor": -31.996,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": -29.873,
+           "valor": -32.64,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": -29.492,
+           "valor": -30.457,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": -26.548,
+           "valor": -26.238,
            "curva": "lineal"
           },
           {
@@ -35023,72 +35023,72 @@
           },
           {
            "t": 6.4583,
-           "valor": -0.874,
+           "valor": 0.075,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": -3.051,
+           "valor": 0.914,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": -3.966,
+           "valor": 1.989,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": -3.603,
+           "valor": 4.159,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": -1.677,
+           "valor": 7.35,
            "curva": "lineal"
           },
           {
            "t": 6.6667,
-           "valor": 1.627,
+           "valor": 10.148,
            "curva": "lineal"
           },
           {
            "t": 6.7083,
-           "valor": 5.71,
+           "valor": 12.415,
            "curva": "lineal"
           },
           {
            "t": 6.75,
-           "valor": 8.989,
+           "valor": 14.402,
            "curva": "lineal"
           },
           {
            "t": 6.7917,
-           "valor": 11.151,
+           "valor": 16.144,
            "curva": "lineal"
           },
           {
            "t": 6.8333,
-           "valor": 13.167,
+           "valor": 17.334,
            "curva": "lineal"
           },
           {
            "t": 6.875,
-           "valor": 15.671,
+           "valor": 17.847,
            "curva": "lineal"
           },
           {
            "t": 6.9167,
-           "valor": 19.759,
+           "valor": 16.98,
            "curva": "lineal"
           },
           {
            "t": 6.9583,
-           "valor": 18.779,
+           "valor": 12.875,
            "curva": "lineal"
           },
           {
            "t": 7.0,
-           "valor": 12.769,
+           "valor": 7.133,
            "curva": "lineal"
           }
          ]
@@ -35159,112 +35159,112 @@
           },
           {
            "t": 0.5,
-           "valor": 14.232,
+           "valor": 11.594,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": 24.2,
+           "valor": 16.056,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": 31.988,
+           "valor": 20.232,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": 37.46,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": 39.477,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": 38.079,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": 34.421,
+           "valor": 22.364,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": 32.087,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": 31.166,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": 29.375,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": 25.572,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": 17.666,
+           "valor": 23.441,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": 19.594,
+           "valor": 29.545,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": 26.77,
+           "valor": 36.772,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": 33.763,
+           "valor": 43.653,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": 39.752,
+           "valor": 49.432,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": 43.984,
+           "valor": 53.007,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": 44.836,
+           "valor": 53.309,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": 41.687,
+           "valor": 49.723,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": 36.002,
+           "valor": 42.339,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": 28.093,
+           "valor": 31.918,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": 19.25,
+           "valor": 19.683,
            "curva": "lineal"
           },
           {
@@ -35339,112 +35339,112 @@
           },
           {
            "t": 2.0,
-           "valor": 16.636,
+           "valor": 12.392,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": 26.224,
+           "valor": 17.209,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": 33.425,
+           "valor": 20.914,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": 38.235,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": 39.443,
+           "valor": 22.368,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": 37.372,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": 33.68,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": 31.832,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": 30.881,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": 28.733,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": 24.266,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": 14.616,
+           "valor": 23.948,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": 21.216,
+           "valor": 31.199,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": 28.399,
+           "valor": 38.384,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": 35.241,
+           "valor": 45.099,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": 40.91,
+           "valor": 50.48,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": 44.556,
+           "valor": 53.395,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": 44.436,
+           "valor": 52.845,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": 40.59,
+           "valor": 48.361,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": 34.396,
+           "valor": 40.201,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": 26.114,
+           "valor": 29.246,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": 16.99,
+           "valor": 16.822,
            "curva": "lineal"
           },
           {
@@ -35519,112 +35519,112 @@
           },
           {
            "t": 3.5,
-           "valor": 18.948,
+           "valor": 13.348,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": 28.08,
+           "valor": 18.227,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": 34.767,
+           "valor": 21.519,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": 38.816,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": 39.23,
+           "valor": 22.37,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": 36.546,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": 33.074,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": 31.643,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": 30.532,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": 27.975,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": 22.728,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": 15.694,
+           "valor": 25.523,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": 22.844,
+           "valor": 32.847,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": 30.012,
+           "valor": 39.975,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": 36.652,
+           "valor": 46.478,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": 41.965,
+           "valor": 51.399,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": 44.898,
+           "valor": 53.602,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": 43.808,
+           "valor": 52.174,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": 39.367,
+           "valor": 46.806,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": 32.657,
+           "valor": 37.916,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": 24.151,
+           "valor": 26.495,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": 14.586,
+           "valor": 13.996,
            "curva": "lineal"
           },
           {
@@ -35699,112 +35699,112 @@
           },
           {
            "t": 5.0,
-           "valor": 21.184,
+           "valor": 14.42,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": 29.793,
+           "valor": 19.13,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": 36.02,
+           "valor": 22.046,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": 39.214,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 5.1667,
-           "valor": 38.853,
+           "valor": 22.368,
            "curva": "lineal"
           },
           {
            "t": 5.2083,
-           "valor": 35.632,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 5.25,
-           "valor": 32.589,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 5.2917,
-           "valor": 31.473,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 5.3333,
-           "valor": 30.11,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 5.375,
-           "valor": 27.084,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 5.4167,
-           "valor": 20.9,
+           "valor": 22.747,
            "curva": "lineal"
           },
           {
            "t": 5.4583,
-           "valor": 17.324,
+           "valor": 27.209,
            "curva": "lineal"
           },
           {
            "t": 5.5,
-           "valor": 24.478,
+           "valor": 34.488,
            "curva": "lineal"
           },
           {
            "t": 5.5417,
-           "valor": 31.601,
+           "valor": 41.535,
            "curva": "lineal"
           },
           {
            "t": 5.5833,
-           "valor": 37.989,
+           "valor": 47.775,
            "curva": "lineal"
           },
           {
            "t": 5.625,
-           "valor": 42.901,
+           "valor": 52.178,
            "curva": "lineal"
           },
           {
            "t": 5.6667,
-           "valor": 45.023,
+           "valor": 53.619,
            "curva": "lineal"
           },
           {
            "t": 5.7083,
-           "valor": 43.006,
+           "valor": 51.297,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": 38.032,
+           "valor": 45.068,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": 30.809,
+           "valor": 35.5,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": 22.2,
+           "valor": 23.684,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": 11.993,
+           "valor": 11.267,
            "curva": "lineal"
           },
           {
@@ -35874,72 +35874,72 @@
           },
           {
            "t": 6.4583,
-           "valor": 13.242,
+           "valor": 11.337,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": 23.349,
+           "valor": 15.576,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": 31.382,
+           "valor": 19.935,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": 37.092,
+           "valor": 22.338,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": 39.436,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.6667,
-           "valor": 38.327,
+           "valor": 22.367,
            "curva": "lineal"
           },
           {
            "t": 6.7083,
-           "valor": 34.755,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 6.75,
-           "valor": 32.212,
+           "valor": 22.365,
            "curva": "lineal"
           },
           {
            "t": 6.7917,
-           "valor": 31.264,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.8333,
-           "valor": 29.604,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.875,
-           "valor": 26.04,
+           "valor": 22.366,
            "curva": "lineal"
           },
           {
            "t": 6.9167,
-           "valor": 18.693,
+           "valor": 23.238,
            "curva": "lineal"
           },
           {
            "t": 6.9583,
-           "valor": 18.944,
+           "valor": 28.878,
            "curva": "lineal"
           },
           {
            "t": 7.0,
-           "valor": 26.114,
+           "valor": 36.12,
            "curva": "lineal"
           }
          ]
@@ -36010,112 +36010,112 @@
           },
           {
            "t": 0.5,
-           "valor": -14.473,
+           "valor": -14.049,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -18.458,
+           "valor": -18.767,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -21.055,
+           "valor": -23.402,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -22.473,
+           "valor": -26.994,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -22.061,
+           "valor": -27.713,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": -19.562,
+           "valor": -24.774,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": -15.254,
+           "valor": -19.091,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": -10.894,
+           "valor": -14.077,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": -6.412,
+           "valor": -9.634,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": -0.745,
+           "valor": -3.666,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": 6.037,
+           "valor": 4.539,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": 13.948,
+           "valor": 16.975,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": 16.196,
+           "valor": 19.898,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": 14.26,
+           "valor": 16.159,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": 10.206,
+           "valor": 10.619,
            "curva": "lineal"
           },
           {
            "t": 1.125,
-           "valor": 4.536,
+           "valor": 3.786,
            "curva": "lineal"
           },
           {
            "t": 1.1667,
-           "valor": -1.901,
+           "valor": -3.284,
            "curva": "lineal"
           },
           {
            "t": 1.2083,
-           "valor": -7.503,
+           "valor": -9.362,
            "curva": "lineal"
           },
           {
            "t": 1.25,
-           "valor": -11.16,
+           "valor": -13.42,
            "curva": "lineal"
           },
           {
            "t": 1.2917,
-           "valor": -12.82,
+           "valor": -14.783,
            "curva": "lineal"
           },
           {
            "t": 1.3333,
-           "valor": -11.868,
+           "valor": -13.111,
            "curva": "lineal"
           },
           {
            "t": 1.375,
-           "valor": -8.467,
+           "valor": -8.447,
            "curva": "lineal"
           },
           {
@@ -36190,112 +36190,112 @@
           },
           {
            "t": 2.0,
-           "valor": -15.494,
+           "valor": -15.0,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -19.191,
+           "valor": -19.923,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -21.47,
+           "valor": -24.321,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -22.554,
+           "valor": -27.467,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": -21.681,
+           "valor": -27.365,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": -18.712,
+           "valor": -23.651,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": -14.223,
+           "valor": -17.812,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": -9.93,
+           "valor": -13.094,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": -5.237,
+           "valor": -8.446,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": 0.708,
+           "valor": -2.022,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": 7.711,
+           "valor": 6.806,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": 16.13,
+           "valor": 21.133,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": 15.943,
+           "valor": 19.207,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": 13.517,
+           "valor": 15.052,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": 9.033,
+           "valor": 9.149,
            "curva": "lineal"
           },
           {
            "t": 2.625,
-           "valor": 3.095,
+           "valor": 2.156,
            "curva": "lineal"
           },
           {
            "t": 2.6667,
-           "valor": -3.32,
+           "valor": -4.794,
            "curva": "lineal"
           },
           {
            "t": 2.7083,
-           "valor": -8.513,
+           "valor": -10.492,
            "curva": "lineal"
           },
           {
            "t": 2.75,
-           "valor": -11.729,
+           "valor": -13.984,
            "curva": "lineal"
           },
           {
            "t": 2.7917,
-           "valor": -12.854,
+           "valor": -14.676,
            "curva": "lineal"
           },
           {
            "t": 2.8333,
-           "valor": -11.294,
+           "valor": -12.302,
            "curva": "lineal"
           },
           {
            "t": 2.875,
-           "valor": -7.278,
+           "valor": -7.028,
            "curva": "lineal"
           },
           {
@@ -36370,112 +36370,112 @@
           },
           {
            "t": 3.5,
-           "valor": -16.438,
+           "valor": -16.038,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -19.827,
+           "valor": -21.011,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -21.841,
+           "valor": -25.201,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -22.531,
+           "valor": -27.757,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": -21.187,
+           "valor": -26.819,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": -17.764,
+           "valor": -22.384,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": -13.223,
+           "valor": -16.629,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": -8.955,
+           "valor": -12.132,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": -3.993,
+           "valor": -7.163,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": 2.215,
+           "valor": -0.258,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": 9.44,
+           "valor": 9.266,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": 16.419,
+           "valor": 21.237,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": 15.584,
+           "valor": 18.425,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": 12.664,
+           "valor": 13.851,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": 7.788,
+           "valor": 7.62,
            "curva": "lineal"
           },
           {
            "t": 4.125,
-           "valor": 1.628,
+           "valor": 0.528,
            "curva": "lineal"
           },
           {
            "t": 4.1667,
-           "valor": -4.655,
+           "valor": -6.238,
            "curva": "lineal"
           },
           {
            "t": 4.2083,
-           "valor": -9.403,
+           "valor": -11.505,
            "curva": "lineal"
           },
           {
            "t": 4.25,
-           "valor": -12.187,
+           "valor": -14.402,
            "curva": "lineal"
           },
           {
            "t": 4.2917,
-           "valor": -12.735,
+           "valor": -14.408,
            "curva": "lineal"
           },
           {
            "t": 4.3333,
-           "valor": -10.62,
+           "valor": -11.34,
            "curva": "lineal"
           },
           {
            "t": 4.375,
-           "valor": -5.913,
+           "valor": -5.51,
            "curva": "lineal"
           },
           {
@@ -36550,112 +36550,112 @@
           },
           {
            "t": 5.0,
-           "valor": -17.317,
+           "valor": -17.142,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": -20.383,
+           "valor": -22.042,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": -22.172,
+           "valor": -26.041,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": -22.407,
+           "valor": -27.866,
            "curva": "lineal"
           },
           {
            "t": 5.1667,
-           "valor": -20.584,
+           "valor": -26.087,
            "curva": "lineal"
           },
           {
            "t": 5.2083,
-           "valor": -16.729,
+           "valor": -21.002,
            "curva": "lineal"
           },
           {
            "t": 5.25,
-           "valor": -12.245,
+           "valor": -15.525,
            "curva": "lineal"
           },
           {
            "t": 5.2917,
-           "valor": -7.943,
+           "valor": -11.148,
            "curva": "lineal"
           },
           {
            "t": 5.3333,
-           "valor": -2.684,
+           "valor": -5.78,
            "curva": "lineal"
           },
           {
            "t": 5.375,
-           "valor": 3.772,
+           "valor": 1.637,
            "curva": "lineal"
           },
           {
            "t": 5.4167,
-           "valor": 11.24,
+           "valor": 12.162,
            "curva": "lineal"
           },
           {
            "t": 5.4583,
-           "valor": 16.386,
+           "valor": 20.729,
            "curva": "lineal"
           },
           {
            "t": 5.5,
-           "valor": 15.113,
+           "valor": 17.549,
            "curva": "lineal"
           },
           {
            "t": 5.5417,
-           "valor": 11.708,
+           "valor": 12.562,
            "curva": "lineal"
           },
           {
            "t": 5.5833,
-           "valor": 6.479,
+           "valor": 6.045,
            "curva": "lineal"
           },
           {
            "t": 5.625,
-           "valor": 0.152,
+           "valor": -1.083,
            "curva": "lineal"
           },
           {
            "t": 5.6667,
-           "valor": -5.906,
+           "valor": -7.604,
            "curva": "lineal"
           },
           {
            "t": 5.7083,
-           "valor": -10.192,
+           "valor": -12.395,
            "curva": "lineal"
           },
           {
            "t": 5.75,
-           "valor": -12.532,
+           "valor": -14.669,
            "curva": "lineal"
           },
           {
            "t": 5.7917,
-           "valor": -12.47,
+           "valor": -13.98,
            "curva": "lineal"
           },
           {
            "t": 5.8333,
-           "valor": -9.844,
+           "valor": -10.231,
            "curva": "lineal"
           },
           {
            "t": 5.875,
-           "valor": -4.352,
+           "valor": -3.929,
            "curva": "lineal"
           },
           {
@@ -36725,72 +36725,72 @@
           },
           {
            "t": 6.4583,
-           "valor": -14.04,
+           "valor": -13.701,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": -18.141,
+           "valor": -18.294,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": -20.874,
+           "valor": -23.022,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": -22.41,
+           "valor": -26.756,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": -22.181,
+           "valor": -27.793,
            "curva": "lineal"
           },
           {
            "t": 6.6667,
-           "valor": -19.874,
+           "valor": -25.181,
            "curva": "lineal"
           },
           {
            "t": 6.7083,
-           "valor": -15.678,
+           "valor": -19.632,
            "curva": "lineal"
           },
           {
            "t": 6.75,
-           "valor": -11.28,
+           "valor": -14.482,
            "curva": "lineal"
           },
           {
            "t": 6.7917,
-           "valor": -6.865,
+           "valor": -10.085,
            "curva": "lineal"
           },
           {
            "t": 6.8333,
-           "valor": -1.313,
+           "valor": -4.294,
            "curva": "lineal"
           },
           {
            "t": 6.875,
-           "valor": 5.378,
+           "valor": 3.676,
            "curva": "lineal"
           },
           {
            "t": 6.9167,
-           "valor": 13.141,
+           "valor": 15.494,
            "curva": "lineal"
           },
           {
            "t": 6.9583,
-           "valor": 16.269,
+           "valor": 20.152,
            "curva": "lineal"
           },
           {
            "t": 7.0,
-           "valor": 14.528,
+           "valor": 16.577,
            "curva": "lineal"
           }
          ]
@@ -36861,77 +36861,77 @@
           },
           {
            "t": 0.5,
-           "valor": -0.898,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.5417,
-           "valor": -4.289,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.5833,
-           "valor": -7.979,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.625,
-           "valor": -11.671,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 0.6667,
-           "valor": -15.296,
+           "valor": -1.589,
            "curva": "lineal"
           },
           {
            "t": 0.7083,
-           "valor": -19.023,
+           "valor": -6.496,
            "curva": "lineal"
           },
           {
            "t": 0.75,
-           "valor": -23.156,
+           "valor": -13.796,
            "curva": "lineal"
           },
           {
            "t": 0.7917,
-           "valor": -27.985,
+           "valor": -20.433,
            "curva": "lineal"
           },
           {
            "t": 0.8333,
-           "valor": -33.6,
+           "valor": -26.527,
            "curva": "lineal"
           },
           {
            "t": 0.875,
-           "valor": -39.761,
+           "valor": -33.877,
            "curva": "lineal"
           },
           {
            "t": 0.9167,
-           "valor": -45.849,
+           "valor": -43.05,
            "curva": "lineal"
           },
           {
            "t": 0.9583,
-           "valor": -50.934,
+           "valor": -56.194,
            "curva": "lineal"
           },
           {
            "t": 1.0,
-           "valor": -47.731,
+           "valor": -55.982,
            "curva": "lineal"
           },
           {
            "t": 1.0417,
-           "valor": -29.064,
+           "valor": -34.088,
            "curva": "lineal"
           },
           {
            "t": 1.0833,
-           "valor": -7.762,
+           "valor": -9.104,
            "curva": "lineal"
           },
           {
@@ -37041,77 +37041,77 @@
           },
           {
            "t": 2.0,
-           "valor": -1.62,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.0417,
-           "valor": -5.115,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.0833,
-           "valor": -8.824,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 2.125,
-           "valor": -12.497,
+           "valor": -0.076,
            "curva": "lineal"
           },
           {
            "t": 2.1667,
-           "valor": -16.124,
+           "valor": -2.417,
            "curva": "lineal"
           },
           {
            "t": 2.2083,
-           "valor": -19.914,
+           "valor": -8.013,
            "curva": "lineal"
           },
           {
            "t": 2.25,
-           "valor": -24.185,
+           "valor": -15.432,
            "curva": "lineal"
           },
           {
            "t": 2.2917,
-           "valor": -29.194,
+           "valor": -21.798,
            "curva": "lineal"
           },
           {
            "t": 2.3333,
-           "valor": -34.968,
+           "valor": -28.058,
            "curva": "lineal"
           },
           {
            "t": 2.375,
-           "valor": -41.18,
+           "valor": -35.782,
            "curva": "lineal"
           },
           {
            "t": 2.4167,
-           "valor": -47.13,
+           "valor": -45.462,
            "curva": "lineal"
           },
           {
            "t": 2.4583,
-           "valor": -51.838,
+           "valor": -60.404,
            "curva": "lineal"
           },
           {
            "t": 2.5,
-           "valor": -44.689,
+           "valor": -52.413,
            "curva": "lineal"
           },
           {
            "t": 2.5417,
-           "valor": -23.662,
+           "valor": -27.753,
            "curva": "lineal"
           },
           {
            "t": 2.5833,
-           "valor": -4.597,
+           "valor": -5.392,
            "curva": "lineal"
           },
           {
@@ -37221,77 +37221,77 @@
           },
           {
            "t": 3.5,
-           "valor": -2.376,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.5417,
-           "valor": -5.951,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.5833,
-           "valor": -9.666,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 3.625,
-           "valor": -13.321,
+           "valor": -0.321,
            "curva": "lineal"
           },
           {
            "t": 3.6667,
-           "valor": -16.96,
+           "valor": -3.425,
            "curva": "lineal"
           },
           {
            "t": 3.7083,
-           "valor": -20.831,
+           "valor": -9.654,
            "curva": "lineal"
           },
           {
            "t": 3.75,
-           "valor": -25.252,
+           "valor": -16.98,
            "curva": "lineal"
           },
           {
            "t": 3.7917,
-           "valor": -30.444,
+           "valor": -23.143,
            "curva": "lineal"
           },
           {
            "t": 3.8333,
-           "valor": -36.36,
+           "valor": -29.669,
            "curva": "lineal"
           },
           {
            "t": 3.875,
-           "valor": -42.587,
+           "valor": -37.785,
            "curva": "lineal"
           },
           {
            "t": 3.9167,
-           "valor": -48.348,
+           "valor": -48.029,
            "curva": "lineal"
           },
           {
            "t": 3.9583,
-           "valor": -51.64,
+           "valor": -60.566,
            "curva": "lineal"
           },
           {
            "t": 4.0,
-           "valor": -40.841,
+           "valor": -47.901,
            "curva": "lineal"
           },
           {
            "t": 4.0417,
-           "valor": -18.387,
+           "valor": -21.566,
            "curva": "lineal"
           },
           {
            "t": 4.0833,
-           "valor": -2.269,
+           "valor": -2.661,
            "curva": "lineal"
           },
           {
@@ -37401,77 +37401,77 @@
           },
           {
            "t": 5.0,
-           "valor": -3.158,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.0417,
-           "valor": -6.794,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.0833,
-           "valor": -10.504,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 5.125,
-           "valor": -14.143,
+           "valor": -0.732,
            "curva": "lineal"
           },
           {
            "t": 5.1667,
-           "valor": -17.808,
+           "valor": -4.598,
            "curva": "lineal"
           },
           {
            "t": 5.2083,
-           "valor": -21.776,
+           "valor": -11.392,
            "curva": "lineal"
           },
           {
            "t": 5.25,
-           "valor": -26.36,
+           "valor": -18.456,
            "curva": "lineal"
           },
           {
            "t": 5.2917,
-           "valor": -31.733,
+           "valor": -24.505,
            "curva": "lineal"
           },
           {
            "t": 5.3333,
-           "valor": -37.77,
+           "valor": -31.361,
            "curva": "lineal"
           },
           {
            "t": 5.375,
-           "valor": -43.97,
+           "valor": -39.895,
            "curva": "lineal"
           },
           {
            "t": 5.4167,
-           "valor": -49.488,
+           "valor": -51.138,
            "curva": "lineal"
           },
           {
            "t": 5.4583,
-           "valor": -50.586,
+           "valor": -59.33,
            "curva": "lineal"
           },
           {
            "t": 5.5,
-           "valor": -36.288,
+           "valor": -42.56,
            "curva": "lineal"
           },
           {
            "t": 5.5417,
-           "valor": -13.515,
+           "valor": -15.851,
            "curva": "lineal"
           },
           {
            "t": 5.5833,
-           "valor": -0.772,
+           "valor": -0.905,
            "curva": "lineal"
           },
           {
@@ -37576,72 +37576,72 @@
           },
           {
            "t": 6.4583,
-           "valor": -0.618,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 6.5,
-           "valor": -3.961,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 6.5417,
-           "valor": -7.639,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 6.5833,
-           "valor": -11.337,
+           "valor": -0.0,
            "curva": "lineal"
           },
           {
            "t": 6.625,
-           "valor": -14.965,
+           "valor": -1.309,
            "curva": "lineal"
           },
           {
            "t": 6.6667,
-           "valor": -18.671,
+           "valor": -5.924,
            "curva": "lineal"
           },
           {
            "t": 6.7083,
-           "valor": -22.754,
+           "valor": -13.115,
            "curva": "lineal"
           },
           {
            "t": 6.75,
-           "valor": -27.51,
+           "valor": -19.875,
            "curva": "lineal"
           },
           {
            "t": 6.7917,
-           "valor": -33.058,
+           "valor": -25.933,
            "curva": "lineal"
           },
           {
            "t": 6.8333,
-           "valor": -39.19,
+           "valor": -33.138,
            "curva": "lineal"
           },
           {
            "t": 6.875,
-           "valor": -45.32,
+           "valor": -42.12,
            "curva": "lineal"
           },
           {
            "t": 6.9167,
-           "valor": -50.539,
+           "valor": -54.659,
            "curva": "lineal"
           },
           {
            "t": 6.9583,
-           "valor": -48.718,
+           "valor": -57.139,
            "curva": "lineal"
           },
           {
            "t": 7.0,
-           "valor": -31.203,
+           "valor": -36.597,
            "curva": "lineal"
           }
          ]

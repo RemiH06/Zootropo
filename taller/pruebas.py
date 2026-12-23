@@ -159,6 +159,31 @@ class Caminar(unittest.TestCase):
         self.assertGreater(rodilla, 20)
         self.assertLess(atras, 0)
 
+    def test_la_rodilla_dobla_de_corrido_hasta_el_vuelo(self):
+        """Desde que la pierna de apoyo queda más estirada hasta lo más alto del vuelo, la
+        rodilla solo dobla: despega a `despega` grados y en el aire llega a los 54° de la
+        lámina. Antes doblaba a 39° a media pisada, se estiraba a 19° al despegar y en el
+        aire llegaba a 45°. Los dedos no pasan de los 70° que doblan en la bola."""
+        from taller.personajes.constantina import CAMINATA as cam
+
+        def rodilla(cam, lado):
+            k = cam.claves(cam.ciclo, 200 / cam.ciclo)
+            r = [v for _, v in k[("rotacion", f"pantorrilla-{lado}")]][:200]
+            r = r[100:] + r[:100] if lado == "lejana" else r
+            return r, min(v for _, v in k[("rotacion", f"dedos-pie-{lado}")])
+
+        def estira(r):  # lo más que se estira entre la media pisada y lo más alto del vuelo
+            i, j = r.index(min(r[40:100])), r.index(max(r))
+            return max(r[a] - r[b] for a in range(i, j) for b in range(a, j + 1))
+        for lado in ("cercana", "lejana"):
+            r, dedos = rodilla(cam, lado)
+            self.assertLess(estira(r), 0.3, lado)
+            self.assertAlmostEqual(r[round(200 * cam.apoyo)], 24, delta=1)
+            self.assertTrue(50 < max(r) < 60, max(r))
+            self.assertGreater(dedos, -70)
+        with mock.patch.object(cam, "_talon", None):
+            self.assertGreater(estira(rodilla(cam, "cercana")[0]), 15)
+
     def test_el_brazo_y_el_torso_siguen_la_lamina(self):
         """Con las pistas de Constantina rearmadas en el mundo: el torso no se mece con la
         pelvis, y el brazo suelto da los ángulos de la lámina, con el codo doblado de 25° a

@@ -134,11 +134,14 @@ class Calco(Caminata):
     """`Caminata` que sigue a una `Referencia`: el paso, el apoyo, el pie y el tobillo en el
     aire son los de la referencia, en el largo de pierna de `medidas`, y la cadera sube y baja
     como en ella. `velocidad` en metros por segundo fija el ciclo; `rodilla`, grados que se
-    dobla la rodilla de apoyo donde la pierna va más justa. `balanceo` como en `Caminata`. El brazo, si la referencia lo
+    dobla la rodilla de apoyo donde la pierna va más justa; `despega`, la de atrás al despegar
+    (en la lámina, de 21° a 28°; con más, el talón pasa de `TALON_MAX`). `balanceo` como en `Caminata`. El brazo, si la referencia lo
     trae, es el lejano, el que va adelante con la pierna cercana: `brazo(fase)` da sus
     ángulos en el mundo y `vaiven`, como en `Caminata`, cuándo va adelante."""
 
-    def __init__(self, medidas, referencia, velocidad, rodilla=8.0, balanceo=0.0, pelvis=(0.0, 0.0), dedos=False):
+    TALON_MAX = 65.0  # grados que sube el talón al despegar: los dedos doblan en la bola hasta 70 (AAOS)
+
+    def __init__(self, medidas, referencia, velocidad, rodilla=8.0, balanceo=0.0, pelvis=(0.0, 0.0), dedos=False, despega=24.0):
         pierna = (medidas.tobillo[1] - medidas.cadera[1])
         ciclo = referencia.zancada * pierna / (velocidad * medidas.metro)
         super().__init__(medidas, ciclo, velocidad, referencia.apoyo, peso=(0, 0), balanceo=balanceo, pelvis=pelvis, dedos=dedos)
@@ -148,7 +151,39 @@ class Calco(Caminata):
         g = referencia.pie(0)
         eje = medidas.talon if g < 0 else medidas.bola
         self._entra = referencia.tobillo(0)[0] * pierna - eje[0] + rotar(eje, g)[0]
+        self._talon = None  # mientras se mide la cadera, el talón es el de la lámina
         self._cadera = self._medida(600)
+        self._talon = self._despegue(despega, 200)
+
+    def _despegue(self, despega, n):
+        """Grados del pie de apoyo desde que sube el talón hasta que despega, para que la
+        rodilla doble de corrido hasta `despega` grados: con el talón de la lámina, la
+        cadera que baja al entrar el otro talón doblaba la rodilla de atrás a 39° y luego,
+        al subir la cadera, la volvía a estirar a 19° antes de despegar. El talón no baja
+        una vez que sube, ni pasa de `TALON_MAX`; donde ni con el pie plano alcanza, la
+        rodilla dobla lo que haga falta y de ahí no vuelve a estirarse."""
+        med, l1, l2 = self.medidas, self.muslo, self.tibia
+        u0, u1 = self.referencia._sube, self.apoyo
+        rodilla = lambda d: 180 - math.degrees(math.acos(max(-1.0, min(1.0, (l1 * l1 + l2 * l2 - min(d, self.alcance) ** 2) / (2 * l1 * l2)))))
+        estira = lambda k: math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * math.cos(math.radians(k)))
+
+        def distancia(u, g):
+            r = rotar(med.bola, g)
+            hx, hy = self.articulacion("cercana", u)
+            return math.hypot(self.plano(u) + med.bola[0] - r[0] - hx, med.tobillo[1] + med.bola[1] - r[1] - med.cadera[1] - self.cadera(u, None) - hy)
+        k0, g, k, tabla = rodilla(distancia(u0, 0.0)), 0.0, 0.0, []
+        for j in range(n + 1):
+            u, t = u0 + (u1 - u0) * j / n, j / n
+            k = max(k, k0 + (despega - k0) * t * t, rodilla(distancia(u, 0.0)))
+            lo, hi, d = g, self.TALON_MAX, estira(k)
+            if distancia(u, hi) > d:
+                lo = hi
+            for _ in range(40):  # el talón más bajo que dobla la rodilla `k`
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if distancia(u, mid) > d else (lo, mid)
+            g = lo
+            tabla.append(g)
+        return u0, u1, tabla
 
     def plano(self, u):
         return self._entra - self.zancada * u
@@ -189,11 +224,20 @@ class Calco(Caminata):
     def vaiven(self, fase, retraso=0.0):
         return self.referencia.vaiven((fase - retraso) % 1)
 
+    def _cadera_media(self, u):
+        """La cadera que ve cada pierna en su fase `u`: la de las dos pasadas del ciclo."""
+        return (self.cadera(u, None) + self.cadera(u - 0.5, None)) / 2
+
     def pie(self, u):
         ref, apoyo, med = self.referencia, self.apoyo, self.medidas
         if u < apoyo:
             x, y = self.plano(u), med.tobillo[1]
             g = ref.pie(u)
+            if self._talon and self._talon[0] <= u:
+                u0, u1, tabla = self._talon
+                j, f = divmod((u - u0) / (u1 - u0) * (len(tabla) - 1), 1)
+                j = min(int(j), len(tabla) - 2)
+                g = tabla[j] + (tabla[j + 1] - tabla[j]) * f
             eje = med.talon if g < 0 else med.bola  # gira en el talón al entrar y en la bola al despegar
             r = rotar(eje, g)
             return x + eje[0] - r[0], y + eje[1] - r[1], g
@@ -202,15 +246,25 @@ class Calco(Caminata):
         t = (u - apoyo) / (1 - apoyo)
         (x0, y0, _), (x1, y1, _) = self.pie(apoyo - 1e-9), self.pie(0)
         r0, r1, r = (ref.tobillo(v) for v in (apoyo, 1.0, u))
-        e = self.escala
+        e, g = self.escala, ref.pie(u)
+        if self._talon:
+            # El tobillo sigue a la cadera como en la lámina (antes, a la cadera quieta: en
+            # el aire la cadera sube y la rodilla doblaba 45° en vez de 54°), y el pie
+            # sale con el talón con que despegó.
+            c0, c1 = self._cadera_media(apoyo), self._cadera_media(1.0)
+            y0, y1 = y0 - c0, y1 - c1
+            y_c = self._cadera_media(u)
+            g += (1 - t) ** 2 * (self._talon[2][-1] - ref.pie(apoyo))
+        else:
+            y_c = 0.0
         return (r[0] * e + (1 - t) * (x0 - r0[0] * e) + t * (x1 - r1[0] * e),
-                r[1] * e + (1 - t) * (y0 - r0[1] * e) + t * (y1 - r1[1] * e), ref.pie(u))
+                y_c + r[1] * e + (1 - t) * (y0 - r0[1] * e) + t * (y1 - r1[1] * e), g)
 
     def cadera(self, fase, pies):
         """Como en la referencia, sin que ninguna pierna de apoyo quede corta."""
         n = len(self._cadera)
         j, t = divmod(fase % 1 * n, 1)
-        j = int(j)
+        j = int(j) % n
         return self._cadera[j] + (self._cadera[(j + 1) % n] - self._cadera[j]) * t
 
 
