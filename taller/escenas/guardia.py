@@ -11,7 +11,7 @@ lado, la muñeca tendría que aguantar 26 N·m (da de 5 a 10). Así que, en orde
 
 Las pistas de los dos brazos salen de `taller.asta` (el puño en el asta, el codo y cuánto
 rueda el puño, buscados), las de la clavícula de `brazo3d.cintura` y la tensión de cada
-músculo de la carga cuasiestática.
+músculo de la carga: el peso y lo que cuesta acelerar el asta (`asta.inercia`).
 """
 import functools
 import math
@@ -32,7 +32,16 @@ BRAZO_KG = (0.028 * 58, 0.022 * 58)
 # Lo más que dan, en N·m, en una contracción máxima (estimado, sin fuente; los de extender,
 # los de la carga de `constantina.FUERZA`).
 FUERZA = {("hombro", 1): ("deltoides-anterior", 40.0), ("hombro", -1): ("deltoides-posterior", 45.0),
-          ("codo", 1): ("biceps", 40.0), ("codo", -1): ("triceps", 30.0)}
+          ("codo", 1): ("biceps", 40.0), ("codo", -1): ("triceps", 30.0),
+          ("abduccion", 1): ("deltoides-medio", 0.29 * 58 * 9.81 * 0.9 * C.HUMERO / C.MEDIDAS.metro)}
+# La abducción, de Westrick y otros, «Isometric Shoulder Strength Reference Values for
+# Physically Active Collegiate Males and Females», Sports Health 2013, 5(1):17, tabla 3:
+# 73 mujeres de 62.6 kg empujan 0.29 de su peso con el brazo a un lado y el dinamómetro
+# justo arriba del codo (palanca estimada: 0.9 del húmero). Da 40 N·m. La aducción (el
+# pectoral mayor y el dorsal ancho) no tiene músculo en el muñeco: no se tensa nada.
+# El asta, una vara pareja de su largo para su propio giro; la hoja, un punto (estimado).
+PROPIA = C.PESO_ASTA * (math.dist(C.PUNO, C.CABEZA_G) / C.MEDIDAS.metro) ** 2 / 12
+PASO = 1 / 240  # el de las diferencias finitas de la aceleración, en segundos
 # Los tiempos, en segundos: (de, a).
 ALCANZA, PALANCA, DESPEGA, CORRE, SUBE = (0.4, 1.3), (1.3, 2.4), (2.2, 2.8), (2.6, 3.4), (2.9, 4.4)
 DURACION = 6.5
@@ -145,10 +154,11 @@ def cuadros(fps=24, duracion=DURACION):
         normal = np.array([-1.0, 1.0]) * ASTA.hacia(pose)[::-1]
         normal = normal / np.linalg.norm(normal) * (1 if normal[1] < 0 else -1)
         sc = C.AGARRE + (ATRAS - C.AGARRE) * u
-        fuerzas, _ = A.cargas(ASTA, pose, MASAS, [(sc, 1 - 0.7 * math.sin(math.pi * u)), (LEJANA, agarra)], (C._apoyo(), normal, apoyo))
+        acelera = A.inercia(ASTA, lambda q: pose_asta(q)[0], t, MASAS, PASO, C.MEDIDAS.metro, PROPIA)
+        fuerzas, _ = A.cargas(ASTA, pose, MASAS, [(sc, 1 - 0.7 * math.sin(math.pi * u)), (LEJANA, agarra)], (C._apoyo(), normal, apoyo), C.MEDIDAS.metro, acelera)
         tension = {}
         for lado, (h, codo_, mu, fz) in (("cercano", (hc, codo_c, mu_c, fuerzas[0])), ("lejano", (hl, *al[1:3], fuerzas[1] if agarra > 0 else (0.0, 0.0)))):
-            tension[lado] = _tension(*A.momentos(h, codo_, mu, fz, BRAZO_KG, C.MEDIDAS.metro))
+            tension[lado] = _tension(*A.momentos(h, codo_, mu, fz, BRAZO_KG, C.MEDIDAS.metro, lado == "lejano"))
         if t <= ALCANZA[1]:  # la lejana colgada no hace más que sostenerse
             tension["lejano"] = {m: v * _rampa(t, ALCANZA) for m, v in tension["lejano"].items()}
         salida.append(dict(t=t, asta=pose, corre=u, cercano=ang_c, lejano=ang_l, clavicula=dict(cercano=mc, lejano=ml), tension=tension,
@@ -156,12 +166,14 @@ def cuadros(fps=24, duracion=DURACION):
     return salida
 
 
-def _tension(hombro, codo_):
-    """{músculo: de 0 a 1} con lo que hace cada articulación (a favor de la flexión)."""
+def _tension(hombro, abduccion, codo_):
+    """{músculo: de 0 a 1} con lo que hace cada articulación (a favor de la flexión y de
+    la abducción); la aducción no tensa ninguno de los que hay."""
     salida = {m: 0.0 for m, _ in FUERZA.values()}
-    for donde, momento in (("hombro", hombro), ("codo", codo_)):
-        m, maximo = FUERZA[donde, 1 if momento > 0 else -1]
-        salida[m] = min(1.0, abs(momento) / maximo)
+    for donde, momento in (("hombro", hombro), ("abduccion", abduccion), ("codo", codo_)):
+        if (donde, 1 if momento > 0 else -1) in FUERZA:
+            m, maximo = FUERZA[donde, 1 if momento > 0 else -1]
+            salida[m] = min(1.0, abs(momento) / maximo)
     return salida
 
 

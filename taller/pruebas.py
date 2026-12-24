@@ -423,9 +423,9 @@ class Caminar(unittest.TestCase):
     def test_ningun_musculo_pasa_de_lo_creible(self):
         """A5, lo incómodo: en todo el rango de hombro y codo ningún músculo del brazo se
         acorta más de 40 % ni se estira más de 25 %, con el omóplato que gira lo suyo
-        (`ritmo`); el deltoides llega a 0.46 con el brazo abierto 180° (115° del hombro): en
-        recta, sin envolver la cabeza del húmero, se acorta de más, así que su cota es 0.45 y
-        manda el tope. El brazo
+        (`ritmo`); el deltoides llega a 0.46 con el brazo abierto 180° (122° del hombro): se
+        acorta de más, así que su cota es 0.45 y manda el tope. Envolver la cabeza del húmero
+        no lo cambia (V2-39): al subir, la recta se aleja de ella. El brazo
         lejano al caminar no tiene saltos por la carne (menos de 0.2 px entre cuadros)."""
         import numpy as np
         from taller import brazo3d
@@ -499,6 +499,9 @@ class Caminar(unittest.TestCase):
             if q[0] in ("omoplato", "humero", "antebrazo", "radio", "mano"):
                 self.assertAlmostEqual(primero[q], v, places=6)
         self.assertEqual(max(x["exceso"][l] for x in cs for l in x["exceso"]), 0.0)
+        # V2-39: el brazo cercano, abierto de lado, sostiene con el deltoides de en medio.
+        self.assertGreater(cs[-1]["tension"]["cercano"]["deltoides-medio"], 0.03)
+        self.assertGreater(max(x["tension"]["cercano"]["deltoides-medio"] for x in cs if G.CORRE[0] <= x["t"] < G.CORRE[1]), 0.08)
 
         def distancia(cuadro, lado):
             mundo = brazo3d._mundo(G._malla(lado), cuadro[lado])
@@ -541,6 +544,33 @@ class Caminar(unittest.TestCase):
         self.assertGreater(np.hypot(*s1), np.hypot(*f1))
         centro = sum(s * m for s, m in G.MASAS) / sum(m for _, m in G.MASAS)
         self.assertGreater(peso * (centro - c.AGARRE) * np.linalg.norm(np.subtract(c.CABEZA_G, c.PUNO)) / 600, 25.0)
+        # Con la aceleración (V2-39): lo de afuera más el peso da m·a y dH/dt, exactos. A
+        # media subida, las manos hacen otra cosa que quietas (la contraprueba).
+        t = 3.0
+        pose = G.pose_asta(t)[0]
+        (ma, dh) = A.inercia(G.ASTA, lambda q: G.pose_asta(q)[0], t, G.MASAS, G.PASO, 600, G.PROPIA)
+        manos = [(0.2, 1.0), (0.0, 1.0)]
+        (f1, f2), _ = A.cargas(G.ASTA, pose, G.MASAS, manos, None, 600, (ma, dh))
+        self.assertLess(np.abs(np.array(f1) + f2 + (0, peso) - ma).max(), 1e-6)
+        momento = (cruz(G.ASTA.en(0.2, pose) / 600, f1) + cruz(G.ASTA.en(0.0, pose) / 600, f2)
+                   + sum(cruz(G.ASTA.en(s, pose) / 600, (0, m * A.G)) for s, m in G.MASAS))
+        self.assertLess(abs(momento - dh), 1e-6)
+        (q1, _), _ = A.cargas(G.ASTA, pose, G.MASAS, manos)
+        self.assertGreater(np.hypot(*np.subtract(f1, q1)), 0.5)
+        # Las diferencias finitas, exactas en un movimiento de aceleración pareja: el asta
+        # que baja a 2 m/s² sin girar pide 2 m/s² por su masa, y nada de giro propio.
+        (fx, fy), giro = A.inercia(G.ASTA, lambda q: (0.0, 0.0, 600 * q * q), 1.0, G.MASAS, G.PASO, 600, G.PROPIA)
+        self.assertAlmostEqual(fy, 2 * sum(m for _, m in G.MASAS), places=6)
+        self.assertAlmostEqual(fx, 0.0, places=9)
+        quieta = A.inercia(G.ASTA, lambda q: (5.0, 1.0, 2.0), 1.0, G.MASAS, G.PASO, 600, G.PROPIA)
+        self.assertEqual(quieta, ((0.0, 0.0), 0.0))
+        # El brazo abierto de lado, derecho, con 10 N que jalan la mano hacia abajo: lo
+        # sostiene la abducción (10 N por 0.5 m más su peso), no la flexión; el izquierdo, igual.
+        for izq in (False, True):
+            z = -300.0 if izq else 300.0
+            fl, ab, co = A.momentos((0, 0, 0), (0, 0, z / 2), (0, 0, z), (0.0, -10.0), (1.0, 1.0), 600, izq)
+            self.assertAlmostEqual(fl, 0.0, places=9)
+            self.assertAlmostEqual(ab, 10 * 0.5 + A.G * (0.436 * 0.25 + (0.25 + 0.682 * 0.25)), places=9)
 
     def test_el_deltoides_se_acorta_con_su_movimiento(self):
         """A5: cada parte del deltoides es la que más se acorta con su movimiento (la de

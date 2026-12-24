@@ -1,4 +1,4 @@
-![Made with Rust](https://forthebadge.com/images/badges/made-with-rust.svg)
+![Made with Rust](https://raw.githubusercontent.com/RemiH06/ReadMyWidgets/main/badges/made-with-rust.svg)
 
 ```ascii
 ███████╗ ██████╗  ██████╗ ████████╗██████╗  ██████╗ ██████╗  ██████╗

@@ -8,10 +8,11 @@ Lo que la mano no fija, el codo en su círculo alrededor de la línea del hombro
 muñeca y cuánto rueda el puño, se busca: lo que menos se pasa de los límites, lo que
 menos tuerce la muñeca y lo que menos se aparta del cuadro anterior.
 
-La carga es cuasiestática: las manos y el hombro (si el asta se apoya en él) equilibran
-el peso, y de todas las formas de hacerlo se toma la de menor esfuerzo (la suma de las
-fuerzas al cuadrado; el hueso del hombro cuesta poco). Lo que jala cada mano, por su
-palanca, da lo que aguanta cada articulación.
+La carga: las manos y el hombro (si el asta se apoya en él) equilibran el peso y lo que
+cuesta acelerar el asta (`inercia`, por diferencias finitas de su pose), y de todas las
+formas de hacerlo se toma la de menor esfuerzo (la suma de las fuerzas al cuadrado; el
+hueso del hombro cuesta poco). Lo que jala cada mano, por su palanca, da lo que aguanta
+cada articulación: la flexión y la abducción del hombro y la flexión del codo.
 """
 import math
 
@@ -139,12 +140,30 @@ def alcanzar(asta, pose, s, hombro, l1, l2, largo, antes, limites_, lado="derech
     return mejor[1:]
 
 
-def cargas(asta, pose, masas, manos, apoyo=None, metro=600.0):
+def inercia(asta, pose_en, t, masas, paso, metro=600.0, propia=0.0):
+    """Lo que hay que hacer sobre el asta para acelerarla en `t`, además del peso: (la
+    fuerza m·a en N, con y hacia abajo; dH/dt alrededor del origen en N·m, con el signo de
+    `_cruz`). `pose_en(t)`: la pose (grados, x, y); `masas`: [(s, kg)], puntuales; `propia`:
+    el momento de inercia del asta alrededor de su propio centro, kg·m². Diferencias
+    finitas centradas con un `paso` fijo en segundos: el mismo `t` da lo mismo."""
+    poses = [pose_en(t + k * paso) for k in (-1, 0, 1)]
+    fuerza, giro = np.zeros(2), 0.0
+    for s, m in masas:
+        a, b, c = (asta.en(s, p) / metro for p in poses)
+        acel = (a - 2 * b + c) / paso ** 2
+        fuerza += m * acel
+        giro += _cruz(b, m * acel)
+    alfa = math.radians(poses[0][0] - 2 * poses[1][0] + poses[2][0]) / paso ** 2
+    return (float(fuerza[0]), float(fuerza[1])), giro + propia * alfa
+
+
+def cargas(asta, pose, masas, manos, apoyo=None, metro=600.0, inercia_=((0.0, 0.0), 0.0)):
     """Las fuerzas que hacen las manos sobre el asta, en N con y hacia abajo: [(fx, fy)]
     por mano, y la del apoyo (por su normal, a lo largo). `masas`: [(s, kg)]; `manos`: [(s,
     activa de 0 a 1)]; `apoyo`: (punto en pixeles, normal hacia afuera del hombro, activo),
     que solo empuja. Mínimo esfuerzo: la suma de los cuadrados, con el apoyo barato y la
-    mano que aún no agarra cara (`ROCE`)."""
+    mano que aún no agarra cara (`ROCE`). `inercia_`: lo de `inercia`, que las manos y el
+    apoyo ponen además de sostener el peso (sin ella, cuasiestática)."""
     en = lambda s: asta.en(s, pose) / metro
     peso = np.array([0.0, sum(m for _, m in masas) * G])
     momento = sum(_cruz(en(s), (0.0, m * G)) for s, m in masas)
@@ -159,17 +178,21 @@ def cargas(asta, pose, masas, manos, apoyo=None, metro=600.0):
         filas += [(n[0], n[1], _cruz(r, n)), (-n[1], n[0], _cruz(r, (-n[1], n[0])))]
         costo += [ROCE[0] / apoyo[2] ** 2, ROCE[1] / apoyo[2] ** 2]
     A, C = np.array(filas).T, np.diag(1.0 / np.array(costo))
-    u = C @ A.T @ np.linalg.solve(A @ C @ A.T, -np.r_[peso, momento])
+    # Lo de afuera más el peso da m·a y dH/dt.
+    u = C @ A.T @ np.linalg.solve(A @ C @ A.T, np.r_[np.asarray(inercia_[0]) - peso, inercia_[1] - momento])
     if con_apoyo and u[-2] < 0:  # el hombro no jala: sin él
-        return cargas(asta, pose, masas, manos, None, metro)
+        return cargas(asta, pose, masas, manos, None, metro, inercia_)
     return [tuple(u[2 * i:2 * i + 2]) for i in range(len(manos))], ((float(u[-2]), float(u[-1])) if con_apoyo else (0.0, 0.0))
 
 
-def momentos(hombro, codo_, muneca, fuerza, masas, metro=600.0):
+def momentos(hombro, codo_, muneca, fuerza, masas, metro=600.0, izquierdo=False):
     """Lo que tienen que hacer los músculos del brazo, en N·m: (en el hombro, a favor de la
-    flexión; en el codo, a favor de la flexión). `fuerza`: la que la mano hace sobre el
-    asta (el asta empuja la mano al revés); `masas`: (kg del brazo, kg del antebrazo con la
-    mano), con su centro a 0.436 y 0.682 de cada tramo (Winter, tabla 4.1)."""
+    flexión; en el hombro, a favor de la abducción; en el codo, a favor de la flexión).
+    `fuerza`: la que la mano hace sobre el asta (el asta empuja la mano al revés); `masas`:
+    (kg del brazo, kg del antebrazo con la mano), con su centro a 0.436 y 0.682 de cada
+    tramo (Winter, tabla 4.1). Los ejes del hombro son los del tronco: la flexión gira
+    alrededor de -z y la abducción alrededor de +x (-x en el izquierdo, que es el espejo);
+    lo que queda, alrededor del húmero, es rotación y no lo hace el deltoides."""
     S, E, W = (np.asarray(q, float) / metro for q in (hombro, codo_, muneca))
     sobre_mano = -np.array([fuerza[0], fuerza[1], 0.0])
     cu, cf = S + 0.436 * (E - S), E + 0.682 * (W - E)
@@ -180,6 +203,8 @@ def momentos(hombro, codo_, muneca, fuerza, masas, metro=600.0):
     k = np.cross(a, b)
     k = k / np.linalg.norm(k) if k @ k > 1e-6 else np.array([0.0, 0.0, -1.0])
     # Lo que hacen los músculos es lo contrario de lo que jala lo de afuera. La flexión del
-    # hombro sube el brazo hacia adelante: gira alrededor de -z; la del codo aleja el
+    # hombro sube el brazo hacia adelante: gira alrededor de -z; la abducción lo sube de
+    # lado, hacia afuera (+z en el derecho): alrededor de +x; la del codo aleja el
     # antebrazo del brazo: alrededor de a × b.
-    return float(-hombro_ @ [0.0, 0.0, -1.0]), float(-codo_m @ k)
+    abduce = np.array([-1.0 if izquierdo else 1.0, 0.0, 0.0])
+    return float(-hombro_ @ [0.0, 0.0, -1.0]), float(-hombro_ @ abduce), float(-codo_m @ k)
