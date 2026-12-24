@@ -4,6 +4,8 @@
 2. `paso`: de perfil, la cámara a su paso, contra el viento. Al final el viento se corta.
 3. `cerca`: sin viento no «ve». El pelo le cae sobre la venda; el viento vuelve, del
    otro lado, y ella voltea hacia él: la cabeza gira de verdad (en 3D, `cabeza_3d`).
+4. `guardia`: de pie, alza la guadaña con las dos manos a la guardia en alto
+   (`taller.escenas.guardia`).
 
 La cabeza es la de malla en las tres tomas, para que sea la misma de lejos y de cerca.
 
@@ -15,6 +17,7 @@ import json
 import math
 
 from taller.actuacion import pista
+from taller.escenas import guardia as alzar
 from taller.personajes.constantina import CAMINATA, MEDIDAS, busto, caminar, cuerpo
 from taller.proyecto import EJEMPLOS, MUESTRAS, capa, capa_volumen, humo, poner
 
@@ -129,9 +132,28 @@ def cerca(assets):
     ])
 
 
+def guardia(assets):
+    dura, d, foco, y, hor, x = alzar.DURACION, 5.6, 1.6, 0.95, 0.50, 900
+    m = cuerpo(dura, malla=True, alzada=True)
+    m.volumen = dict(LUZ, luz_azimut=80, luz_altura=26)
+    m.pistas = alzar.pistas(dura, FPS)
+    px = foco * ALTO / d / METRO
+    p = poner(m, (MEDIDAS.cadera[0], MEDIDAS.suelo), px, (x, (hor + y / d * foco) * ALTO), (ANCHO, ALTO))
+    figura = capa_volumen(m, "constantina-guardia", MUESTRAS / "escena" / "constantina-guardia.ora", assets, **p)
+    comun = dict(horizonte=hor, sol_azimut=50, sol_altura=23, alto=15.0, largo=85.0, llano=26, viento=-3.2, niebla=230, ondas=0.7, reflejo=0.35)
+    x0 = 46.0
+    ella = x0 + (x - ANCHO / 2) / (px * METRO)
+    cam = [pista("x", (0, x0), (dura, x0))]
+    return toma("guardia", dura, [
+        dunas("desierto", cam, x0, y, foco, **comun, polvo=0.55, figura="constantina-guardia", distancia=d, desde=d, huellas=CAMINATA.pisadas(ella, d, 0.0, 0.0)),
+        figura,
+        dunas("arena-cerca", cam, x0, y, foco, **comun, polvo=0.5, terreno=False, hasta=d),
+    ])
+
+
 def main():
     assets, tomas = [], []
-    for f in (lejos, paso, cerca):
+    for f in (lejos, paso, cerca, guardia):
         tomas.append(f(assets))
     # El humo sale de abajo del cuadro.
     tomas[2]["capas"][2]["parametros"].update(x=-0.3, y=0.5)

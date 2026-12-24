@@ -484,6 +484,64 @@ class Caminar(unittest.TestCase):
         self.assertAlmostEqual(x, -0.14 * math.cos(math.radians(14)) * (s(39) - s(23)) * 600, places=6)
         self.assertEqual(brazo3d.cintura({}, 600), (0.0, 0.0))
 
+    def test_la_guardia_cabe_y_los_punos_no_sueltan_el_asta(self):
+        """La guardia (`escenas.guardia`): empieza con el brazo que carga como en la
+        caminata, ningún cuadro se pasa de los límites y, mientras agarra, cada muñeca va a
+        la misma distancia del asta (en 3D) que al cerrar (el puño no se sale de ella). Contraprueba:
+        con el índice hacia la cabeza, a media subida el brazo se pasaría."""
+        import numpy as np
+        from taller import asta as A, brazo3d
+        from taller.escenas import guardia as G
+        from taller.personajes import constantina as c
+        cs = G.cuadros()
+        primero = cs[0]["cercano"]
+        for q, v in c.agarre()[0].items():
+            if q[0] in ("omoplato", "humero", "antebrazo", "radio", "mano"):
+                self.assertAlmostEqual(primero[q], v, places=6)
+        self.assertEqual(max(x["exceso"][l] for x in cs for l in x["exceso"]), 0.0)
+
+        def distancia(cuadro, lado):
+            mundo = brazo3d._mundo(G._malla(lado), cuadro[lado])
+            R, t = mundo["mano"]
+            cabeza = next(h for h in G._malla(lado)["huesos"] if h["id"] == "mano")["cabeza"]
+            w = R @ np.array(cabeza, float) + t + np.r_[cuadro["clavicula"][lado], 0.0]
+            p, d = np.r_[G.ASTA.en(0, cuadro["asta"]), 0.0], np.r_[G.ASTA.hacia(cuadro["asta"]), 0.0]
+            return np.linalg.norm(np.cross(d, w - p)) / np.linalg.norm(d)  # en 3D: el asta va en z = 0
+        # La cercana, antes y después de correr (con cada agarre, su distancia); la lejana, ya cerrada.
+        for lado, agarrada in (("cercano", lambda x: x["corre"] == 0.0), ("cercano", lambda x: x["corre"] == 1.0), ("lejano", lambda x: x["t"] >= G.ALCANZA[1])):
+            d = [distancia(x, lado) for x in cs if agarrada(x)]
+            self.assertGreater(len(d), 20)
+            self.assertLess(np.ptp(d), 0.5, lado)
+        puno = G._Puno("cercano")
+        x = cs[80]  # a media subida, mientras corre
+        h = (c.HOMBRO[0] + x["clavicula"]["cercano"][0], c.HOMBRO[1] + x["clavicula"]["cercano"][1], 0.0)
+        a = puno(x["asta"], c.AGARRE + (G.ATRAS - c.AGARRE) * x["corre"], h)[0]
+        self.assertGreater(A.exceso(a, puno.limites), 5.0)
+
+    def test_la_carga_se_equilibra(self):
+        """`asta.cargas`: las manos y el hombro equilibran el peso y su momento; el hombro
+        solo empuja, y apoyada en él la mano jala menos que sin él (la contraprueba). Una
+        sola mano en el puño, con el asta de lado, no podría: su momento pasa de 25 N·m."""
+        import numpy as np
+        from taller import asta as A
+        from taller.escenas import guardia as G
+        from taller.personajes import constantina as c
+        normal = (0.485, -0.875)
+        (f1, f2), n = A.cargas(G.ASTA, (0, 0, 0), G.MASAS, [(c.AGARRE, 1.0), (0.0, 1e-6)], (c._apoyo(), normal, 1.0))
+        self.assertGreater(n[0], 0)
+        r = np.array(c._apoyo()) / 600
+        apoyo = n[0] * np.array(normal) + n[1] * np.array((-normal[1], normal[0]))
+        cruz = lambda a, b: a[0] * b[1] - a[1] * b[0]
+        peso = sum(m for _, m in G.MASAS) * A.G
+        suma = np.array(f1) + f2 + apoyo + (0, peso)
+        momento = (cruz(G.ASTA.en(c.AGARRE) / 600, f1) + cruz(G.ASTA.en(0.0) / 600, f2) + cruz(r, apoyo)
+                   + sum(cruz(G.ASTA.en(s) / 600, (0, m * A.G)) for s, m in G.MASAS))
+        self.assertLess(np.abs(suma).max() + abs(momento), 1e-6)
+        (s1, _), _ = A.cargas(G.ASTA, (0, 0, 0), G.MASAS, [(c.AGARRE, 1.0), (0.0, 1.0)])
+        self.assertGreater(np.hypot(*s1), np.hypot(*f1))
+        centro = sum(s * m for s, m in G.MASAS) / sum(m for _, m in G.MASAS)
+        self.assertGreater(peso * (centro - c.AGARRE) * np.linalg.norm(np.subtract(c.CABEZA_G, c.PUNO)) / 600, 25.0)
+
     def test_el_deltoides_se_acorta_con_su_movimiento(self):
         """A5: cada parte del deltoides es la que más se acorta con su movimiento (la de
         adelante al flexionar, la de en medio al abducir, la de atrás al extender), la tapa

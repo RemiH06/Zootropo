@@ -675,7 +675,10 @@ def brazo(fig, lado, azar, sombra):
     return malla
 
 
-def cuerpo(duracion, malla=False):
+def cuerpo(duracion, malla=False, alzada=False):
+    """De perfil, entera. `alzada`: para la guardia (`taller.escenas.guardia`); el asta va
+    con el torso y no con la clavícula, y como deja el hombro, sin lo que la marca bajo el
+    embozo ni la sombra del puño, que se corre por ella."""
     m = Motivo(ANCHO, ALTO, duracion)
     fig = Figura(m, MEDIDAS)
     pieza = fig.pieza
@@ -724,9 +727,11 @@ def cuerpo(duracion, malla=False):
     vendas(c, (996, 892), (998, 984), 76, 21, azar, 0.2, ("#7f3f35", "#b0634c", "#47211f"), TINTA)
 
     fig.clavicula("cercano", PIEL)
-    asta = guadana(fig, "clavicula-cercano", azar)
+    asta = guadana(fig, "torso" if alzada else "clavicula-cercano", azar)
     cadena(fig, "cadena", "asta", *[round(v) for v in en_asta(-0.1)], 6)
-    sombra_de_puno(asta, brazo(fig, "cercano", azar, 0.0))
+    malla_cercana = brazo(fig, "cercano", azar, 0.0)
+    if not alzada:
+        sombra_de_puno(asta, malla_cercana)
     # El embozo: manto enrollado al cuello, encima del asta y del hombro.
     tela(pieza, "manto", "torso", sube((990, 720)), (subidos([(1010, 690), (900, 715), (780, 770), (650, 790)]), subidos([(985, 800), (905, 860), (800, 930), (700, 960)])),
          (MANTO, MANTO_LUZ, MANTO_SOMBRA), dict(direccion=158, amplitud=40, largo=380, velocidad=0.9, fase=0.0), azar, 90)
@@ -736,7 +741,8 @@ def cuerpo(duracion, malla=False):
     for q, tono in (([(940, 712), (1000, 726), (1052, 700)], MANTO_LUZ), ([(932, 744), (990, 762), (1048, 736)], MANTO_SOMBRA), ([(938, 772), (985, 786), (1030, 764)], MANTO_LUZ),
                     ([(952, 694), (1000, 704), (1044, 688)], MANTO_SOMBRA)):
         c.dentro(lambda q=q, tono=tono: trazo(c, subidos(q), 13, tono))
-    asta_bajo_tela(asta, c, embozo, torso)
+    if not alzada:
+        asta_bajo_tela(asta, c, embozo, torso)
     return limitar(m)
 
 
