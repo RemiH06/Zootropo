@@ -22,6 +22,7 @@ pub(super) struct Franja<'a> {
     color: &'a mut [[u8; 4]],
     normal: &'a mut [[i16; 4]],
     id: &'a mut [u16],
+    raya: &'a mut [[f32; 3]],
 }
 
 /// Las franjas de la caja, cada una con su parte de los búferes. Sin acabado pintado no
@@ -38,6 +39,7 @@ pub(super) fn franjas<'a>(
     let ancho_z = zona.ancho() * MUESTREO;
     let mut normales = muestras.normal.chunks_mut(alto * ancho_z);
     let mut ids = muestras.id.chunks_mut(alto * ancho_z);
+    let mut rayas = muestras.raya.chunks_mut(alto * ancho_z);
     profundidad[arriba * ancho_m..abajo * ancho_m]
         .chunks_mut(alto * ancho_m)
         .zip(color[arriba * ancho_m..abajo * ancho_m].chunks_mut(alto * ancho_m))
@@ -49,6 +51,7 @@ pub(super) fn franjas<'a>(
             color,
             normal: normales.next().unwrap_or_default(),
             id: ids.next().unwrap_or_default(),
+            raya: rayas.next().unwrap_or_default(),
         })
         .collect()
 }
@@ -97,6 +100,7 @@ impl Pasada<'_> {
             color,
             normal,
             id: ids,
+            raya,
         } = f;
         let tam = (self.ancho_m, desde, hasta);
         // Dentro de la franja los renglones empiezan en cero.
@@ -108,7 +112,7 @@ impl Pasada<'_> {
             dueno: vec![0; profundidad.len()],
             pieles: &self.pieles,
         };
-        self.superficie(profundidad, color, normal, ids, tam, propia, &mut prueba);
+        self.superficie(profundidad, color, (normal, &mut *ids, raya), tam, propia, &mut prueba);
         self.casco(profundidad, color, ids, tam, propia, &mut prueba);
     }
 
@@ -118,8 +122,7 @@ impl Pasada<'_> {
         &self,
         profundidad: &mut [f32],
         color: &mut [[u8; 4]],
-        normal: &mut [[i16; 4]],
-        ids: &mut [u16],
+        (normal, ids, raya): (&mut [[i16; 4]], &mut [u16], &mut [[f32; 3]]),
         tam: (usize, usize, usize),
         propia: acabado::Zona,
         prueba: &mut Prueba,
@@ -172,6 +175,13 @@ impl Pasada<'_> {
                         punto3(a, a) < CARA_LISA * CARA_LISA * h * h
                     };
                     let nn = [0, 1, 2].map(|k| nn[k] + b[0] * cb[0][k] + b[1] * cb[1][k] + b[2] * cb[2][k]);
+                    if !raya.is_empty() {
+                        // Dónde cae en el dibujo y cuán claro es su color sin luz.
+                        let u = b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0];
+                        let w = b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1];
+                        let claro = (0.3 * base[0] as f32 + 0.59 * base[1] as f32 + 0.11 * base[2] as f32) / 255.0;
+                        raya[propia.local(i)] = [u as f32, w as f32, claro];
+                    }
                     if pintado {
                         let u = (b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0]) / grano;
                         let w = (b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1]) / grano;
@@ -191,7 +201,8 @@ impl Pasada<'_> {
         }
     }
 
-    /// El casco de cada pieza, en tinta o, pintado, del color de su pieza oscurecido.
+    /// El casco de cada pieza, en tinta o, pintado y sin `linea_tinta`, del color de su
+    /// pieza oscurecido.
     fn casco(
         &self,
         profundidad: &mut [f32],
@@ -217,12 +228,16 @@ impl Pasada<'_> {
                     rasterizar(profundidad, tam, v, false, (&mut *prueba, p.id), |i, _| color[i] = tinta);
                     continue;
                 }
-                // La línea es el color de su pieza, oscurecido hacia la tinta.
-                let [x, y] = pieza.vertices[t[0] as usize].uv;
-                let x = (x.max(0.0) as usize).min(tex.ancho as usize - 1);
-                let y = (y.max(0.0) as usize).min(tex.alto as usize - 1);
-                let c = estilo.color.map_or(tex.pixeles[y * tex.ancho as usize + x], |c| c.0);
-                let linea = [0, 1, 2].map(|k| ((c[k] as u32 * 30 + tinta[k] as u32 * 70) / 100) as u8);
+                // La línea es el color de su pieza, oscurecido hacia la tinta; o la tinta.
+                let linea = if estilo.linea_tinta {
+                    [tinta[0], tinta[1], tinta[2]]
+                } else {
+                    let [x, y] = pieza.vertices[t[0] as usize].uv;
+                    let x = (x.max(0.0) as usize).min(tex.ancho as usize - 1);
+                    let y = (y.max(0.0) as usize).min(tex.alto as usize - 1);
+                    let c = estilo.color.map_or(tex.pixeles[y * tex.ancho as usize + x], |c| c.0);
+                    [0, 1, 2].map(|k| ((c[k] as u32 * 30 + tinta[k] as u32 * 70) / 100) as u8)
+                };
                 rasterizar(profundidad, tam, v, false, (&mut *prueba, p.id), |i, _| {
                     color[i] = [linea[0], linea[1], linea[2], 255];
                     ids[propia.local(i)] = acabado::TINTA;

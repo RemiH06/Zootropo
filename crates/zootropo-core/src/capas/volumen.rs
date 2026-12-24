@@ -34,6 +34,35 @@ impl Acabado {
     }
 }
 
+/// Rayado: líneas de tinta donde la luz bajó, pegadas al dibujo, como el sombreado a
+/// pluma. Va al final, con toda la luz ya puesta (bandas, sombras, oclusión), y sirve igual
+/// en los dos acabados. Se ensanchan hacia lo más oscuro.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Rayado {
+    /// Distancia entre líneas, en pixeles del dibujo de la pieza.
+    pub espacio: f64,
+    /// Ángulo de las líneas en el dibujo, en grados (0: horizontales).
+    pub angulo: f64,
+    /// Desde cuánta oscuridad se raya: 0 en todo, 1 en nada. La oscuridad es cuánto bajó
+    /// la luz contra el color del dibujo (la banda más oscura con la sombra de Constantina
+    /// queda en ~0.6).
+    pub umbral: f64,
+    /// Una segunda familia, a 90°, en la mitad más oscura de lo rayado.
+    pub cruzado: bool,
+}
+
+impl Default for Rayado {
+    fn default() -> Self {
+        Rayado {
+            espacio: 8.0,
+            angulo: 45.0,
+            umbral: 0.35,
+            cruzado: true,
+        }
+    }
+}
+
 /// Cómo se infla, se gira y se ilumina una capa `volumen` (RF-V2-07 y RF-V2-08).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -83,6 +112,12 @@ pub struct ParametrosVolumen {
     /// mano (12: a doses en un video de 24). 0 lo deja fijo. Se omite en 0.
     #[serde(default, skip_serializing_if = "es_cero")]
     pub hervor: f64,
+    /// Con el acabado pintado, el contorno en `tinta` en vez del color de su pieza
+    /// oscurecido: la línea de pluma. En vinilo ya es tinta. Se omite si es falso.
+    #[serde(default, skip_serializing_if = "es_falso")]
+    pub linea_tinta: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rayado: Option<Rayado>,
 }
 
 /// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
@@ -288,6 +323,8 @@ impl Default for ParametrosVolumen {
             color_luz: None,
             temblor: 0.0,
             hervor: 0.0,
+            linea_tinta: false,
+            rayado: None,
         }
     }
 }
@@ -311,6 +348,17 @@ impl ParametrosVolumen {
         }
         if !(0.0..=60.0).contains(&self.hervor) {
             return Err(error!("volumen: hervor = {} fuera de 0 a 60 dibujos por segundo", self.hervor));
+        }
+        if let Some(r) = &self.rayado {
+            if !(1.0..=200.0).contains(&r.espacio) {
+                return Err(error!("volumen: rayado.espacio = {} fuera de 1 a 200 pixeles", r.espacio));
+            }
+            if !(-360.0..=360.0).contains(&r.angulo) {
+                return Err(error!("volumen: rayado.angulo = {} fuera de -360 a 360", r.angulo));
+            }
+            if !(0.0..1.0).contains(&r.umbral) {
+                return Err(error!("volumen: rayado.umbral = {} fuera de 0 a menos de 1", r.umbral));
+            }
         }
         if self.pinceladas != 0.0 && !(0.25..=4.0).contains(&self.pinceladas) {
             return Err(error!(
@@ -910,6 +958,7 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
     let pv = &capa.volumen.parametros;
     let (bandas, brillo, borde, contorno) = (pv.bandas, pv.brillo, pv.borde, pv.contorno);
     let (acabado, pinceladas, temblor, hervor) = (pv.acabado, pv.pinceladas, pv.temblor, pv.hervor);
+    let (linea_tinta, rayado) = (pv.linea_tinta, pv.rayado);
     let vista = Vista {
         giro: capa.comun.valor(Parametro::Giro, pv.giro, t),
         inclinacion: capa.comun.valor(Parametro::Inclinacion, pv.inclinacion, t),
@@ -994,6 +1043,8 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
         temblor,
         // El número de dibujo: con hervor 12 en un video de 24, cambia cada dos cuadros.
         dibujo: if hervor > 0.0 { (t * hervor + 1e-9).floor() as u32 } else { 0 },
+        linea_tinta,
+        rayado,
     };
     v.lienzo
         .dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());

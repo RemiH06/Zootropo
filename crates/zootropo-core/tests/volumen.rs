@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Transform};
-use zootropo_core::capas::volumen::{Acabado, ParametrosVolumen, Perfil, PiezaVolumen, PuntoRelieve};
+use zootropo_core::capas::volumen::{Acabado, ParametrosVolumen, Perfil, PiezaVolumen, PuntoRelieve, Rayado};
 use zootropo_core::proyecto::Proyecto;
 use zootropo_core::render::{Ajustes, Renderizador};
 
@@ -888,4 +888,51 @@ fn el_temblor_de_la_linea_y_su_hervor() {
         v.piezas.push(PiezaVolumen::nueva("disco", "disco"));
         assert!(v.validar().unwrap_err().0.contains(dice));
     }
+}
+
+/// La línea de tinta en el acabado pintado: cambia el pintado y no toca el vinilo, que ya
+/// la tiene en tinta.
+#[test]
+fn la_linea_de_tinta_es_opcion_del_pintado() {
+    let cuadro = |v: &ParametrosVolumen| {
+        let (p, assets) = proyecto(&volumen_json(v), "");
+        hashes(&p, &assets, &[0])[0].clone()
+    };
+    let pintado = ParametrosVolumen { acabado: Acabado::Pintado, ..ParametrosVolumen::default() };
+    let tinta = ParametrosVolumen { linea_tinta: true, ..pintado.clone() };
+    assert_ne!(cuadro(&pintado), cuadro(&tinta));
+    let vinilo = ParametrosVolumen::default();
+    assert_eq!(cuadro(&vinilo), cuadro(&ParametrosVolumen { linea_tinta: true, ..vinilo.clone() }));
+    assert!(!volumen_json(&pintado).contains("linea_tinta"));
+}
+
+/// El rayado: solo oscurece, solo donde la luz bajó, y con un umbral que nada alcanza no
+/// cambia el cuadro; en los dos acabados.
+#[test]
+fn el_rayado_solo_oscurece_la_sombra() {
+    let dibujo = |v: &ParametrosVolumen| {
+        let (p, assets) = proyecto(&volumen_json(v), "");
+        let mut r = Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap();
+        r.dibujar(0).data().to_vec()
+    };
+    let luma = |c: &[u8]| 0.3 * c[0] as f64 + 0.59 * c[1] as f64 + 0.11 * c[2] as f64;
+    for acabado in [Acabado::Vinilo, Acabado::Pintado] {
+        let base = ParametrosVolumen { acabado, ..ParametrosVolumen::default() };
+        let sin = dibujo(&base);
+        let con = dibujo(&ParametrosVolumen { rayado: Some(Rayado { espacio: 4.0, ..Rayado::default() }), ..base.clone() });
+        let mut cambian = 0;
+        for (a, b) in sin.chunks(4).zip(con.chunks(4)) {
+            if a != b {
+                cambian += 1;
+                assert!(luma(b) <= luma(a) + 1.0, "{acabado:?}: {a:?} -> {b:?}");
+            }
+        }
+        assert!(cambian > 20, "{acabado:?}: {cambian}");
+        // Un umbral que ninguna sombra alcanza deja el cuadro igual.
+        let nada = Rayado { umbral: 0.999, ..Rayado::default() };
+        assert_eq!(dibujo(&ParametrosVolumen { rayado: Some(nada), ..base.clone() }), sin, "{acabado:?}");
+    }
+    let mut mal = ParametrosVolumen { rayado: Some(Rayado { espacio: 0.5, ..Rayado::default() }), ..ParametrosVolumen::default() };
+    mal.piezas.push(PiezaVolumen::nueva("disco", "disco"));
+    assert!(mal.validar().unwrap_err().0.contains("rayado.espacio"));
 }

@@ -5,7 +5,7 @@ use super::franja::{Pasada, franjas};
 use super::muneco::{Muneco, Pieza};
 use super::pose::{Camara, Mundo, Pose, Vista, mundos, normalizar};
 use super::{acabado, pincel, tela};
-use crate::capas::volumen::Acabado;
+use crate::capas::volumen::{Acabado, Rayado};
 use crate::color::Rgba;
 use crate::hilos;
 use crate::ruido::ruido;
@@ -47,6 +47,9 @@ pub struct Estilo {
     pub temblor: f64,
     /// Número de dibujo: el temblor cambia con él (el hervor de la línea).
     pub dibujo: u32,
+    /// Con el acabado pintado, el contorno en tinta y no del color de su pieza.
+    pub linea_tinta: bool,
+    pub rayado: Option<Rayado>,
 }
 
 impl Default for Estilo {
@@ -65,6 +68,8 @@ impl Default for Estilo {
             color_luz: None,
             temblor: 0.0,
             dibujo: 0,
+            linea_tinta: false,
+            rayado: None,
         }
     }
 }
@@ -122,11 +127,15 @@ impl Lienzo {
         let medio = normalizar([luz[0], luz[1], luz[2] + 1.0]);
         let pintado = estilo.acabado == Acabado::Pintado;
         let zona = acabado::Zona { caja, ancho_m };
+        let n = zona.ancho() * zona.alto() * MUESTREO * MUESTREO;
         if pintado {
-            let n = zona.ancho() * zona.alto() * MUESTREO * MUESTREO;
             self.muestras.normal.resize(n, [0; 4]);
             self.muestras.id.clear();
             self.muestras.id.resize(n, 0);
+        }
+        self.muestras.raya.clear();
+        if estilo.rayado.is_some() {
+            self.muestras.raya.resize(n, [0.0; 3]);
         }
         let Lienzo {
             profundidad,
@@ -181,6 +190,9 @@ impl Lienzo {
                 brocha.pintar(&trazos, &puestas, k, zona, &muestras.id, pintura, color);
             }
             pintura.volcar(zona, color);
+        }
+        if let Some(r) = estilo.rayado {
+            rayar(&r, muestras, zona, color, estilo.tinta.0, pintado);
         }
         self.promedio(caja, salida);
     }
@@ -238,6 +250,40 @@ impl Lienzo {
                     salida[o + k] = ((suma[k] + total / 2) / total) as u8;
                 }
             }
+        }
+    }
+}
+
+/// Rayado a pluma sobre el muñeco ya iluminado (`Rayado`): donde el color quedó más
+/// oscuro que el del dibujo, líneas de tinta en las coordenadas del dibujo de su pieza, así
+/// siguen a la pieza al moverse. La línea cubre más de su espacio hacia lo negro y, con
+/// `cruzado`, entra otra familia a 90° en la mitad más oscura.
+fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u8; 4]], tinta: [u8; 4], pintado: bool) {
+    let (seno, coseno) = libm::sincos(r.angulo.to_radians());
+    let medio = r.umbral + (1.0 - r.umbral) * 0.5;
+    let ancho_z = zona.ancho() * MUESTREO;
+    // Qué fracción del espacio cubre la línea: de 0 en `desde` a 0.7 en lo negro.
+    let cubre = |o: f64, desde: f64| ((o - desde) / (1.0 - desde)).clamp(0.0, 1.0) * 0.7;
+    // Si (x, y) cae en una línea a lo largo de (c, s) que cubre `ancho` de su espacio.
+    let en_linea = |x: f64, y: f64, c: f64, s: f64, ancho: f64| {
+        let d = (y * c - x * s) / r.espacio;
+        (d - d.floor() - 0.5).abs() * 2.0 < ancho
+    };
+    for (l, &[x, y, claro]) in m.raya.iter().enumerate() {
+        if claro <= 0.0 || (pintado && m.id[l] == acabado::TINTA) {
+            continue;
+        }
+        let g = zona.global(l % ancho_z, l / ancho_z);
+        let c = color[g];
+        let luz = (0.3 * c[0] as f32 + 0.59 * c[1] as f32 + 0.11 * c[2] as f32) / 255.0;
+        let o = (1.0 - luz / claro) as f64;
+        if o <= r.umbral {
+            continue;
+        }
+        let (x, y) = (x as f64, y as f64);
+        let cruza = r.cruzado && o > medio && en_linea(x, y, -seno, coseno, cubre(o, medio));
+        if en_linea(x, y, coseno, seno, cubre(o, r.umbral)) || cruza {
+            color[g] = [tinta[0], tinta[1], tinta[2], 255];
         }
     }
 }
