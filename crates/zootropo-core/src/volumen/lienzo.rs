@@ -18,6 +18,8 @@ const EMPUJE_CONTORNO: f64 = 0.004;
 /// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
 /// apunta hacia atrás más que esto (componente z) no se dibujan.
 const CASCO_OCULTO: f64 = 0.5;
+/// Radio con que se suaviza la altura que dobla el rayado, en lados del muñeco.
+const SUAVE_RAYA: f64 = 0.02;
 /// Largo de una vuelta del temblor de la línea, en lados del muñeco.
 const TEMBLOR_PASO: f64 = 0.05;
 
@@ -135,7 +137,7 @@ impl Lienzo {
         }
         self.muestras.raya.clear();
         if estilo.rayado.is_some() {
-            self.muestras.raya.resize(n, [0.0; 3]);
+            self.muestras.raya.resize(n, [0.0; 4]);
         }
         let Lienzo {
             profundidad,
@@ -192,7 +194,7 @@ impl Lienzo {
             pintura.volcar(zona, color);
         }
         if let Some(r) = estilo.rayado {
-            rayar(&r, muestras, zona, color, estilo.tinta.0, pintado);
+            rayar(&r, muestras, zona, color, estilo.tinta.0, pintado, muneco.lado * k);
         }
         self.promedio(caja, salida);
     }
@@ -256,20 +258,32 @@ impl Lienzo {
 
 /// Rayado a pluma sobre el muñeco ya iluminado (`Rayado`): donde el color quedó más
 /// oscuro que el del dibujo, líneas de tinta en las coordenadas del dibujo de su pieza, así
-/// siguen a la pieza al moverse. La línea cubre más de su espacio hacia lo negro y, con
-/// `cruzado`, entra otra familia a 90° en la mitad más oscura.
-fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u8; 4]], tinta: [u8; 4], pintado: bool) {
+/// siguen a la pieza al moverse. Cada línea es el corte de la pieza con un plano inclinado
+/// `curva` hacia la cámara: se dobla con lo que la pieza se abulta (el sombreado de
+/// contorno cruzado). La línea cubre más de su espacio hacia lo negro y, con `cruzado`,
+/// entra otra familia a 90° en la mitad más oscura. `lado`: del muñeco, en muestras.
+fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u8; 4]], tinta: [u8; 4], pintado: bool, lado: f64) {
     let (seno, coseno) = libm::sincos(r.angulo.to_radians());
+    let (inclina, plano) = libm::sincos(r.curva.to_radians());
     let medio = r.umbral + (1.0 - r.umbral) * 0.5;
     let ancho_z = zona.ancho() * MUESTREO;
+    // La altura suavizada, pesada por lo que es muñeco: las líneas siguen la forma grande,
+    // no cada pliegue ni el relieve (con la altura tal cual salían vetas de madera).
+    let mut altura: Vec<[f32; 2]> = m
+        .raya
+        .iter()
+        .map(|&[_, _, z, claro]| if claro > 0.0 { [z, 1.0] } else { [0.0; 2] })
+        .collect();
+    let radio = (lado * SUAVE_RAYA).round().max(0.0) as usize;
+    acabado::difuminar(&mut altura, ancho_z, m.raya.len() / ancho_z.max(1), radio, 3);
     // Qué fracción del espacio cubre la línea: de 0 en `desde` a 0.7 en lo negro.
     let cubre = |o: f64, desde: f64| ((o - desde) / (1.0 - desde)).clamp(0.0, 1.0) * 0.7;
-    // Si (x, y) cae en una línea a lo largo de (c, s) que cubre `ancho` de su espacio.
-    let en_linea = |x: f64, y: f64, c: f64, s: f64, ancho: f64| {
-        let d = (y * c - x * s) / r.espacio;
+    // Si (x, y, z) cae en una línea a lo largo de (c, s) que cubre `ancho` de su espacio.
+    let en_linea = |x: f64, y: f64, z: f64, c: f64, s: f64, ancho: f64| {
+        let d = ((y * c - x * s) * plano + z * inclina) / r.espacio;
         (d - d.floor() - 0.5).abs() * 2.0 < ancho
     };
-    for (l, &[x, y, claro]) in m.raya.iter().enumerate() {
+    for (l, (&[x, y, _, claro], &[suma, peso])) in m.raya.iter().zip(&altura).enumerate() {
         if claro <= 0.0 || (pintado && m.id[l] == acabado::TINTA) {
             continue;
         }
@@ -280,9 +294,9 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         if o <= r.umbral {
             continue;
         }
-        let (x, y) = (x as f64, y as f64);
-        let cruza = r.cruzado && o > medio && en_linea(x, y, -seno, coseno, cubre(o, medio));
-        if en_linea(x, y, coseno, seno, cubre(o, r.umbral)) || cruza {
+        let (x, y, z) = (x as f64, y as f64, (suma / peso.max(1e-6)) as f64);
+        let cruza = r.cruzado && o > medio && en_linea(x, y, z, -seno, coseno, cubre(o, medio));
+        if en_linea(x, y, z, coseno, seno, cubre(o, r.umbral)) || cruza {
             color[g] = [tinta[0], tinta[1], tinta[2], 255];
         }
     }

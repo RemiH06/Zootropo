@@ -22,7 +22,7 @@ pub(super) struct Franja<'a> {
     color: &'a mut [[u8; 4]],
     normal: &'a mut [[i16; 4]],
     id: &'a mut [u16],
-    raya: &'a mut [[f32; 3]],
+    raya: &'a mut [[f32; 4]],
 }
 
 /// Las franjas de la caja, cada una con su parte de los búferes. Sin acabado pintado no
@@ -122,7 +122,7 @@ impl Pasada<'_> {
         &self,
         profundidad: &mut [f32],
         color: &mut [[u8; 4]],
-        (normal, ids, raya): (&mut [[i16; 4]], &mut [u16], &mut [[f32; 3]]),
+        (normal, ids, raya): (&mut [[i16; 4]], &mut [u16], &mut [[f32; 4]]),
         tam: (usize, usize, usize),
         propia: acabado::Zona,
         prueba: &mut Prueba,
@@ -151,6 +151,7 @@ impl Pasada<'_> {
                 let cb = idx.map(|i| p.comba[i]);
                 let u = idx.map(|i| pieza.vertices[i].u);
                 let uv = idx.map(|i| pieza.vertices[i].uv);
+                let alto = idx.map(|i| pieza.vertices[i].p[2]);
                 rasterizar(profundidad, tam, v, true, (&mut *prueba, id), |i, b| {
                     let base = match estilo.color {
                         Some(c) => c.0,
@@ -176,11 +177,12 @@ impl Pasada<'_> {
                     };
                     let nn = [0, 1, 2].map(|k| nn[k] + b[0] * cb[0][k] + b[1] * cb[1][k] + b[2] * cb[2][k]);
                     if !raya.is_empty() {
-                        // Dónde cae en el dibujo y cuán claro es su color sin luz.
+                        // Dónde cae en el dibujo, a qué altura y cuán claro es su color sin luz.
                         let u = b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0];
                         let w = b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1];
+                        let z = b[0] * alto[0] + b[1] * alto[1] + b[2] * alto[2];
                         let claro = (0.3 * base[0] as f32 + 0.59 * base[1] as f32 + 0.11 * base[2] as f32) / 255.0;
-                        raya[propia.local(i)] = [u as f32, w as f32, claro];
+                        raya[propia.local(i)] = [u as f32, w as f32, z as f32, claro];
                     }
                     if pintado {
                         let u = (b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0]) / grano;

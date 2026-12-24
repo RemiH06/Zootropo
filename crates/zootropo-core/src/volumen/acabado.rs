@@ -39,8 +39,8 @@ pub struct Muestras {
     /// 0: vacía; pieza + 1; `TINTA`.
     pub id: Vec<u16>,
     /// Solo con rayado, en los dos acabados: dónde cae la muestra en el dibujo de su pieza
-    /// (x, y) y la claridad de su color sin luz (0: no se raya).
-    pub raya: Vec<[f32; 3]>,
+    /// (x, y), su altura en ella (z) y la claridad de su color sin luz (0: no se raya).
+    pub raya: Vec<[f32; 4]>,
 }
 
 /// Caja en pixeles [x0, y0, x1, y1] y ancho del búfer en muestras.

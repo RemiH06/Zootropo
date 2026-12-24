@@ -50,6 +50,10 @@ pub struct Rayado {
     pub umbral: f64,
     /// Una segunda familia, a 90°, en la mitad más oscura de lo rayado.
     pub cruzado: bool,
+    /// Cuánto siguen las líneas la forma, en grados: cada línea es el corte de la pieza
+    /// con un plano inclinado esto hacia la cámara, así se curva donde la pieza se abulta
+    /// (anillos alrededor de un brazo, curvas en una mejilla). 0: rectas en el dibujo.
+    pub curva: f64,
 }
 
 impl Default for Rayado {
@@ -59,6 +63,7 @@ impl Default for Rayado {
             angulo: 45.0,
             umbral: 0.35,
             cruzado: true,
+            curva: 45.0,
         }
     }
 }
@@ -355,6 +360,10 @@ impl ParametrosVolumen {
             }
             if !(-360.0..=360.0).contains(&r.angulo) {
                 return Err(error!("volumen: rayado.angulo = {} fuera de -360 a 360", r.angulo));
+            }
+            // Más de 60 corta casi paralelo a la superficie: anillos de mapa topográfico.
+            if !(0.0..=60.0).contains(&r.curva) {
+                return Err(error!("volumen: rayado.curva = {} fuera de 0 a 60 grados", r.curva));
             }
             if !(0.0..1.0).contains(&r.umbral) {
                 return Err(error!("volumen: rayado.umbral = {} fuera de 0 a menos de 1", r.umbral));

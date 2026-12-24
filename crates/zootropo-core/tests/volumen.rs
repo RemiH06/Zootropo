@@ -931,8 +931,13 @@ fn el_rayado_solo_oscurece_la_sombra() {
         // Un umbral que ninguna sombra alcanza deja el cuadro igual.
         let nada = Rayado { umbral: 0.999, ..Rayado::default() };
         assert_eq!(dibujo(&ParametrosVolumen { rayado: Some(nada), ..base.clone() }), sin, "{acabado:?}");
+        // Con curva las líneas se doblan con el disco inflado; sin ella son rectas.
+        let recta = Rayado { espacio: 4.0, curva: 0.0, ..Rayado::default() };
+        assert_ne!(dibujo(&ParametrosVolumen { rayado: Some(recta), ..base.clone() }), con, "{acabado:?}");
     }
     let mut mal = ParametrosVolumen { rayado: Some(Rayado { espacio: 0.5, ..Rayado::default() }), ..ParametrosVolumen::default() };
     mal.piezas.push(PiezaVolumen::nueva("disco", "disco"));
     assert!(mal.validar().unwrap_err().0.contains("rayado.espacio"));
+    mal.rayado = Some(Rayado { curva: 70.0, ..Rayado::default() });
+    assert!(mal.validar().unwrap_err().0.contains("rayado.curva"));
 }
