@@ -1,7 +1,9 @@
 //! Acabado de cámara de una toma: lo que la lente y la película le hacen a la luz, sobre
-//! el cuadro ya compuesto. Sin él los pixeles no cambian.
+//! el cuadro ya compuesto, y luego lo de imprenta (`efectos`). Sin él los pixeles no cambian.
 
+use crate::efectos::Efectos;
 use crate::hilos;
+use crate::raster::Imagen;
 use crate::ruido::ruido;
 use crate::volumen::acabado::{difuminar, escalon};
 use crate::{Result, error};
@@ -17,6 +19,11 @@ pub struct ParametrosCine {
     pub vineta: f64,
     pub grano: f64,
     pub contraste: f64,
+    /// Después de la cámara, el objeto `finish` del contrato de Proun, el mismo de
+    /// `zootropo filtrar`: `halftone` (semitono), `dither` (tramado), `shift` y los demás de
+    /// `efectos::ORDEN`. Para una página de manga, la cámara en cero y un semitono gris.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub efectos: Option<serde_json::Value>,
 }
 
 impl Default for ParametrosCine {
@@ -27,6 +34,7 @@ impl Default for ParametrosCine {
             vineta: 0.35,
             grano: 0.03,
             contraste: 0.2,
+            efectos: None,
         }
     }
 }
@@ -43,6 +51,9 @@ impl ParametrosCine {
             if !(0.0..=tope).contains(&v) {
                 return Err(error!("cine: {nombre} = {v} fuera de 0 a {tope}"));
             }
+        }
+        if let Some(v) = &self.efectos {
+            Efectos::leer(v).map_err(|e| error!("cine.efectos: {}", e.0))?;
         }
         Ok(())
     }
@@ -117,4 +128,17 @@ pub fn aplicar(p: &ParametrosCine, cuadro: u64, [ancho, alto]: [usize; 2], pixel
             }
         }
     });
+    // Ya validados al leer el proyecto. La semilla del grano de Proun es la del cuadro, como
+    // el grano de arriba.
+    if let Some(e) = p.efectos.as_ref().and_then(|v| Efectos::leer(v).ok()) {
+        let mut img = Imagen {
+            ancho: ancho as u32,
+            alto: alto as u32,
+            pixeles: pixeles.chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]).collect(),
+        };
+        e.aplicar(&mut img, 0, cuadro as u32);
+        for (destino, origen) in pixeles.chunks_exact_mut(4).zip(&img.pixeles) {
+            destino.copy_from_slice(origen);
+        }
+    }
 }

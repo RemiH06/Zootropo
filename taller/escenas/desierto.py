@@ -18,15 +18,14 @@ import math
 
 from taller.actuacion import pista
 from taller.escenas import guardia as alzar
+from taller.estilo import DESIERTO
 from taller.personajes.constantina import CAMINATA, MEDIDAS, busto, caminar, cuerpo
 from taller.proyecto import EJEMPLOS, MUESTRAS, capa, capa_volumen, humo, poner
 
 ANCHO, ALTO, FPS = 1920, 804, 24
 CUERPO, BUSTO = MUESTRAS / "escena" / "constantina-cuerpo.ora", MUESTRAS / "escena" / "constantina-busto.ora"
-CIELO = dict(arena="#d8674a", sombra="#3c1b2c", cielo="#7d9186", bruma="#e6c768", color_sol="#fff3b8", semilla=0)
+CIELO, LUZ, CINE = DESIERTO.cielo, DESIERTO.luz, DESIERTO.cine
 VEL, METRO = CAMINATA.velocidad, MEDIDAS.metro
-LUZ = dict(sombra="#8a5f6c", color_luz="#ffefb4", tinta="#140b10", bandas=4, brillo=False, borde=False, contorno=1.6, acabado="pintado", pinceladas=0.5)
-CINE = dict(resplandor=0.55, umbral=0.62, vineta=0.26, grano=0.028, contraste=0.2)
 
 # --- Tomas ---------------------------------------------------------------------------
 

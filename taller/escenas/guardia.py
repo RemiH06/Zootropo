@@ -115,7 +115,9 @@ class _Puno:
 
 
 def _mezcla(a, b, u):
-    return {q: a.get(q, 0.0) + (b.get(q, 0.0) - a.get(q, 0.0)) * u for q in set(a) | set(b)}
+    # Las llaves en el orden de `a` y luego las nuevas de `b`: un `set` de textos cambia de orden
+    # en cada corrida de Python, y con él el de las pistas en el JSON.
+    return {q: a.get(q, 0.0) + (b.get(q, 0.0) - a.get(q, 0.0)) * u for q in {**a, **b}}
 
 
 @functools.cache

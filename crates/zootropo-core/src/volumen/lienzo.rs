@@ -8,6 +8,7 @@ use super::{acabado, pincel, tela};
 use crate::capas::volumen::Acabado;
 use crate::color::Rgba;
 use crate::hilos;
+use crate::ruido::ruido;
 
 /// Muestras por lado de cada pixel: 3 × 3 da 10 niveles de cobertura en la orilla.
 pub const MUESTREO: usize = 3;
@@ -17,6 +18,8 @@ const EMPUJE_CONTORNO: f64 = 0.004;
 /// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
 /// apunta hacia atrás más que esto (componente z) no se dibujan.
 const CASCO_OCULTO: f64 = 0.5;
+/// Largo de una vuelta del temblor de la línea, en lados del muñeco.
+const TEMBLOR_PASO: f64 = 0.05;
 
 /// Luz y acabado (RF-V2-08). Los colores van sin premultiplicar.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -40,6 +43,10 @@ pub struct Estilo {
     pub pinceladas: f64,
     /// Color de la luz del acabado pintado; `None`, un blanco apenas cálido.
     pub color_luz: Option<Rgba>,
+    /// Cuánto cambia el grosor del contorno a lo largo de la línea (0 a 1).
+    pub temblor: f64,
+    /// Número de dibujo: el temblor cambia con él (el hervor de la línea).
+    pub dibujo: u32,
 }
 
 impl Default for Estilo {
@@ -56,6 +63,8 @@ impl Default for Estilo {
             acabado: Acabado::Vinilo,
             pinceladas: 0.0,
             color_luz: None,
+            temblor: 0.0,
+            dibujo: 0,
         }
     }
 }
@@ -181,7 +190,7 @@ impl Lienzo {
     /// cuadro.
     fn caja(&mut self, pantallas: &[Vec<[f64; 3]>], estilo: &Estilo) -> Option<[usize; 4]> {
         let s = MUESTREO as f64;
-        let margen = estilo.contorno.max(0.0) * s + 2.0;
+        let margen = estilo.contorno.max(0.0) * (1.0 + 0.7 * estilo.temblor) * s + 2.0;
         let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
         for p in pantallas.iter().flatten() {
             x0 = x0.min(p[0]);
@@ -310,12 +319,14 @@ fn cascos(
 ) -> Vec<Vec<([f64; 3], bool)>> {
     let ancho = estilo.contorno * MUESTREO as f64;
     let empuje = EMPUJE_CONTORNO * muneco.lado * camara.k;
-    muneco
-        .piezas
-        .iter()
+    // Una vuelta del temblor cada tanto del lado del muñeco: unas 20 a lo largo de él.
+    let paso = (muneco.lado * TEMBLOR_PASO).max(1.0);
+    (0u32..)
+        .zip(&muneco.piezas)
         .zip(pantallas)
         .zip(mundos)
-        .map(|((pieza, pantalla), w)| {
+        .map(|(((i, pieza), pantalla), w)| {
+            let semilla = estilo.dibujo.wrapping_mul(0x2545_F491) ^ i.wrapping_mul(0x9E37_79B1) ^ 0x7e3b;
             pantalla
                 .iter()
                 .zip(&pieza.vertices)
@@ -324,6 +335,13 @@ fn cascos(
                     // Del lado de la luz, la línea se adelgaza.
                     let ancho = if pintado {
                         ancho * (0.95 - 0.6 * (n[0] * luz[0] + n[1] * luz[1]).clamp(-0.2, 1.0))
+                    } else {
+                        ancho
+                    };
+                    // La pluma aprieta y suelta según el lugar del dibujo, no de la pantalla.
+                    let ancho = if estilo.temblor > 0.0 {
+                        let r = ruido((v.p[0] + 0.7 * v.p[2]) / paso, v.p[1] / paso, semilla);
+                        ancho * (1.0 + 0.7 * estilo.temblor * r)
                     } else {
                         ancho
                     };

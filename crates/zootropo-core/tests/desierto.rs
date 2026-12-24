@@ -139,6 +139,51 @@ fn el_cine_no_toca_un_cuadro_transparente() {
     assert_eq!(dibujar(cine, true), dibujar("", true));
 }
 
+/// La cámara en cero y un efecto de imprenta encima: la página de manga de `docs/estilo.md`.
+fn impreso(efectos: &str) -> String {
+    format!(r#", "cine": {{ "resplandor": 0.0, "vineta": 0.0, "grano": 0.0, "contraste": 0.0, "efectos": {efectos} }}"#)
+}
+
+#[test]
+fn el_semitono_del_cine_deja_solo_tinta_y_papel() {
+    let semitono = impreso(r##"{ "halftone": { "cell": 0.05, "ink": "#101010", "paper": "#f0e8d8" } }"##);
+    let p = proyecto("", "", "", &semitono).unwrap();
+    let cuadro = &cuadros(&p, &[0])[0];
+    let mut tinta = 0;
+    for c in cuadro.chunks(4) {
+        assert!(c[..3] == [0x10; 3] || c[..3] == [0xf0, 0xe8, 0xd8], "{c:?}");
+        tinta += usize::from(c[0] == 0x10);
+    }
+    assert!(tinta > 0 && tinta < cuadro.len() / 4, "{tinta}");
+    // Contraprueba: sin el semitono hay más de dos colores.
+    let sin = &cuadros(&proyecto("", "", "", &impreso("{}")).unwrap(), &[0])[0];
+    let mut colores: Vec<&[u8]> = sin.chunks(4).collect();
+    colores.sort();
+    colores.dedup();
+    assert!(colores.len() > 2, "{}", colores.len());
+}
+
+#[test]
+fn el_tramado_del_cine_es_gris_de_dos_niveles_y_fijo() {
+    let p = proyecto("", "", "", &impreso(r#"{ "dither": { "levels": 2, "mode": "bayer" } }"#)).unwrap();
+    let [a, b] = <[_; 2]>::try_from(cuadros(&p, &[1, 1])).unwrap();
+    assert_eq!(a, b);
+    assert!(a.chunks(4).all(|c| (c[0] == 0 || c[0] == 255) && c[0] == c[1] && c[1] == c[2]));
+    assert!(a.chunks(4).any(|c| c[0] == 255));
+}
+
+#[test]
+fn el_cine_rechaza_efectos_que_no_estan() {
+    for (efectos, dice) in [
+        (r#"{ "kuwahara": 3 }"#, "todavía no está"),
+        (r#"{ "semitono": 0.01 }"#, "desconocido"),
+        (r#"{ "dither": 40 }"#, "dither"),
+    ] {
+        let Err(e) = proyecto("", "", "", &impreso(efectos)) else { panic!("aceptó {efectos}") };
+        assert!(e.contains("cine.efectos") && e.contains(dice), "{e}");
+    }
+}
+
 #[test]
 fn validacion_de_las_dunas() {
     for (mala, dice) in [

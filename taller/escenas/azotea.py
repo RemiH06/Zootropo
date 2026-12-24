@@ -14,6 +14,7 @@ import random
 from PIL import Image
 
 from taller.actuacion import habla, mirada, parpadeo, pista, sustituir, valor
+from taller.estilo import AZOTEA
 from taller.lienzo import SS, Motivo, bloque, elipse, espejo, suave
 from taller.manos import POSES, sostener
 from taller.paleta import mezcla, tono
@@ -32,7 +33,7 @@ X_PERSONAJE = 0.16
 ORA = MUESTRAS / "escena"
 ANCHO, ALTO = 2400, 1350
 SOL = (560, 572)
-TINTA = "#20121c"
+TINTA = AZOTEA.tinta
 
 
 # --- Fondo ---------------------------------------------------------------------------
@@ -345,8 +346,7 @@ def primer_plano():
                 fin = d + lado * 1.15
                 trazo(c, [p[i], (p[i][0] + math.cos(fin) * h * 0.5, p[i][1] + math.sin(fin) * h * 0.5), (p[i][0] + math.cos(fin) * h, p[i][1] + math.sin(fin) * h + 4)], 9, verde, pasos=4)
 
-    m.volumen = dict(luz_azimut=-48, luz_altura=24, bandas=3, sombra="#6a5490", tinta=TINTA, contorno=2.0, acabado="pintado", pinceladas=0.6,
-                     color_luz="#ffd9a6")
+    m.volumen = dict(luz_azimut=-48, luz_altura=24, **AZOTEA.luz)
     m.anima("giro", (0, 3.0), (1, -3.0))
     m.anima("escala", (0, 1.98), (1, 2.12))
     return m

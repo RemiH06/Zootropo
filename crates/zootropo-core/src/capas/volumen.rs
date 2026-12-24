@@ -74,6 +74,15 @@ pub struct ParametrosVolumen {
     /// naranja). Sin él, un blanco apenas cálido.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_luz: Option<String>,
+    /// Cuánto cambia el grosor del contorno a lo largo de la línea, como el trazo de una
+    /// pluma que aprieta y suelta: 0 parejo; 1, de 0.3 a 1.7 veces el grosor. Va pegado al
+    /// dibujo, no a la pantalla: al girar, el trazo grueso sigue en su lugar. Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub temblor: f64,
+    /// Dibujos por segundo con los que el temblor cambia, como una línea que se redibuja a
+    /// mano (12: a doses en un video de 24). 0 lo deja fijo. Se omite en 0.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub hervor: f64,
 }
 
 /// Una pieza de un muñeco: un asset PNG o JPG con fondo transparente.
@@ -277,6 +286,8 @@ impl Default for ParametrosVolumen {
             acabado: Acabado::Vinilo,
             pinceladas: 0.0,
             color_luz: None,
+            temblor: 0.0,
+            hervor: 0.0,
         }
     }
 }
@@ -294,6 +305,12 @@ impl ParametrosVolumen {
         }
         if !(self.contorno >= 0.0 && self.contorno <= 100.0) {
             return Err(error!("volumen: contorno = {} fuera de 0 a 100", self.contorno));
+        }
+        if !(0.0..=1.0).contains(&self.temblor) {
+            return Err(error!("volumen: temblor = {} fuera de 0 a 1", self.temblor));
+        }
+        if !(0.0..=60.0).contains(&self.hervor) {
+            return Err(error!("volumen: hervor = {} fuera de 0 a 60 dibujos por segundo", self.hervor));
         }
         if self.pinceladas != 0.0 && !(0.25..=4.0).contains(&self.pinceladas) {
             return Err(error!(
@@ -892,7 +909,7 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
     let colores_originales = p.colores_originales;
     let pv = &capa.volumen.parametros;
     let (bandas, brillo, borde, contorno) = (pv.bandas, pv.brillo, pv.borde, pv.contorno);
-    let (acabado, pinceladas) = (pv.acabado, pv.pinceladas);
+    let (acabado, pinceladas, temblor, hervor) = (pv.acabado, pv.pinceladas, pv.temblor, pv.hervor);
     let vista = Vista {
         giro: capa.comun.valor(Parametro::Giro, pv.giro, t),
         inclinacion: capa.comun.valor(Parametro::Inclinacion, pv.inclinacion, t),
@@ -974,6 +991,9 @@ fn dibujar_volumen(capa: &mut CapaVolumen, cuadro: &Cuadro) {
         acabado,
         pinceladas,
         color_luz: v.color_luz,
+        temblor,
+        // El número de dibujo: con hervor 12 en un video de 24, cambia cada dos cuadros.
+        dibujo: if hervor > 0.0 { (t * hervor + 1e-9).floor() as u32 } else { 0 },
     };
     v.lienzo
         .dibujar(&v.muneco, &vista, &v.poses, &estilo, v.capa.data_mut());

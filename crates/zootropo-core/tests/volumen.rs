@@ -852,3 +852,40 @@ mod piezas {
         assert_eq!(azules(true, 180.0), 0);
     }
 }
+
+/// Hueco 2 de `docs/estilo.md`: la línea viva. El temblor cambia el grosor del contorno a lo
+/// largo de la línea; el hervor lo redibuja tantas veces por segundo; en cero, nada cambia.
+#[test]
+fn el_temblor_de_la_linea_y_su_hervor() {
+    let base = ParametrosVolumen {
+        contorno: 4.0,
+        ..ParametrosVolumen::default()
+    };
+    let cuadros = |v: &ParametrosVolumen, orden: &[u64]| {
+        let (p, assets) = proyecto(&volumen_json(v), "");
+        hashes(&p, &assets, orden)
+    };
+    let quieta = cuadros(&base, &[0, 1, 2]);
+    let tiembla = ParametrosVolumen { temblor: 1.0, ..base.clone() };
+    let fija = cuadros(&tiembla, &[0, 1, 2]);
+    // Cambia el cuadro, pero sin hervor es el mismo dibujo en cada cuadro (nada se mueve).
+    assert_ne!(fija[0], quieta[0]);
+    assert!(fija.iter().all(|h| *h == fija[0]) && quieta.iter().all(|h| *h == quieta[0]));
+    // Con hervor 2 en un video de 4 fps: un dibujo cada dos cuadros.
+    let hierve = cuadros(&ParametrosVolumen { hervor: 2.0, ..tiembla.clone() }, &[0, 1, 2, 3]);
+    assert_eq!(hierve[0], hierve[1]);
+    assert_ne!(hierve[1], hierve[2]);
+    assert_eq!(hierve[2], hierve[3]);
+    // El hervor sin temblor no hace nada.
+    assert_eq!(cuadros(&ParametrosVolumen { hervor: 2.0, ..base.clone() }, &[0, 2]), [quieta[0].clone(), quieta[0].clone()]);
+    // El JSON solo los lleva si no son cero.
+    assert!(!volumen_json(&base).contains("temblor") && !volumen_json(&base).contains("hervor"));
+    for (v, dice) in [
+        (ParametrosVolumen { temblor: 1.5, ..base.clone() }, "temblor"),
+        (ParametrosVolumen { hervor: 100.0, ..base.clone() }, "hervor"),
+    ] {
+        let mut v = v;
+        v.piezas.push(PiezaVolumen::nueva("disco", "disco"));
+        assert!(v.validar().unwrap_err().0.contains(dice));
+    }
+}

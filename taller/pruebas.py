@@ -521,6 +521,14 @@ class Caminar(unittest.TestCase):
         a = puno(x["asta"], c.AGARRE + (G.ATRAS - c.AGARRE) * x["corre"], h)[0]
         self.assertGreater(A.exceso(a, puno.limites), 5.0)
 
+    def test_la_mezcla_de_poses_guarda_el_orden(self):
+        """El orden de las pistas de la guardia en el JSON no depende de la semilla de hash
+        de Python: las llaves salen en el orden de la primera pose y luego las nuevas."""
+        from taller.escenas import guardia as G
+        m = G._mezcla({"b": 0.0, "a": 2.0}, {"c": 4.0, "a": 0.0}, 0.5)
+        self.assertEqual(list(m), ["b", "a", "c"])
+        self.assertEqual(m, {"b": 0.0, "a": 1.0, "c": 2.0})
+
     def test_la_carga_se_equilibra(self):
         """`asta.cargas`: las manos y el hombro equilibran el peso y su momento; el hombro
         solo empuja, y apoyada en él la mano jala menos que sin él (la contraprueba). Una
