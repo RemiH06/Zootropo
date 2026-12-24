@@ -453,6 +453,7 @@ def caminar(duracion, fps, inicio=0.0):
         k.setdefault((parametro, pieza), []).append((t, round(v, 3)))
     huesos, carga, tensa, suelta = {}, {}, {}, brazo3d.pose_de_la_mano("SUELTA")
     media = -float(_muneca().mean()) / math.cos(math.radians(VUELTA))
+    dibujado = brazo3d.cintura(agarre()[0], MEDIDAS.metro)  # el cercano, como se dibujó
 
     def dobla(hueso, giro, t, v):
         huesos.setdefault((hueso, giro), []).append((t, round(v, 3)))
@@ -467,7 +468,9 @@ def caminar(duracion, fps, inicio=0.0):
         # El brazo, a los ángulos de la lámina en el mundo: se descuenta lo que se inclina
         # el torso que lo lleva.
         hombro, antebrazo = CAMINATA.brazo(fase)
-        dobla("humero", "flexion", t, hombro + INCLINA)
+        suelto = brazo3d.ritmo({("humero", "flexion"): hombro + INCLINA})
+        for (h, g), v in suelto.items():
+            dobla(h, g, t, v)
         dobla("antebrazo", "flexion", t, antebrazo - hombro)
         # La mano cuelga de la muñeca como péndulo; con la palma girada `VUELTA`, cada
         # grado de abducción mueve cos(VUELTA) en la imagen. Los dedos se mecen con ella
@@ -476,15 +479,20 @@ def caminar(duracion, fps, inicio=0.0):
         dobla("mano", "abduccion", t, mano)
         for q in ("indice-1", "medio-1", "anular-1", "menique-1"):
             dobla(q, "abduccion", t, suelta[q, "abduccion"] - DEDOS * (mano - media))
-        # La clavícula adelanta el hombro con el brazo; el cercano, que carga, va al revés y menos.
-        pon("mueve_x", "clavicula-lejano", t, -HOMBRO_MECE[0] * CAMINATA.vaiven(fase))
-        pon("mueve_x", "clavicula-cercano", t, HOMBRO_MECE[1] * CAMINATA.vaiven(fase))
         # El asta se mece con el paso y el brazo que la carga gira con ella en el hombro.
         asta = round(mece_asta(fase), 3)
         pon("rotacion", "asta", t, asta)
         for (h, g), v in agarre(asta)[0].items():
             if (h, g) in AGARRE_ALCANZA:
                 carga.setdefault((h, g), []).append((t, round(v, 3)))
+        # La clavícula adelanta el hombro con el brazo; el cercano, que carga, va al revés y
+        # menos. Encima, lo que la lleva el omóplato (`brazo3d.cintura`), desde como se dibujó.
+        x, y = brazo3d.cintura(suelto, MEDIDAS.metro)
+        pon("mueve_x", "clavicula-lejano", t, -HOMBRO_MECE[0] * CAMINATA.vaiven(fase) + x)
+        pon("mueve_y", "clavicula-lejano", t, y)
+        x, y = (a - b for a, b in zip(brazo3d.cintura(agarre(asta)[0], MEDIDAS.metro), dibujado))
+        pon("mueve_x", "clavicula-cercano", t, HOMBRO_MECE[1] * CAMINATA.vaiven(fase) + x)
+        pon("mueve_y", "clavicula-cercano", t, y)
         for m, v in tension(fase).items():
             tensa.setdefault(m, []).append((t, round(v, 4)))
         pon("rotacion", "cadena", t, 5 * math.sin(4 * math.pi * fase - 1.2) - 6)
@@ -499,7 +507,7 @@ def caminar(duracion, fps, inicio=0.0):
 
 
 # Los ángulos de `brazo3d.alcanzar`: los que cambian cuando el asta se mece.
-AGARRE_ALCANZA = {("humero", "flexion"), ("humero", "abduccion"), ("humero", "torsion"), ("antebrazo", "flexion"),
+AGARRE_ALCANZA = {("omoplato", "flexion"), ("omoplato", "abduccion"), ("humero", "flexion"), ("humero", "abduccion"), ("humero", "torsion"), ("antebrazo", "flexion"),
                   ("radio", "torsion"), ("mano", "abduccion"), ("mano", "flexion")}
 
 
@@ -527,7 +535,7 @@ def agarre(mece=0.0):
     en_hombro = lambda p: tuple(h + q for h, q in zip((*HOMBRO, 0.0), gira([p[0] - HOMBRO[0], p[1] - HOMBRO[1], p[2]])))
     codo, muneca = en_hombro(codo), en_hombro(muneca)
     angulos = brazo3d.alcanzar((*HOMBRO, 0.0), codo, muneca, tuple(gira(e) for e in (vista.es, vista.ew, vista.en)))
-    return {**angulos, **brazo3d.pose_de_la_mano("DIAGONAL" if DIAGONAL else "AGARRE")}, math.dist(codo, muneca)
+    return brazo3d.ritmo({**angulos, **brazo3d.pose_de_la_mano("DIAGONAL" if DIAGONAL else "AGARRE")}), math.dist(codo, muneca)
 
 
 def _cercano():
@@ -624,7 +632,8 @@ def sombra_de_puno(asta, malla):
     lo de debajo no se ve y a los lados queda la sombra que se desvanece."""
     dx, dy = CABEZA_G[0] - PUNO[0], CABEZA_G[1] - PUNO[1]
     l = math.hypot(dx, dy)
-    mano = np.unique([v for h in malla["huesos"][3:] for v, w in h["pesos"] if w > 0.5])
+    desde = next(i for i, h in enumerate(malla["huesos"]) if h["id"] == "mano")
+    mano = np.unique([v for h in malla["huesos"][desde:] for v, w in h["pesos"] if w > 0.5])
     x, y = brazo3d.posada(malla, agarre()[0])[mano, :2].T - np.array([PUNO]).T
     tramo = ((x * dx + y * dy) / l / l)[np.abs(x * dy - y * dx) / l < 12.5]
     a, b = tramo.min() - 0.012, tramo.max() + 0.012

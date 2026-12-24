@@ -36,7 +36,9 @@ ENCOGE = 0.15
 # Posiciones en «unidades de brazo»: `s` va de 0 en el hombro a 1 en el codo y 2 en la
 # muñeca (el húmero mide 1 y el antebrazo, `l2 / l1`). Los extremos: (hueso, x, s, z), con
 # x adelante y z hacia afuera, medidos desde la línea del hueso y en largos de húmero. Sin
-# hueso (`None`), el punto es de la pieza: no se mueve con la malla.
+# hueso (`None`), el punto es de la pieza: no se mueve con la malla. Los que salen del
+# omóplato (el bíceps arriba de la glenoide, el tríceps abajo, el deltoides de la espina y
+# el acromion) van con él: ven solo lo que gira el hombro mismo, no lo que sube el brazo.
 # `cara`: hacia dónde mira la masa, en grados desde adelante hacia afuera; `ancho`: hasta
 # dónde llega a los lados; `tramo`: de qué `s` a cuál; `pico`: dónde engorda más, en
 # fracción del tramo. `reparto`: (adelante, a los lados), por omisión (1, 1). `esfera`: la
@@ -45,11 +47,11 @@ ENCOGE = 0.15
 MUSCULOS = {
     "biceps": dict(
         tramo=(0.20, 0.92), pico=0.5, cara=-20, ancho=65,
-        origen=(None, 0.05, 0.02, -0.05), insercion=("antebrazo", 0.09, 1.13, -0.03), via=None,
+        origen=("omoplato", 0.05, 0.02, -0.05), insercion=("antebrazo", 0.09, 1.13, -0.03), via=None,
         vientre=0.8, tope=0.20, fuente=f"{BRIDGMAN}; tope {M321}; extremos {ESTIMADO}"),
     "triceps": dict(
         tramo=(0.12, 0.90), pico=0.45, cara=180, ancho=70,
-        origen=(None, -0.06, 0.03, 0.0), insercion=("antebrazo", -0.07, 1.0, 0.0), via=None, reparto=(1.0, -1.0),
+        origen=("omoplato", -0.06, 0.03, 0.0), insercion=("antebrazo", -0.07, 1.0, 0.0), via=None, reparto=(1.0, -1.0),
         vientre=0.8, tope=0.20, fuente=f"{BRIDGMAN}, «acaba plano en el olécranon»; extremos {ESTIMADO}"),
     "supinador": dict(
         tramo=(0.90, 1.50), pico=0.3, cara=25, ancho=50,
@@ -57,20 +59,20 @@ MUSCULOS = {
         vientre=0.4, tope=0.20, fuente=f"{BRIDGMAN}, «supinador largo abultado adelante bajo el codo»; extremos {ESTIMADO}"),
     # El deltoides en tres: cada parte se acorta con un movimiento del hombro (la de adelante
     # al flexionar, la de en medio al abducir, la de atrás al extender). Salen de la
-    # clavícula, el acromion y la espina del omóplato (la pieza: el tronco) y se insertan
+    # clavícula, el acromion y la espina del omóplato (todo con el omóplato) y se insertan
     # juntas a 0.42 del largo del húmero. En recta: un punto de paso atado al húmero sobre
     # la cabeza gira con él y deja a la de en medio igual al abducir (ρ 0.98 a 90°).
     "deltoides-anterior": dict(
         tramo=(-0.22, 0.48), pico=0.35, cara=40, ancho=55, esfera=0.0,
-        origen=(None, 0.10, -0.10, 0.06), insercion=("humero", 0.03, 0.42, 0.09), via=None,
+        origen=("omoplato", 0.10, -0.10, 0.06), insercion=("humero", 0.03, 0.42, 0.09), via=None,
         vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}, «el deltoides cubre el hombro como una charretera»; extremos {ESTIMADO}"),
     "deltoides-medio": dict(
         tramo=(-0.22, 0.48), pico=0.35, cara=95, ancho=55, esfera=0.0,
-        origen=(None, 0.0, -0.13, 0.12), insercion=("humero", 0.02, 0.42, 0.10), via=None,
+        origen=("omoplato", 0.0, -0.13, 0.12), insercion=("humero", 0.02, 0.42, 0.10), via=None,
         vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}; extremos {ESTIMADO}"),
     "deltoides-posterior": dict(
         tramo=(-0.22, 0.48), pico=0.35, cara=150, ancho=55, esfera=0.0,
-        origen=(None, -0.10, -0.10, 0.06), insercion=("humero", 0.0, 0.42, 0.09), via=None,
+        origen=("omoplato", -0.10, -0.10, 0.06), insercion=("humero", 0.0, 0.42, 0.09), via=None,
         vientre=0.85, tope=0.20, fuente=f"{BRIDGMAN}; extremos {ESTIMADO}"),
 }
 

@@ -246,7 +246,8 @@ class Caminar(unittest.TestCase):
 
     def test_el_hombro_se_mece_con_el_brazo(self):
         """El brazo cuelga de la clavícula, que lleva el hombro adelante cuando el brazo
-        suelto va adelante, y el cercano, que carga la guadaña, al revés."""
+        suelto va adelante (menos lo que el omóplato lo retrae al subir el brazo, ~2.6 px), y
+        el cercano, que carga la guadaña, al revés."""
         from taller.personajes import constantina as c
         caminata = c.CAMINATA
         pistas = {(p["parametro"], p["pieza"]): [k["valor"] for k in p["keyframes"]] for p in c.caminar(caminata.ciclo, FPS)}
@@ -254,7 +255,7 @@ class Caminar(unittest.TestCase):
         adelante = [i for i in range(len(lejano)) if caminata.vaiven(i / FPS / caminata.ciclo) < -0.9]
         self.assertTrue(adelante)
         for i in adelante:
-            self.assertGreater(lejano[i], 4)
+            self.assertGreater(lejano[i], 2)
             self.assertLess(cercano[i], -2)
         piezas = cuerpo().piezas
         self.assertEqual(piezas["brazo-lejano"]["padre"], "clavicula-lejano")
@@ -307,7 +308,7 @@ class Caminar(unittest.TestCase):
             vista.es, vista.ew, vista.en = s, w, (0, 0, -1 if izquierdo else 1)
             self.assertEqual(vista.lado(), "izquierda" if izquierdo else "derecha")
         piezas = cuerpo().piezas
-        eje = lambda lado: piezas[f"brazo-{lado}"]["malla"]["huesos"][0]["torsion"]["eje"][1]
+        eje = lambda lado: next(h for h in piezas[f"brazo-{lado}"]["malla"]["huesos"] if h["id"] == "humero")["torsion"]["eje"][1]
         self.assertLess(eje("cercano"), 0)
         self.assertGreater(eje("lejano"), 0)
 
@@ -421,16 +422,17 @@ class Caminar(unittest.TestCase):
 
     def test_ningun_musculo_pasa_de_lo_creible(self):
         """A5, lo incómodo: en todo el rango de hombro y codo ningún músculo del brazo se
-        acorta más de 40 % ni se estira más de 25 %; el deltoides llega a 0.47 en los
-        extremos del hombro (sin omóplato, el hombro hace solos los 180°, y en el cuerpo un
-        tercio lo pone la escápula), así que su cota es 0.45 y manda el tope. El brazo
+        acorta más de 40 % ni se estira más de 25 %, con el omóplato que gira lo suyo
+        (`ritmo`); el deltoides llega a 0.46 con el brazo abierto 180° (115° del hombro): en
+        recta, sin envolver la cabeza del húmero, se acorta de más, así que su cota es 0.45 y
+        manda el tope. El brazo
         lejano al caminar no tiene saltos por la carne (menos de 0.2 px entre cuadros)."""
         import numpy as np
         from taller import brazo3d
         from taller.personajes import constantina as c
         a = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
         rho = [(k, v) for codo in np.linspace(0, 150, 7) for flex in np.linspace(-60, 180, 9) for abd in (-40, 0, 90, 180)
-               for k, v in brazo3d.largos(a, {("antebrazo", "flexion"): codo, ("humero", "flexion"): flex, ("humero", "abduccion"): abd}).items()]
+               for k, v in brazo3d.largos(a, brazo3d.ritmo({("antebrazo", "flexion"): codo, ("humero", "flexion"): flex, ("humero", "abduccion"): abd})).items()]
         brazo = [v for k, v in rho if not k.startswith("deltoides")]
         hombro = [v for k, v in rho if k.startswith("deltoides")]
         self.assertGreater(min(brazo), 0.6)
@@ -447,6 +449,40 @@ class Caminar(unittest.TestCase):
             if antes is not None:
                 self.assertLess(np.abs(carne - antes).max(), 0.2)
             antes = carne
+
+    def test_el_omoplato_pone_su_parte_de_lo_que_sube_el_brazo(self):
+        """El omóplato (Ludewig y otros, 2009): el brazo apunta igual con el reparto que con
+        todo en el hombro, el omóplato gira 1/3.4 de la flexión y 1/3.1 de la abducción, nada
+        hacia atrás, y el hombro no pasa de sus límites en su rango. Los músculos del
+        hombro ven solo su parte: a 90° de flexión el deltoides de adelante se acorta menos que
+        sin el omóplato (la contraprueba). La clavícula lleva el hombro arriba y atrás: con los
+        39° del omóplato, lo que dan sus 6° de subir y 16° de retraerse con 14 cm."""
+        import numpy as np
+        from taller import brazo3d
+        from taller.personajes import constantina as c
+        a = brazo3d.asset(c.HUMERO, 190.0, c.MANOS["cercano"], (0, 0))
+        solo = dict(a, musculos=[], contactos=[], huesos=[dict(h, padre=None) if h["id"] == "humero" else h for h in a["huesos"]])
+        omoplato, hombro = brazo3d.limites_del_hombro()
+        # Cada plano entero y, entre los dos, hasta 90° de cada uno (más allá, flexión y
+        # abducción juntas son otra forma de decir otra pose).
+        poses = [(f, 0) for f in np.linspace(-60, 180, 13)] + [(0, b) for b in np.linspace(-40, 180, 12)] + [(f, b) for f in (30, 60, 90) for b in (-40, 30, 60, 90)]
+        for flex, abd in poses:
+            total = {("humero", "flexion"): flex, ("humero", "abduccion"): abd, ("humero", "torsion"): 20.0}
+            r = brazo3d.ritmo(total)
+            self.assertLess(np.abs(brazo3d.posada(dict(a, musculos=[], contactos=[]), r) - brazo3d.posada(solo, total)).max(), 1e-6)
+            for (h, g), v in r.items():
+                l = (omoplato if h == "omoplato" else hombro)[g]
+                self.assertTrue(l[0] - 1e-6 <= v <= l[1] + 1e-6, (flex, abd, h, g, v))
+        self.assertAlmostEqual(brazo3d.ritmo({("humero", "flexion"): 68.0})["omoplato", "flexion"], 20.0)
+        self.assertAlmostEqual(brazo3d.ritmo({("humero", "abduccion"): 62.0})["omoplato", "abduccion"], 20.0)
+        self.assertEqual(brazo3d.ritmo({("humero", "flexion"): -40.0})["omoplato", "flexion"], 0.0)
+        noventa = {("humero", "flexion"): 90.0}
+        self.assertGreater(brazo3d.largos(a, brazo3d.ritmo(noventa))["deltoides-anterior"] - brazo3d.largos(a, noventa)["deltoides-anterior"], 0.08)
+        x, y = brazo3d.cintura({("omoplato", "flexion"): 39.0}, 600)
+        s = lambda g: math.sin(math.radians(g))
+        self.assertAlmostEqual(y, -0.14 * (s(17) - s(11)) * 600, places=6)
+        self.assertAlmostEqual(x, -0.14 * math.cos(math.radians(14)) * (s(39) - s(23)) * 600, places=6)
+        self.assertEqual(brazo3d.cintura({}, 600), (0.0, 0.0))
 
     def test_el_deltoides_se_acorta_con_su_movimiento(self):
         """A5: cada parte del deltoides es la que más se acorta con su movimiento (la de

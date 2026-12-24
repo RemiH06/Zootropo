@@ -33,6 +33,16 @@ OLECRANON = dict(auxiliar=(-0.18, -0.10), cubito=(-0.10, -0.03), atras=(0.3, 0.8
 AUXILIAR = 0.30  # el hueso auxiliar del codo reparte el giro a esta distancia (en húmeros) de cada lado: con 0.14 la punta salía en filos
 CORTE = 0.25  # hasta aquí (del húmero) la malla sigue pegada al cuerpo: el hombro se cierra aparte
 EN_MANO = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])  # (s, w, n) en columnas: abajo, adelante, afuera
+# El omóplato: el brazo no sube solo en el hombro. De Ludewig y otros, JBJS 2009,
+# 91(2):378 (12 personas, sensores en clavijas al hueso): de lo que sube el brazo respecto
+# al tronco, el omóplato gira hacia arriba 1 / (1 + r), con r (el ritmo escapulohumeral) 2.4
+# en flexión y 2.1 en abducción. Mientras gira sus 39° (promedio de los tres planos, de
+# reposo a lo más alto) la clavícula sube de 11° a 17° y se retrae de 23° a 39°: lleva el
+# hombro arriba y atrás. Hacia atrás (extensión) el paper no mide: el omóplato no se mueve.
+# El largo de la clavícula es estimado, sin fuente.
+RITMO = {"flexion": 2.4, "abduccion": 2.1}
+GIRA_OMOPLATO, SUBE_CLAVICULA, RETRAE_CLAVICULA, CLAVICULA = 39.0, (11.0, 17.0), (23.0, 39.0), 0.14
+EJES = {"abduccion": (1, 0, 0), "flexion": (0, 0, -1), "torsion": (0, -1, 0)}  # los del húmero; su orden, el del núcleo
 
 
 def _base(y, x):
@@ -210,16 +220,18 @@ def malla(l1, l2, mano, auxiliar=AUXILIAR, olecranon=True):
         W["upperarm01.R"], W["upperarm02.R"] = hum * parte, hum * (1 - parte)
     peso = lambda *ks: [(i, w) for i, w in enumerate(sum(W[k] for k in ks))]
     muneca = np.array([0.0, l1 + l2, 0.0])
+    omoplato, hombro = limites_del_hombro()
     huesos = [
-        hueso("humero", None, (0, 0, 0), peso("upperarm01.R", "upperarm02.R"), flexion=((0, 0, -1), limite("hombro", "flexion")),
-              abduccion=((1, 0, 0), limite("hombro", "abduccion")), torsion=((0, -1, 0), limite("hombro", "torsion"))),
+        # Sin pesos: lleva al húmero y donde se agarran los músculos del hombro (`ritmo`).
+        hueso("omoplato", None, (0, 0, 0), [], flexion=(EJES["flexion"], omoplato["flexion"]), abduccion=(EJES["abduccion"], omoplato["abduccion"])),
+        hueso("humero", "omoplato", (0, 0, 0), peso("upperarm01.R", "upperarm02.R"), **{g: (EJES[g], hombro[g]) for g in ("flexion", "abduccion", "torsion")}),
         hueso("antebrazo", "humero", (0, l1, 0), peso("lowerarm01.R"), flexion=((0, 0, -1), limite("codo", "flexion"))),
         # El radio da la vuelta sobre el cúbito: la mitad de abajo del antebrazo va con la palma.
         hueso("radio", "antebrazo", (0, l1, 0), peso("lowerarm02.R"), torsion=((0, -1, 0), limite("antebrazo", "torsion"))),
         hueso("mano", "radio", muneca, peso("wrist.R", *(f"metacarpal{i}.R" for i in range(1, 5))), flexion=((-1, 0, 0), limite("muneca", "flexion")),
               abduccion=((0, 0, 1), limite("muneca", "abduccion"))),
         *huesos_de_la_mano(Hm, EN_MANO, lambda p: muneca + EN_MANO @ p * mano, lambda k: peso(k), "mano"),
-        # Al final: quien cuenta los huesos de la mano desde el tercero no se entera.
+        # Al final: quien cuenta los huesos de la mano desde `mano` no se entera.
         hueso("codo-medio", "humero", (0, l1, 0), list(enumerate(codo)), sigue=("antebrazo", 0.5), flexion=((0, 0, -1), None))]
     return V[usados], lugar[T], huesos
 
@@ -281,6 +293,85 @@ def alcanzar(hombro, codo, muneca, mano):
     return {("humero", "flexion"): g(flexion), ("humero", "abduccion"): g(abduccion), ("humero", "torsion"): g(torsion),
             ("antebrazo", "flexion"): g(dobla), ("radio", "torsion"): g(math.atan2(Q[2, 0], Q[0, 0])),
             ("mano", "abduccion"): g(math.asin(Q[1, 0])), ("mano", "flexion"): g(math.atan2(Q[1, 2], Q[1, 1]))}
+
+
+def limites_del_hombro():
+    """({giro: límite} del omóplato, ídem del húmero). El total es el de la tabla
+    (`esqueleto`); el omóplato gira hasta su parte del máximo y el húmero, lo que queda."""
+    omoplato, humero = {}, {"torsion": limite("hombro", "torsion")}
+    for g, r in RITMO.items():
+        a, b = limite("hombro", g)
+        o = b / (1 + r)
+        omoplato[g], humero[g] = [0.0, o], [a, b - o]
+    return omoplato, humero
+
+
+def _matriz(angulos, hueso_):
+    from taller.esqueleto import rotacion
+    R = np.eye(3)
+    for g in ("abduccion", "flexion", "torsion"):
+        R = R @ rotacion(EJES[g], angulos.get((hueso_, g), 0.0))
+    return R
+
+
+def _giros(H, cerca):
+    """Los giros (abducción · flexión · torsión) de la matriz `H`, de las dos soluciones la
+    más cercana a `cerca` (flexión, abducción, torsión): pasado 90° de flexión, la de
+    `alcanzar` voltea la abducción y la torsión media vuelta."""
+    a = H[:, 1]
+    f = math.degrees(math.asin(float(np.clip(a[0], -1, 1))))
+    b, t = math.degrees(math.atan2(a[2], a[1])), math.degrees(math.atan2(-H[0, 2], H[0, 0]))
+    vuelta = lambda x: (x + 180) % 360 - 180
+    otra = (180 - f, vuelta(b + 180), vuelta(t + 180))
+    lejos = lambda s: sum(abs(vuelta(x - y)) for x, y in zip(s, cerca))
+    return min((f, b, t), otra, key=lejos)
+
+
+def ritmo(angulos):
+    """La pose con el brazo respecto al tronco ({(hueso, giro): grados}, los del `humero`
+    en total) repartida entre el omóplato y el húmero, con `RITMO`: el brazo apunta igual,
+    pero el hombro mismo solo gira lo suyo. El resto de los huesos, igual.
+
+    El omóplato gira alrededor del eje con que sube el brazo (del colgado a donde apunta)
+    su parte de esa subida: la de flexión hacia adelante, la de abducción hacia afuera y,
+    entre las dos, la mezcla por cuánto apunta a cada lado; hacia atrás o cruzando el
+    cuerpo, nada. De ese giro quedan su flexión y su abducción (la vuelta sobre sí mismo
+    que sobra la hace el húmero) y nunca hacia atrás."""
+    from taller.esqueleto import rotacion
+    salida = {q: v for q, v in angulos.items() if q[0] != "humero"}
+    f, b, t = (angulos.get(("humero", g), 0.0) for g in ("flexion", "abduccion", "torsion"))
+    R = _matriz(angulos, "humero")
+    a = R[:, 1]
+    sube = math.degrees(math.acos(float(np.clip(a[1], -1, 1))))
+    eje = np.cross([0.0, 1.0, 0.0], a)
+    if eje @ eje < 1e-12:  # colgado o hacia arriba: el plano lo dicen los ángulos
+        eje = np.array(EJES["flexion"] if abs(f) >= abs(b) else EJES["abduccion"], float) * (1 if sube < 90 or f + b >= 0 else -1)
+    adelante, afuera = max(a[0], 0.0) ** 2, max(a[2], 0.0) ** 2
+    lados = adelante + afuera + min(a[0], 0.0) ** 2 + min(a[2], 0.0) ** 2
+    if lados < 1e-12:
+        adelante, afuera, lados = max(f, 0.0), max(b, 0.0), max(abs(f) + abs(b), 1e-12)
+    parte = (adelante / (1 + RITMO["flexion"]) + afuera / (1 + RITMO["abduccion"])) / lados
+    gf, gb, _ = _giros(rotacion(eje, parte * sube), (parte * max(f, 0.0), parte * max(b, 0.0), 0.0))
+    omoplato = {("omoplato", "flexion"): max(gf, 0.0), ("omoplato", "abduccion"): max(gb, 0.0)}
+    O = _matriz(omoplato, "omoplato")
+    cerca = (f - omoplato["omoplato", "flexion"], b - omoplato["omoplato", "abduccion"], t)
+    humero = dict(zip(("flexion", "abduccion", "torsion"), _giros(O.T @ R, cerca)))
+    for g, v in humero.items():
+        if ("humero", g) in angulos or abs(v) > 1e-9:
+            salida["humero", g] = v
+    salida.update({q: v for q, v in omoplato.items() if (("humero", q[1]) in angulos)})
+    return salida
+
+
+def cintura(angulos, metro):
+    """(x, y) en pixeles que la clavícula lleva el hombro con el omóplato de `angulos` (ya
+    repartidos con `ritmo`), desde el reposo: hacia arriba y atrás (−x, viendo a la derecha)."""
+    O = _matriz(angulos, "omoplato")
+    psi = math.degrees(math.acos(float(np.clip((np.trace(O) - 1) / 2, -1, 1)))) / GIRA_OMOPLATO
+    s = lambda a: math.sin(math.radians(a))
+    sube = CLAVICULA * (s(SUBE_CLAVICULA[1]) - s(SUBE_CLAVICULA[0]))
+    atras = CLAVICULA * math.cos(math.radians(sum(SUBE_CLAVICULA) / 2)) * (s(RETRAE_CLAVICULA[1]) - s(RETRAE_CLAVICULA[0]))
+    return -atras * psi * metro, -sube * psi * metro
 
 
 def pose(pieza, angulos):
