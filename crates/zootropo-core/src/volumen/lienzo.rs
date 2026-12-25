@@ -25,6 +25,8 @@ const MEDIO_TONO: f64 = 0.75;
 const CAJONES: usize = 1024;
 /// Radio con que se suaviza la altura que dobla el rayado, en lados del muñeco.
 const SUAVE_RAYA: f64 = 0.02;
+/// Lo más ancha que sale en pantalla una línea del rayado, en veces lo que mide en plano.
+const TOPE_RAYA: f64 = 1.4;
 /// Largo de una vuelta del temblor de la línea, en lados del muñeco.
 const TEMBLOR_PASO: f64 = 0.05;
 
@@ -198,7 +200,7 @@ impl Lienzo {
             pintura.volcar(zona, color);
         }
         if let Some(r) = estilo.rayado {
-            rayar(&r, muestras, zona, color, estilo.tinta.0, pintado, muneco.lado * k);
+            rayar(&r, muestras, zona, color, estilo.tinta.0, pintado, muneco.lado, k);
         }
         self.promedio(caja, salida);
     }
@@ -265,8 +267,10 @@ impl Lienzo {
 /// siguen a la pieza al moverse. Cada línea es el corte de la pieza con un plano inclinado
 /// `curva` hacia la cámara: se dobla con lo que la pieza se abulta (el sombreado de
 /// contorno cruzado). La línea cubre más de su espacio hacia lo negro y, con `cruzado`,
-/// entra otra familia a 90° en la mitad más oscura. `lado`: del muñeco, en muestras.
-fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u8; 4]], tinta: [u8; 4], pintado: bool, lado: f64) {
+/// entra otra familia a 90° en la mitad más oscura. `lado`: del muñeco, en pixeles de su
+/// dibujo; `k`: muestras por cada uno.
+#[allow(clippy::too_many_arguments)]
+fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u8; 4]], tinta: [u8; 4], pintado: bool, lado: f64, k: f64) {
     let (seno, coseno) = libm::sincos(r.angulo.to_radians());
     let (inclina, plano) = libm::sincos(r.curva.to_radians());
     let medio = r.umbral + (1.0 - r.umbral) * 0.5;
@@ -278,14 +282,33 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         .iter()
         .map(|&[_, _, z, claro]| if claro > 0.0 { [z, 1.0] } else { [0.0; 2] })
         .collect();
-    let radio = (lado * SUAVE_RAYA).round().max(0.0) as usize;
+    let radio = (lado * k * SUAVE_RAYA).round().max(0.0) as usize;
     acabado::difuminar(&mut altura, ancho_z, m.raya.len() / ancho_z.max(1), radio, 3);
     // Qué fracción del espacio cubre la línea: de 0 en `desde` a 0.7 en lo negro.
     let cubre = |o: f64, desde: f64| ((o - desde) / (1.0 - desde)).clamp(0.0, 1.0) * 0.7;
-    // Si (x, y, z) cae en una línea a lo largo de (c, s) que cubre `ancho` de su espacio.
-    let en_linea = |x: f64, y: f64, z: f64, c: f64, s: f64, ancho: f64| {
-        let d = ((y * c - x * s) * plano + z * inclina) / r.espacio;
-        (d - d.floor() - 0.5).abs() * 2.0 < ancho
+    // En qué línea a lo largo de (c, s) va la muestra, contando con fracción.
+    let corte = |l: usize, c: f64, s: f64| {
+        let ([x, y, _, _], [suma, peso]) = (m.raya[l], altura[l]);
+        ((y as f64 * c - x as f64 * s) * plano + (suma / peso.max(1e-6)) as f64 * inclina) / r.espacio
+    };
+    // Cuánto cambia el corte de una muestra a la siguiente; de los dos lados, el menor: así
+    // no cuenta el salto a otra pieza.
+    let cambia = |l: usize, d: f64, c: f64, s: f64| {
+        let hacia = |hay: bool, a: usize| (hay && m.raya[a][3] > 0.0).then(|| (corte(a, c, s) - d).abs());
+        let eje = |antes: Option<f64>, despues: Option<f64>| antes.into_iter().chain(despues).reduce(f64::min).unwrap_or(f64::MAX);
+        let x = eje(hacia(!l.is_multiple_of(ancho_z), l.wrapping_sub(1)), hacia(!(l + 1).is_multiple_of(ancho_z), l + 1));
+        let y = eje(hacia(l >= ancho_z, l.wrapping_sub(ancho_z)), hacia(l + ancho_z < m.raya.len(), l + ancho_z));
+        libm::hypot(x, y)
+    };
+    // Si la muestra cae en una línea a lo largo de (c, s) que cubre `ancho` de su espacio.
+    // Donde la pieza queda casi paralela a los planos (la punta de un codo, una frente) una
+    // sola línea la cubriría entera: ahí se afina hasta desaparecer, como quien levanta la
+    // pluma. Con el cuadrado, su ancho en pantalla llega a `TOPE_RAYA` y de ahí baja a 0.
+    let en_plano = plano / (r.espacio * k);
+    let en_linea = |l: usize, c: f64, s: f64, ancho: f64| {
+        let d = corte(l, c, s);
+        let lejos = (d - d.floor() - 0.5).abs() * 2.0;
+        lejos < ancho && lejos < ancho * (TOPE_RAYA * cambia(l, d, c, s) / en_plano).powi(2)
     };
     // Primera pasada: la oscuridad de cada muestra (negativa: no es muñeco) y el papel.
     let mut oscuro = vec![-1.0f32; m.raya.len()];
@@ -323,11 +346,11 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         o + (e - o) * r.papel
     };
     let negro = [tinta[0], tinta[1], tinta[2], 255];
-    for (l, (&[x, y, _, _], &[suma, peso])) in m.raya.iter().zip(&altura).enumerate() {
-        if oscuro[l] < 0.0 {
+    for (l, &tono) in oscuro.iter().enumerate() {
+        if tono < 0.0 {
             continue;
         }
-        let o = estira(oscuro[l] as f64);
+        let o = estira(tono as f64);
         let g = zona.global(l % ancho_z, l / ancho_z);
         if r.negro > 0.0 && o >= r.negro {
             color[g] = negro;
@@ -336,9 +359,8 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         if o <= r.umbral {
             continue;
         }
-        let (x, y, z) = (x as f64, y as f64, (suma / peso.max(1e-6)) as f64);
-        let cruza = r.cruzado && o > medio && en_linea(x, y, z, -seno, coseno, cubre(o, medio));
-        if en_linea(x, y, z, coseno, seno, cubre(o, r.umbral)) || cruza {
+        let cruza = r.cruzado && o > medio && en_linea(l, -seno, coseno, cubre(o, medio));
+        if en_linea(l, coseno, seno, cubre(o, r.umbral)) || cruza {
             color[g] = negro;
         }
     }

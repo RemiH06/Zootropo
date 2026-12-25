@@ -21,7 +21,7 @@ from taller.esqueleto import limitar
 from taller.figura import CINTURA, DIBUJO, HOMBRO
 from taller.lienzo import Motivo, Pluma, elipse
 from taller.paleta import mezcla
-from taller.personajes import kushim
+from taller.personajes import kushim, kushim_capucha
 from taller.personajes.kushim import PIEL, PIEL_LUZ
 from taller.pincel import perfil_mechon
 
@@ -122,6 +122,8 @@ def brazo(lado):
     meta = np.where(y < 0, r * 37 / 35.2, np.maximum(meta, r + 4))
     k = np.where(y < PUNO, meta / r, 1.0)
     V = np.c_[x * k, y, z * k]
+    # La manga se aplasta en el doblez, como la carne: sin esto sus dos mitades se atraviesan.
+    a["contactos"] = [dict(brazo3d.contacto(V, HUMERO, **brazo3d.CONTACTO), punto=[HOMBRO[0], HOMBRO[1] + HUMERO, lado * HOMBROS])]
     azar = random.Random(41 if lado > 0 else 43)
     pelo = []
     for baja, n in ((-8, 26), (-2, 28), (4, 30)):
@@ -356,9 +358,17 @@ CABEZA = (0.176, 940, 516)  # escala y lugar de la cabeza: la escala, la de Cons
 CUELLO = (1006, 706)
 
 
-def cuerpo(duracion, malla=True):
-    """Kushim de pie, entero. Siempre es de malla: `malla` está para que `taller.hoja` lo
-    llame igual que a los demás."""
+def parado():
+    """Las pistas de Kushim de pie, quieto."""
+    quieto = {"torso": ENCORVA, "cuello": 2.0, "cabeza": -5.0, "muslo-lejana": -5.0, "pantorrilla-lejana": 5.0}
+    brazos = [p for nombre, lado in (("lejano", -1), ("cercano", 1)) for q in ("brazo", "anillos") for p in brazo3d.pose(f"{q}-{nombre}", pose(lado))]
+    return brazos + [pista("rotacion", (0, v), pieza=q, curva="lineal") for q, v in quieto.items()]
+
+
+def cuerpo(duracion, malla=True, actua=None, puesta=False, libro=True):
+    """Kushim entero: de pie o con las pistas de `actua`. Siempre es de malla: `malla` está
+    para que `taller.hoja` lo llame igual que a los demás. `puesta`: con la capucha en la
+    cabeza; `libro`: con el Códice en la espalda (lo desentierra en la toma 2)."""
     m = Motivo(2100, 1700, duracion)
     azar = random.Random(17)
 
@@ -382,15 +392,20 @@ def cuerpo(duracion, malla=True):
 
     pon("cuello", tubo(cortes([(650, 1034, 962, 27), (700, 1034, 958, 30), (738, 1040, 950, 42)], 28, 2.0)), PIEL, padre="torso", piel=True, pivote=list(CUELLO))
     k, ox, oy = CABEZA
-    kushim.cabeza(m, k, ox, oy, "cuello", list(CUELLO), lejos=True)
-    malla_capucha, cresta, afuera = _capucha()
-    pon("capucha", malla_capucha, PARKA, padre="torso")
-    densa = cuerpo3d.repartir(np.c_[cresta, afuera], 92)
-    pelo = [q for baja in (0, 5, 10) for q in peluche(densa[:, :3] + [0, baja, 0], densa[:, 3:] + [0, 0.03 * baja - 0.3, 0], 30, 10, azar, cae=0.6)]
-    pon("piel capucha", pelaje(pelo, perfil_mechon), PELO_PARKA, padre="torso")
+    kushim.cabeza(m, k, ox, oy, "cuello", list(CUELLO), lejos=True, cola=not puesta)
+    if puesta:
+        for nombre, a, color in zip(kushim_capucha.PIEZAS, kushim_capucha.mallas(CUELLO, azar), (PARKA, PELO_PARKA, PELO_PARKA)):
+            franja(Pluma(m.pieza(nombre.replace("-", " "), malla=a, justa=True, padre="torso")), a, color)
+    else:
+        malla_capucha, cresta, afuera = _capucha()
+        pon("capucha", malla_capucha, PARKA, padre="torso")
+        densa = cuerpo3d.repartir(np.c_[cresta, afuera], 92)
+        pelo = [q for baja in (0, 5, 10) for q in peluche(densa[:, :3] + [0, baja, 0], densa[:, 3:] + [0, 0.03 * baja - 0.3, 0], 30, 10, azar, cae=0.6)]
+        pon("piel capucha", pelaje(pelo, perfil_mechon), PELO_PARKA, padre="torso")
     cierre(pon)
     faja(pon)
-    codice(pon)
+    if libro:
+        codice(pon)
 
     for nombre, lado in (("lejano", -1), ("cercano", 1)):
         a = brazo(lado)
@@ -407,7 +422,7 @@ def cuerpo(duracion, malla=True):
         for r in ANILLOS[::-1]:
             for radio, color in ((r + 2.6, TATUAJE), (r + 1.8, AZUL), (r - 1.8, TATUAJE), (r - 2.6, MANOS)):
                 c.forma(elipse(cx, cy, radio, radio), color)
-        m.pistas += brazo3d.pose(f"brazo-{nombre}", pose(lado)) + brazo3d.pose(f"anillos-{nombre}", pose(lado))
-    quieto = {"torso": ENCORVA, "cuello": 2.0, "cabeza": -5.0, "muslo-lejana": -5.0, "pantorrilla-lejana": 5.0}
-    m.pistas += [pista("rotacion", (0, v), pieza=q, curva="lineal") for q, v in quieto.items()]
+    m.pistas += parado() if actua is None else actua
+    if puesta:
+        m.pistas += kushim_capucha.sigue(m.pistas)
     return limitar(m)

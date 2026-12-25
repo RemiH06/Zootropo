@@ -190,10 +190,11 @@ def hebras(c, lineas, azar, ancho=0.0, grueso=1.0):
     c.dentro(pintar)
 
 
-def cabeza(m, k, ox, oy, padre, pivote, lejos=False):
+def cabeza(m, k, ox, oy, padre, pivote, lejos=False, cola=True):
     """La cabeza en 3D y lo que la viste, cada cosa en su pieza `malla` cosida a ella.
     `lejos`: menos pelo y más grueso, para el cuerpo entero: el contorno mide lo mismo a
-    cualquier escala, y con todos los mechones la barba se volvería tinta."""
+    cualquier escala, y con todos los mechones la barba se volvería tinta. Sin `cola`, el
+    pelo atado va dentro de la capucha."""
     pocas, grueso = (3, 3.0) if lejos else (1, 1.0)
     p = lambda x, y: [round(ox + x * k, 2), round(oy + y * k, 2)]
     V, T = cabeza_3d()
@@ -235,10 +236,11 @@ def cabeza(m, k, ox, oy, padre, pivote, lejos=False):
     en = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.8 * (a[0] - b[0]) * t * (1 - t))
     hebras(c, [[en(q, NUDO, t * hasta) for t in (0, 0.25, 0.5, 0.75, 1)] for q in salen[::pocas] for hasta in (azar.uniform(0.3, 1.0),)], azar, grueso=grueso)
     listas = mechas_3d()
-    pelos("cola", listas["cola"], PELO, 11, tinta=5, pivote=p(*NUDO),
-          onda=dict(direccion=95, amplitud=round(40 * k, 2), largo=round(700 * k, 2), velocidad=0.7, fase=0.2))
-    nx, ny = NUDO
-    pieza("atadura", mecha([(nx + 44, ny - 26, 0), (nx + 10, ny + 4, 0), (nx - 26, ny + 40, 0)], 96, lambda t: 1, 1.0), CUERO)
+    if cola:
+        pelos("cola", listas["cola"], PELO, 11, tinta=5, pivote=p(*NUDO),
+              onda=dict(direccion=95, amplitud=round(40 * k, 2), largo=round(700 * k, 2), velocidad=0.7, fase=0.2))
+        nx, ny = NUDO
+        pieza("atadura", mecha([(nx + 44, ny - 26, 0), (nx + 10, ny + 4, 0), (nx - 26, ny + 40, 0)], 96, lambda t: 1, 1.0), CUERO)
     # Se afina al llegar al nudo, donde se juntan todos.
     pelos("peinado", listas["peinado"], CLARO, 31, perfil=lambda t: min(1, 0.25 + 4 * t) * (1 - 0.65 * t))
     pelos("mechas barba", listas["barba"], CLARO, 13)

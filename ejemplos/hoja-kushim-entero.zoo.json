@@ -556,7 +556,7 @@
   {
    "id": "kushim-entero-perfil-brazo-lejano-malla",
    "ruta": "../muestras/escena/kushim-entero-brazo-lejano.malla.json",
-   "hash": "sha256:5ad172fe61fc29efda851f1e40a0097a4859757de0ed53aa6d20cb231658a818"
+   "hash": "sha256:317d71531d2f7e7a05d98b6095b478875751631c543fcabb4d0e9ab1559ca7e2"
   },
   {
    "id": "kushim-entero-perfil-anillos-lejano",
@@ -578,7 +578,7 @@
   {
    "id": "kushim-entero-perfil-brazo-cercano-malla",
    "ruta": "../muestras/escena/kushim-entero-brazo-cercano.malla.json",
-   "hash": "sha256:e2a61a3f0048316c8a5f7fc35266396824acfde5c6ad26f8bf1b057794d35e37"
+   "hash": "sha256:9977c8d21824a68433dc0ca97a5891440cc9376af4aca73e7b013335ee81d79d"
   },
   {
    "id": "kushim-entero-perfil-anillos-cercano",

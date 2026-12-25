@@ -101,3 +101,23 @@ fn con_color_ni_la_tinta_sale_papel_ni_el_papel_tinta() {
     let negros = hueso.iter().filter(|&&l| l < 0.2).count();
     assert!(negros * 2 < hueso.len(), "{negros} de {} en negro", hueso.len());
 }
+
+/// Donde la pieza queda paralela a los planos del rayado, una sola línea la cubriría entera
+/// (la mancha en la punta de un codo o en una frente): se afina antes de llegar.
+#[test]
+fn el_rayado_no_deja_manchas_en_las_cimas() {
+    let rayado = json!({ "contorno": 0.0, "rayado": { "espacio": 6.0, "angulo": 90.0, "umbral": 0.0, "cruzado": false, "curva": 45.0,
+        "papel": 1.0, "negro": 0.0, "color": 0.0 } });
+    let n = LADO as usize;
+    let mut ancha = 0;
+    // Según el radio, la cima cae dentro de una línea o entre dos.
+    for r in 0..12 {
+        let im = cilindro(36.0 + 0.5 * r as f64, [200, 200, 200], rayado.clone());
+        let fila = &im[60 * n + 26..60 * n + 94];
+        ancha = ancha.max(fila.split(|c| c[0] > 90).map(|t| t.len()).max().unwrap());
+    }
+    // Lo más que cubre una línea: 0.7 de su espacio, que en plano mide 6 / cos(45°).
+    let en_plano = 0.7 * 6.0 / 45f64.to_radians().cos();
+    assert!(ancha as f64 <= 1.4 * en_plano + 1.0, "{ancha} contra {en_plano}");
+    assert!(ancha > 2, "sin líneas");
+}
