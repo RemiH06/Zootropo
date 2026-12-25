@@ -18,6 +18,8 @@ const EMPUJE_CONTORNO: f64 = 0.004;
 /// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
 /// apunta hacia atrás más que esto (componente z) no se dibujan.
 const CASCO_OCULTO: f64 = 0.5;
+/// Cajones del histograma con que se estira la oscuridad del rayado con papel.
+const CAJONES: usize = 1024;
 /// Radio con que se suaviza la altura que dobla el rayado, en lados del muñeco.
 const SUAVE_RAYA: f64 = 0.02;
 /// Largo de una vuelta del temblor de la línea, en lados del muñeco.
@@ -283,21 +285,56 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         let d = ((y * c - x * s) * plano + z * inclina) / r.espacio;
         (d - d.floor() - 0.5).abs() * 2.0 < ancho
     };
-    for (l, (&[x, y, _, claro], &[suma, peso])) in m.raya.iter().zip(&altura).enumerate() {
+    // Primera pasada: la oscuridad de cada muestra (negativa: no es muñeco) y el papel.
+    let mut oscuro = vec![-1.0f32; m.raya.len()];
+    let mut cuenta = [0u32; CAJONES];
+    for (l, &[_, _, _, claro]) in m.raya.iter().enumerate() {
         if claro <= 0.0 || (pintado && m.id[l] == acabado::TINTA) {
             continue;
         }
         let g = zona.global(l % ancho_z, l / ancho_z);
         let c = color[g];
         let luz = (0.3 * c[0] as f32 + 0.59 * c[1] as f32 + 0.11 * c[2] as f32) / 255.0;
-        let o = (1.0 - luz / claro) as f64;
+        let baja = (1.0 - luz / claro) as f64;
+        // Con papel, la oscuridad es la del tono entero (1 − luz) y el color se aclara.
+        let o = (baja + (1.0 - luz as f64 - baja) * r.papel).clamp(0.0, 1.0);
+        if r.papel > 0.0 {
+            let aclara = |v: u8| (v as f64 + (255.0 - v as f64) * r.papel).round() as u8;
+            color[g] = [aclara(c[0]), aclara(c[1]), aclara(c[2]), c[3]];
+        }
+        oscuro[l] = o as f32;
+        cuenta[((o * (CAJONES - 1) as f64).round() as usize).min(CAJONES - 1)] += 1;
+    }
+    // Con papel se estira del 5 % más claro al 5 % más oscuro, mezclado según el papel.
+    let total: u32 = cuenta.iter().sum();
+    let cuantil = |q: f64| {
+        let meta = (total as f64 * q) as u32;
+        let mut suma = 0;
+        cuenta.iter().position(|&n| { suma += n; suma > meta }).unwrap_or(CAJONES - 1) as f64 / (CAJONES - 1) as f64
+    };
+    let (bajo, alto) = (cuantil(0.05), cuantil(0.95));
+    let estira = |o: f64| {
+        let e = if alto > bajo { ((o - bajo) / (alto - bajo)).clamp(0.0, 1.0) } else { o };
+        o + (e - o) * r.papel
+    };
+    let negro = [tinta[0], tinta[1], tinta[2], 255];
+    for (l, (&[x, y, _, _], &[suma, peso])) in m.raya.iter().zip(&altura).enumerate() {
+        if oscuro[l] < 0.0 {
+            continue;
+        }
+        let o = estira(oscuro[l] as f64);
+        let g = zona.global(l % ancho_z, l / ancho_z);
+        if r.negro > 0.0 && o >= r.negro {
+            color[g] = negro;
+            continue;
+        }
         if o <= r.umbral {
             continue;
         }
         let (x, y, z) = (x as f64, y as f64, (suma / peso.max(1e-6)) as f64);
         let cruza = r.cruzado && o > medio && en_linea(x, y, z, -seno, coseno, cubre(o, medio));
         if en_linea(x, y, z, coseno, seno, cubre(o, r.umbral)) || cruza {
-            color[g] = [tinta[0], tinta[1], tinta[2], 255];
+            color[g] = negro;
         }
     }
 }

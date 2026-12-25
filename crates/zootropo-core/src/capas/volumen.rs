@@ -54,6 +54,17 @@ pub struct Rayado {
     /// con un plano inclinado esto hacia la cámara, así se curva donde la pieza se abulta
     /// (anillos alrededor de un brazo, curvas en una mejilla). 0: rectas en el dibujo.
     pub curva: f64,
+    /// Cuánto vuelve la pieza papel, como el manga: con 1 el color se aclara a blanco y
+    /// las líneas miden lo oscuro del tono y no solo cuánto bajó la luz, así un manto
+    /// oscuro queda muy rayado y no negro lleno. La oscuridad de la pieza se estira además
+    /// a todo el rango en cada cuadro (del 5 % más claro al 5 % más oscuro), para que lo
+    /// claro quede en papel. 0: el color del dibujo con su sombra.
+    #[serde(skip_serializing_if = "es_cero")]
+    pub papel: f64,
+    /// Desde qué oscuridad va tinta llena, como el negro sólido del pelo en el manga. Con
+    /// papel, la oscuridad ya va estirada. 0: sin negro lleno.
+    #[serde(skip_serializing_if = "es_cero")]
+    pub negro: f64,
 }
 
 impl Default for Rayado {
@@ -64,6 +75,8 @@ impl Default for Rayado {
             umbral: 0.35,
             cruzado: true,
             curva: 45.0,
+            papel: 0.0,
+            negro: 0.0,
         }
     }
 }
@@ -364,6 +377,12 @@ impl ParametrosVolumen {
             // Más de 60 corta casi paralelo a la superficie: anillos de mapa topográfico.
             if !(0.0..=60.0).contains(&r.curva) {
                 return Err(error!("volumen: rayado.curva = {} fuera de 0 a 60 grados", r.curva));
+            }
+            if !(0.0..=1.0).contains(&r.papel) {
+                return Err(error!("volumen: rayado.papel = {} fuera de 0 a 1", r.papel));
+            }
+            if !(0.0..=1.0).contains(&r.negro) {
+                return Err(error!("volumen: rayado.negro = {} fuera de 0 a 1", r.negro));
             }
             if !(0.0..1.0).contains(&r.umbral) {
                 return Err(error!("volumen: rayado.umbral = {} fuera de 0 a menos de 1", r.umbral));

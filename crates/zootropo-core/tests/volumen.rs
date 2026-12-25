@@ -934,10 +934,31 @@ fn el_rayado_solo_oscurece_la_sombra() {
         // Con curva las líneas se doblan con el disco inflado; sin ella son rectas.
         let recta = Rayado { espacio: 4.0, curva: 0.0, ..Rayado::default() };
         assert_ne!(dibujo(&ParametrosVolumen { rayado: Some(recta), ..base.clone() }), con, "{acabado:?}");
+        // Con papel la pieza se aclara en promedio; lo más oscuro (estirado a 1, en el
+        // vinilo la banda oscura entera) se raya igual.
+        let papel = Rayado { papel: 1.0, umbral: 0.999, ..Rayado::default() };
+        let claro = dibujo(&ParametrosVolumen { rayado: Some(papel), ..base.clone() });
+        let (mut antes, mut despues, mut cambian) = (0.0, 0.0, 0);
+        for (a, b) in sin.chunks(4).zip(claro.chunks(4)).filter(|(a, b)| a != b) {
+            (antes, despues, cambian) = (antes + luma(a), despues + luma(b), cambian + 1);
+        }
+        assert!(cambian > 20 && despues > antes, "{acabado:?}: {cambian} {antes} {despues}");
+        // El negro lleno solo pone tinta, y más con un umbral más bajo.
+        let tinta = |n: f64| {
+            let r = Rayado { papel: 1.0, umbral: 0.999, negro: n, ..Rayado::default() };
+            let d = dibujo(&ParametrosVolumen { rayado: Some(r), ..base.clone() });
+            claro.chunks(4).zip(d.chunks(4)).filter(|(a, b)| a != b).inspect(|(a, b)| assert!(luma(b) <= luma(a), "{acabado:?}")).count()
+        };
+        let (poco, mucho) = (tinta(0.95), tinta(0.6));
+        assert!(poco > 0 && mucho >= poco, "{acabado:?}: {poco} {mucho}");
     }
     let mut mal = ParametrosVolumen { rayado: Some(Rayado { espacio: 0.5, ..Rayado::default() }), ..ParametrosVolumen::default() };
     mal.piezas.push(PiezaVolumen::nueva("disco", "disco"));
     assert!(mal.validar().unwrap_err().0.contains("rayado.espacio"));
     mal.rayado = Some(Rayado { curva: 70.0, ..Rayado::default() });
     assert!(mal.validar().unwrap_err().0.contains("rayado.curva"));
+    mal.rayado = Some(Rayado { papel: 1.5, ..Rayado::default() });
+    assert!(mal.validar().unwrap_err().0.contains("rayado.papel"));
+    mal.rayado = Some(Rayado { negro: -0.1, ..Rayado::default() });
+    assert!(mal.validar().unwrap_err().0.contains("rayado.negro"));
 }
