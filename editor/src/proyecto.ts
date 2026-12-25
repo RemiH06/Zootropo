@@ -114,6 +114,8 @@ export interface PiezaVolumen {
   malla?: string;
   /** Hasta dónde gira, en grados desde como está dibujada; una pista que se pasa se dibuja en el límite. */
   limites?: Partial<Record<'giro' | 'inclinacion' | 'rotacion', [number, number]>>;
+  /** Da luz en vez de recibirla: se ve de su color, sin sombra ni rayado. */
+  luz_propia?: boolean;
 }
 
 export interface ParametrosVolumen {

@@ -1,0 +1,4583 @@
+{
+ "version": 13,
+ "fps": 24,
+ "resolucion": [
+  2500,
+  900
+ ],
+ "semilla": 7,
+ "fondo": "#b4bac2",
+ "assets": [
+  {
+   "id": "osamenta-entero-perfil-cadera",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "cadera",
+   "hash": "sha256:cb71d07afd25a35df4cb4ead2d3813a7bf1f60769996d42366c867e7890b58d2"
+  },
+  {
+   "id": "osamenta-entero-perfil-cadera-malla",
+   "ruta": "../muestras/escena/osamenta-entero-cadera.malla.json",
+   "hash": "sha256:b49ea7325fb065ab37aa124ceb4103e9b56add29ab540621760043c10860c81a"
+  },
+  {
+   "id": "osamenta-entero-perfil-lomo",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "lomo",
+   "hash": "sha256:b21bc599544c2aa78521ad74708ea33cb9bfc6989df56e18a6d4a1e513c07265"
+  },
+  {
+   "id": "osamenta-entero-perfil-lomo-malla",
+   "ruta": "../muestras/escena/osamenta-entero-lomo.malla.json",
+   "hash": "sha256:24ce3a89f60f7a07f540fb4fdcc4c0046f35320160d4de21393e3d0a655bc4eb"
+  },
+  {
+   "id": "osamenta-entero-perfil-torax",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "torax",
+   "hash": "sha256:4ba913344b21eac066bff704b94ee9ee32c23580a878cab831eb3fddd1b22811"
+  },
+  {
+   "id": "osamenta-entero-perfil-torax-malla",
+   "ruta": "../muestras/escena/osamenta-entero-torax.malla.json",
+   "hash": "sha256:552c62a47de0035b0d7cd845cb69abc5e325156d8db570a706060baa774071ef"
+  },
+  {
+   "id": "osamenta-entero-perfil-cuello",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "cuello",
+   "hash": "sha256:f456e7dfe82601db9823b6c1e72dc0d33e3e5c6aab993a85ea3c0b3bb86d16cf"
+  },
+  {
+   "id": "osamenta-entero-perfil-cuello-malla",
+   "ruta": "../muestras/escena/osamenta-entero-cuello.malla.json",
+   "hash": "sha256:90aff3f1a1641efaf67efa09e30669d6519b2a0404a5ae57faccad719253c430"
+  },
+  {
+   "id": "osamenta-entero-perfil-cuello-alto",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "cuello-alto",
+   "hash": "sha256:0308a307bb5630029f138e7b12432503cb5ab5e5c10a4ebd61dce87c1eb4ca20"
+  },
+  {
+   "id": "osamenta-entero-perfil-cuello-alto-malla",
+   "ruta": "../muestras/escena/osamenta-entero-cuello-alto.malla.json",
+   "hash": "sha256:61d6a25c18e7c2e04ef3581745c15110c12262ba757766e7c83ae9777c7318c8"
+  },
+  {
+   "id": "osamenta-entero-perfil-cabeza",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "cabeza",
+   "hash": "sha256:1c76af360d3ee6c94cc336320bac231a81fdb17068a4a74029038609b014c0c8"
+  },
+  {
+   "id": "osamenta-entero-perfil-cabeza-malla",
+   "ruta": "../muestras/escena/osamenta-entero-cabeza.malla.json",
+   "hash": "sha256:4e413fae38a730b7f7114d779f1e1cdecfb0a0a29efe63c294e35fc2e7fec0c3"
+  },
+  {
+   "id": "osamenta-entero-perfil-quijada",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "quijada",
+   "hash": "sha256:bfbd8a041958bcb63b3d2d4310b45ad673a8fecc7053bdd7b602a1351a177d96"
+  },
+  {
+   "id": "osamenta-entero-perfil-quijada-malla",
+   "ruta": "../muestras/escena/osamenta-entero-quijada.malla.json",
+   "hash": "sha256:6f161bc6c53d813e0b706b3bbf6677a7580f6c54e4e1285e6fa1c9f6a81a2e65"
+  },
+  {
+   "id": "osamenta-entero-perfil-astas",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "astas",
+   "hash": "sha256:c39f31e2ff0079773af4ffe34100c9ad9b49e3ffc06c7b31d21847cdb1ce50f3"
+  },
+  {
+   "id": "osamenta-entero-perfil-astas-malla",
+   "ruta": "../muestras/escena/osamenta-entero-astas.malla.json",
+   "hash": "sha256:73d3d26d1cc40a617dbf8b57d7c20e95be9332c5607ef54acc1da241fdd15b88"
+  },
+  {
+   "id": "osamenta-entero-perfil-ojos",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "ojos",
+   "hash": "sha256:14ed30e85a8122463468f268dbcf89d60ceee01314ff04dfbaf7227b71b5cf15"
+  },
+  {
+   "id": "osamenta-entero-perfil-ojos-malla",
+   "ruta": "../muestras/escena/osamenta-entero-ojos.malla.json",
+   "hash": "sha256:477625c5633fd4b02a655577f5d2fe88fff851b74b56cfb6ba878957a5420ff7"
+  },
+  {
+   "id": "osamenta-entero-perfil-boca",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "boca",
+   "hash": "sha256:42fc5290edb3128ce51ad63179287bacbba9438e9bb37b1489a9a21cf60edc0d"
+  },
+  {
+   "id": "osamenta-entero-perfil-boca-malla",
+   "ruta": "../muestras/escena/osamenta-entero-boca.malla.json",
+   "hash": "sha256:ecbfafe2230ca9bf191f921f1186f6f2ff6c495d2650fd80417deabb9a6e7c2e"
+  },
+  {
+   "id": "osamenta-entero-perfil-pata-lejano",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "pata-lejano",
+   "hash": "sha256:5ad501b73d5da4453c45c5b62e9a8db82227991645260efe91c82807a3e9a823"
+  },
+  {
+   "id": "osamenta-entero-perfil-pata-lejano-malla",
+   "ruta": "../muestras/escena/osamenta-entero-pata-lejano.malla.json",
+   "hash": "sha256:58afcf4270a002de67b0f957cd8641c226c68870da09309d1cc768d0c7b4105c"
+  },
+  {
+   "id": "osamenta-entero-perfil-brazo-lejano",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "brazo-lejano",
+   "hash": "sha256:cbeaaa79d11b1dcfa0e1d858a574033412a33f0f86482d2dfd62b359d9ed8fc4"
+  },
+  {
+   "id": "osamenta-entero-perfil-brazo-lejano-malla",
+   "ruta": "../muestras/escena/osamenta-entero-brazo-lejano.malla.json",
+   "hash": "sha256:70457c6196e4275417ee8cf5654644c265fab2956b685471d033e3a821574043"
+  },
+  {
+   "id": "osamenta-entero-perfil-pata-cercano",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "pata-cercano",
+   "hash": "sha256:5ad501b73d5da4453c45c5b62e9a8db82227991645260efe91c82807a3e9a823"
+  },
+  {
+   "id": "osamenta-entero-perfil-pata-cercano-malla",
+   "ruta": "../muestras/escena/osamenta-entero-pata-cercano.malla.json",
+   "hash": "sha256:7f39a9d38ae95202aa35c6a020789a44a3cc2c656ac4291efc781c411fe1fe2c"
+  },
+  {
+   "id": "osamenta-entero-perfil-brazo-cercano",
+   "ruta": "../muestras/escena/osamenta-entero.ora",
+   "capa": "brazo-cercano",
+   "hash": "sha256:cbeaaa79d11b1dcfa0e1d858a574033412a33f0f86482d2dfd62b359d9ed8fc4"
+  },
+  {
+   "id": "osamenta-entero-perfil-brazo-cercano-malla",
+   "ruta": "../muestras/escena/osamenta-entero-brazo-cercano.malla.json",
+   "hash": "sha256:52ab38b0177ba15145817a1acff3e109ee4aeb590592bf104db133e07ed646fb"
+  }
+ ],
+ "escenas": [
+  {
+   "id": "hoja",
+   "nombre": "Hoja de modelo: osamenta",
+   "tomas": [
+    {
+     "id": "vistas",
+     "duracion": 0.041666666666666664,
+     "cine": {
+      "resplandor": 4,
+      "umbral": 0.75,
+      "color": 0.45,
+      "vineta": 0,
+      "grano": 0,
+      "contraste": 0
+     },
+     "capas": [
+      {
+       "id": "osamenta-entero-perfil",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.9708333333333333,
+        "colores_originales": true,
+        "x": -0.4,
+        "y": 0.04597222222222222
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 1.5,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 7,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 20,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cadera",
+          "fuente": "osamenta-entero-perfil-cadera",
+          "origen": [
+           228,
+           999
+          ],
+          "malla": "osamenta-entero-perfil-cadera-malla",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "lomo",
+          "fuente": "osamenta-entero-perfil-lomo",
+          "origen": [
+           220,
+           900
+          ],
+          "malla": "osamenta-entero-perfil-lomo-malla",
+          "padre": "cadera",
+          "pivote": [
+           258.91,
+           1028.19
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "torax",
+          "fuente": "osamenta-entero-perfil-torax",
+          "origen": [
+           207,
+           694
+          ],
+          "malla": "osamenta-entero-perfil-torax-malla",
+          "padre": "lomo",
+          "pivote": [
+           261.45,
+           907.28
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "cuello",
+          "fuente": "osamenta-entero-perfil-cuello",
+          "origen": [
+           289,
+           608
+          ],
+          "malla": "osamenta-entero-perfil-cuello-malla",
+          "padre": "torax",
+          "pivote": [
+           307.72,
+           711.92
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cuello-alto",
+          "fuente": "osamenta-entero-perfil-cuello-alto",
+          "origen": [
+           416,
+           515
+          ],
+          "malla": "osamenta-entero-perfil-cuello-alto-malla",
+          "padre": "cuello",
+          "pivote": [
+           410.0,
+           640.0
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cabeza",
+          "fuente": "osamenta-entero-perfil-cabeza",
+          "origen": [
+           498,
+           496
+          ],
+          "malla": "osamenta-entero-perfil-cabeza-malla",
+          "padre": "cuello-alto",
+          "pivote": [
+           515.0,
+           535.0
+          ],
+          "limites": {
+           "rotacion": [
+            -86.0,
+            29.0
+           ]
+          }
+         },
+         {
+          "id": "quijada",
+          "fuente": "osamenta-entero-perfil-quijada",
+          "origen": [
+           515,
+           545
+          ],
+          "malla": "osamenta-entero-perfil-quijada-malla",
+          "padre": "cabeza",
+          "pivote": [
+           539.71,
+           564.41
+          ],
+          "limites": {
+           "rotacion": [
+            -7,
+            33
+           ]
+          }
+         },
+         {
+          "id": "astas",
+          "fuente": "osamenta-entero-perfil-astas",
+          "origen": [
+           389,
+           56
+          ],
+          "malla": "osamenta-entero-perfil-astas-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "osamenta-entero-perfil-ojos",
+          "origen": [
+           569,
+           541
+          ],
+          "malla": "osamenta-entero-perfil-ojos-malla",
+          "luz_propia": true,
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "boca",
+          "fuente": "osamenta-entero-perfil-boca",
+          "origen": [
+           512,
+           549
+          ],
+          "malla": "osamenta-entero-perfil-boca-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "pata-lejano",
+          "fuente": "osamenta-entero-perfil-pata-lejano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-lejano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-lejano",
+          "fuente": "osamenta-entero-perfil-brazo-lejano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-lejano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         },
+         {
+          "id": "pata-cercano",
+          "fuente": "osamenta-entero-perfil-pata-cercano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-cercano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-cercano",
+          "fuente": "osamenta-entero-perfil-brazo-cercano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-cercano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 55.36,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -56.53,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 4.28,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -20.27,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.07,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 15.85,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -4.14,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 7.82,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 12.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -3.49,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.88,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.08,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 24.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -51.48,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.81,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 21.32,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 20.6,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.39,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 8.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.59,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.5,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -0.46,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.84,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "rotacion",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_x",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -122.62,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_y",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "osamenta-entero-tres-cuartos",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.9708333333333333,
+        "colores_originales": true,
+        "x": -0.2,
+        "y": 0.04597222222222222
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 1.5,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 7,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 20,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cadera",
+          "fuente": "osamenta-entero-perfil-cadera",
+          "origen": [
+           228,
+           999
+          ],
+          "malla": "osamenta-entero-perfil-cadera-malla",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "lomo",
+          "fuente": "osamenta-entero-perfil-lomo",
+          "origen": [
+           220,
+           900
+          ],
+          "malla": "osamenta-entero-perfil-lomo-malla",
+          "padre": "cadera",
+          "pivote": [
+           258.91,
+           1028.19
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "torax",
+          "fuente": "osamenta-entero-perfil-torax",
+          "origen": [
+           207,
+           694
+          ],
+          "malla": "osamenta-entero-perfil-torax-malla",
+          "padre": "lomo",
+          "pivote": [
+           261.45,
+           907.28
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "cuello",
+          "fuente": "osamenta-entero-perfil-cuello",
+          "origen": [
+           289,
+           608
+          ],
+          "malla": "osamenta-entero-perfil-cuello-malla",
+          "padre": "torax",
+          "pivote": [
+           307.72,
+           711.92
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cuello-alto",
+          "fuente": "osamenta-entero-perfil-cuello-alto",
+          "origen": [
+           416,
+           515
+          ],
+          "malla": "osamenta-entero-perfil-cuello-alto-malla",
+          "padre": "cuello",
+          "pivote": [
+           410.0,
+           640.0
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cabeza",
+          "fuente": "osamenta-entero-perfil-cabeza",
+          "origen": [
+           498,
+           496
+          ],
+          "malla": "osamenta-entero-perfil-cabeza-malla",
+          "padre": "cuello-alto",
+          "pivote": [
+           515.0,
+           535.0
+          ],
+          "limites": {
+           "rotacion": [
+            -86.0,
+            29.0
+           ]
+          }
+         },
+         {
+          "id": "quijada",
+          "fuente": "osamenta-entero-perfil-quijada",
+          "origen": [
+           515,
+           545
+          ],
+          "malla": "osamenta-entero-perfil-quijada-malla",
+          "padre": "cabeza",
+          "pivote": [
+           539.71,
+           564.41
+          ],
+          "limites": {
+           "rotacion": [
+            -7,
+            33
+           ]
+          }
+         },
+         {
+          "id": "astas",
+          "fuente": "osamenta-entero-perfil-astas",
+          "origen": [
+           389,
+           56
+          ],
+          "malla": "osamenta-entero-perfil-astas-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "osamenta-entero-perfil-ojos",
+          "origen": [
+           569,
+           541
+          ],
+          "malla": "osamenta-entero-perfil-ojos-malla",
+          "luz_propia": true,
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "boca",
+          "fuente": "osamenta-entero-perfil-boca",
+          "origen": [
+           512,
+           549
+          ],
+          "malla": "osamenta-entero-perfil-boca-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "pata-lejano",
+          "fuente": "osamenta-entero-perfil-pata-lejano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-lejano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-lejano",
+          "fuente": "osamenta-entero-perfil-brazo-lejano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-lejano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         },
+         {
+          "id": "pata-cercano",
+          "fuente": "osamenta-entero-perfil-pata-cercano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-cercano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-cercano",
+          "fuente": "osamenta-entero-perfil-brazo-cercano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-cercano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -45,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -45,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 55.36,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -56.53,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 4.28,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -20.27,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.07,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 15.85,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -4.14,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 7.82,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 12.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -3.49,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.88,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.08,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 24.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -51.48,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.81,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 21.32,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 20.6,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.39,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 8.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.59,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.5,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -0.46,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.84,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "rotacion",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_x",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -122.62,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_y",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "osamenta-entero-frente",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.9708333333333333,
+        "colores_originales": true,
+        "x": 0.0,
+        "y": 0.04597222222222222
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 1.5,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 7,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 20,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cadera",
+          "fuente": "osamenta-entero-perfil-cadera",
+          "origen": [
+           228,
+           999
+          ],
+          "malla": "osamenta-entero-perfil-cadera-malla",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "lomo",
+          "fuente": "osamenta-entero-perfil-lomo",
+          "origen": [
+           220,
+           900
+          ],
+          "malla": "osamenta-entero-perfil-lomo-malla",
+          "padre": "cadera",
+          "pivote": [
+           258.91,
+           1028.19
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "torax",
+          "fuente": "osamenta-entero-perfil-torax",
+          "origen": [
+           207,
+           694
+          ],
+          "malla": "osamenta-entero-perfil-torax-malla",
+          "padre": "lomo",
+          "pivote": [
+           261.45,
+           907.28
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "cuello",
+          "fuente": "osamenta-entero-perfil-cuello",
+          "origen": [
+           289,
+           608
+          ],
+          "malla": "osamenta-entero-perfil-cuello-malla",
+          "padre": "torax",
+          "pivote": [
+           307.72,
+           711.92
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cuello-alto",
+          "fuente": "osamenta-entero-perfil-cuello-alto",
+          "origen": [
+           416,
+           515
+          ],
+          "malla": "osamenta-entero-perfil-cuello-alto-malla",
+          "padre": "cuello",
+          "pivote": [
+           410.0,
+           640.0
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cabeza",
+          "fuente": "osamenta-entero-perfil-cabeza",
+          "origen": [
+           498,
+           496
+          ],
+          "malla": "osamenta-entero-perfil-cabeza-malla",
+          "padre": "cuello-alto",
+          "pivote": [
+           515.0,
+           535.0
+          ],
+          "limites": {
+           "rotacion": [
+            -86.0,
+            29.0
+           ]
+          }
+         },
+         {
+          "id": "quijada",
+          "fuente": "osamenta-entero-perfil-quijada",
+          "origen": [
+           515,
+           545
+          ],
+          "malla": "osamenta-entero-perfil-quijada-malla",
+          "padre": "cabeza",
+          "pivote": [
+           539.71,
+           564.41
+          ],
+          "limites": {
+           "rotacion": [
+            -7,
+            33
+           ]
+          }
+         },
+         {
+          "id": "astas",
+          "fuente": "osamenta-entero-perfil-astas",
+          "origen": [
+           389,
+           56
+          ],
+          "malla": "osamenta-entero-perfil-astas-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "osamenta-entero-perfil-ojos",
+          "origen": [
+           569,
+           541
+          ],
+          "malla": "osamenta-entero-perfil-ojos-malla",
+          "luz_propia": true,
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "boca",
+          "fuente": "osamenta-entero-perfil-boca",
+          "origen": [
+           512,
+           549
+          ],
+          "malla": "osamenta-entero-perfil-boca-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "pata-lejano",
+          "fuente": "osamenta-entero-perfil-pata-lejano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-lejano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-lejano",
+          "fuente": "osamenta-entero-perfil-brazo-lejano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-lejano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         },
+         {
+          "id": "pata-cercano",
+          "fuente": "osamenta-entero-perfil-pata-cercano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-cercano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-cercano",
+          "fuente": "osamenta-entero-perfil-brazo-cercano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-cercano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -90,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -90,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 55.36,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -56.53,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 4.28,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -20.27,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.07,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 15.85,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -4.14,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 7.82,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 12.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -3.49,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.88,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.08,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 24.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -51.48,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.81,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 21.32,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 20.6,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.39,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 8.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.59,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.5,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -0.46,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.84,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "rotacion",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_x",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -122.62,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_y",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "osamenta-entero-tres-cuartos-lejano",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.9708333333333333,
+        "colores_originales": true,
+        "x": 0.2,
+        "y": 0.04597222222222222
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 1.5,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 7,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 20,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cadera",
+          "fuente": "osamenta-entero-perfil-cadera",
+          "origen": [
+           228,
+           999
+          ],
+          "malla": "osamenta-entero-perfil-cadera-malla",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "lomo",
+          "fuente": "osamenta-entero-perfil-lomo",
+          "origen": [
+           220,
+           900
+          ],
+          "malla": "osamenta-entero-perfil-lomo-malla",
+          "padre": "cadera",
+          "pivote": [
+           258.91,
+           1028.19
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "torax",
+          "fuente": "osamenta-entero-perfil-torax",
+          "origen": [
+           207,
+           694
+          ],
+          "malla": "osamenta-entero-perfil-torax-malla",
+          "padre": "lomo",
+          "pivote": [
+           261.45,
+           907.28
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "cuello",
+          "fuente": "osamenta-entero-perfil-cuello",
+          "origen": [
+           289,
+           608
+          ],
+          "malla": "osamenta-entero-perfil-cuello-malla",
+          "padre": "torax",
+          "pivote": [
+           307.72,
+           711.92
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cuello-alto",
+          "fuente": "osamenta-entero-perfil-cuello-alto",
+          "origen": [
+           416,
+           515
+          ],
+          "malla": "osamenta-entero-perfil-cuello-alto-malla",
+          "padre": "cuello",
+          "pivote": [
+           410.0,
+           640.0
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cabeza",
+          "fuente": "osamenta-entero-perfil-cabeza",
+          "origen": [
+           498,
+           496
+          ],
+          "malla": "osamenta-entero-perfil-cabeza-malla",
+          "padre": "cuello-alto",
+          "pivote": [
+           515.0,
+           535.0
+          ],
+          "limites": {
+           "rotacion": [
+            -86.0,
+            29.0
+           ]
+          }
+         },
+         {
+          "id": "quijada",
+          "fuente": "osamenta-entero-perfil-quijada",
+          "origen": [
+           515,
+           545
+          ],
+          "malla": "osamenta-entero-perfil-quijada-malla",
+          "padre": "cabeza",
+          "pivote": [
+           539.71,
+           564.41
+          ],
+          "limites": {
+           "rotacion": [
+            -7,
+            33
+           ]
+          }
+         },
+         {
+          "id": "astas",
+          "fuente": "osamenta-entero-perfil-astas",
+          "origen": [
+           389,
+           56
+          ],
+          "malla": "osamenta-entero-perfil-astas-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "osamenta-entero-perfil-ojos",
+          "origen": [
+           569,
+           541
+          ],
+          "malla": "osamenta-entero-perfil-ojos-malla",
+          "luz_propia": true,
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "boca",
+          "fuente": "osamenta-entero-perfil-boca",
+          "origen": [
+           512,
+           549
+          ],
+          "malla": "osamenta-entero-perfil-boca-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "pata-lejano",
+          "fuente": "osamenta-entero-perfil-pata-lejano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-lejano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-lejano",
+          "fuente": "osamenta-entero-perfil-brazo-lejano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-lejano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         },
+         {
+          "id": "pata-cercano",
+          "fuente": "osamenta-entero-perfil-pata-cercano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-cercano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-cercano",
+          "fuente": "osamenta-entero-perfil-brazo-cercano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-cercano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -135,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -135,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 55.36,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -56.53,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 4.28,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -20.27,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.07,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 15.85,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -4.14,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 7.82,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 12.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -3.49,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.88,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.08,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 24.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -51.48,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.81,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 21.32,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 20.6,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.39,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 8.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.59,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.5,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -0.46,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.84,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "rotacion",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_x",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -122.62,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_y",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "osamenta-entero-espalda",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.9708333333333333,
+        "colores_originales": true,
+        "x": 0.4,
+        "y": 0.04597222222222222
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 1.5,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 7,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 20,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cadera",
+          "fuente": "osamenta-entero-perfil-cadera",
+          "origen": [
+           228,
+           999
+          ],
+          "malla": "osamenta-entero-perfil-cadera-malla",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "lomo",
+          "fuente": "osamenta-entero-perfil-lomo",
+          "origen": [
+           220,
+           900
+          ],
+          "malla": "osamenta-entero-perfil-lomo-malla",
+          "padre": "cadera",
+          "pivote": [
+           258.91,
+           1028.19
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "torax",
+          "fuente": "osamenta-entero-perfil-torax",
+          "origen": [
+           207,
+           694
+          ],
+          "malla": "osamenta-entero-perfil-torax-malla",
+          "padre": "lomo",
+          "pivote": [
+           261.45,
+           907.28
+          ],
+          "limites": {
+           "rotacion": [
+            -20.0,
+            25.0
+           ]
+          }
+         },
+         {
+          "id": "cuello",
+          "fuente": "osamenta-entero-perfil-cuello",
+          "origen": [
+           289,
+           608
+          ],
+          "malla": "osamenta-entero-perfil-cuello-malla",
+          "padre": "torax",
+          "pivote": [
+           307.72,
+           711.92
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cuello-alto",
+          "fuente": "osamenta-entero-perfil-cuello-alto",
+          "origen": [
+           416,
+           515
+          ],
+          "malla": "osamenta-entero-perfil-cuello-alto-malla",
+          "padre": "cuello",
+          "pivote": [
+           410.0,
+           640.0
+          ],
+          "limites": {
+           "rotacion": [
+            -60.0,
+            45.0
+           ]
+          }
+         },
+         {
+          "id": "cabeza",
+          "fuente": "osamenta-entero-perfil-cabeza",
+          "origen": [
+           498,
+           496
+          ],
+          "malla": "osamenta-entero-perfil-cabeza-malla",
+          "padre": "cuello-alto",
+          "pivote": [
+           515.0,
+           535.0
+          ],
+          "limites": {
+           "rotacion": [
+            -86.0,
+            29.0
+           ]
+          }
+         },
+         {
+          "id": "quijada",
+          "fuente": "osamenta-entero-perfil-quijada",
+          "origen": [
+           515,
+           545
+          ],
+          "malla": "osamenta-entero-perfil-quijada-malla",
+          "padre": "cabeza",
+          "pivote": [
+           539.71,
+           564.41
+          ],
+          "limites": {
+           "rotacion": [
+            -7,
+            33
+           ]
+          }
+         },
+         {
+          "id": "astas",
+          "fuente": "osamenta-entero-perfil-astas",
+          "origen": [
+           389,
+           56
+          ],
+          "malla": "osamenta-entero-perfil-astas-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "osamenta-entero-perfil-ojos",
+          "origen": [
+           569,
+           541
+          ],
+          "malla": "osamenta-entero-perfil-ojos-malla",
+          "luz_propia": true,
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "boca",
+          "fuente": "osamenta-entero-perfil-boca",
+          "origen": [
+           512,
+           549
+          ],
+          "malla": "osamenta-entero-perfil-boca-malla",
+          "padre": "cabeza",
+          "pivote": [
+           515.0,
+           535.0
+          ]
+         },
+         {
+          "id": "pata-lejano",
+          "fuente": "osamenta-entero-perfil-pata-lejano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-lejano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-lejano",
+          "fuente": "osamenta-entero-perfil-brazo-lejano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-lejano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         },
+         {
+          "id": "pata-cercano",
+          "fuente": "osamenta-entero-perfil-pata-cercano",
+          "origen": [
+           167,
+           1091
+          ],
+          "malla": "osamenta-entero-perfil-pata-cercano-malla",
+          "padre": "cadera",
+          "pivote": [
+           300.0,
+           1110.0
+          ]
+         },
+         {
+          "id": "brazo-cercano",
+          "fuente": "osamenta-entero-perfil-brazo-cercano",
+          "origen": [
+           282,
+           680
+          ],
+          "malla": "osamenta-entero-perfil-brazo-cercano-malla",
+          "padre": "torax",
+          "pivote": [
+           360.0,
+           725.0
+          ]
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 90,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 90,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 55.36,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -56.53,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 4.28,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.41,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.64,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -20.27,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.07,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 15.85,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -4.14,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 7.82,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 12.24,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -3.49,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.88,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-cercano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 6.08,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 24.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "antebrazo"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -51.48,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "radio"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 5.81,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 21.32,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "mano"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "medio-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "indice-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "anular-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 36.35,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-1"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 29.94,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "menique-2"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 20.6,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.39,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "humero"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 8.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "brazo-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.01,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "omoplato"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.59,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "abduccion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.5,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "torsion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -2.58,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "femur"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -0.46,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "tibia"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.03,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "metatarso"
+        },
+        {
+         "parametro": "flexion",
+         "pieza": "pata-lejano",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 10.84,
+           "curva": "lineal"
+          }
+         ],
+         "hueso": "dedos"
+        },
+        {
+         "parametro": "rotacion",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_x",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -122.62,
+           "curva": "lineal"
+          }
+         ]
+        },
+        {
+         "parametro": "mueve_y",
+         "pieza": "cadera",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.0,
+           "curva": "lineal"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

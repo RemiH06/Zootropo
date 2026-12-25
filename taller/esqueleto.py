@@ -17,6 +17,7 @@ JBCR = "J. Burn Care Res. 2018, 39(4):604, tabla 1"
 WIKEM = "WikEM, de Luttgens y Hamilton, 1997"
 V232 = "resolvedor del agarre, plan.md V2-32"
 ESTIMADO = "estimado: sin fuente"
+PERRO = "Formenton y otros, Front. Vet. Sci. 2019, 6:424, tabla 2 (20 perros, goniómetro)"
 
 # (articulación, giro): (de, a, fuente), en grados.
 LIMITES = {
@@ -41,6 +42,19 @@ LIMITES = {
     ("rodilla", "flexion"): (0, 145, NASA),
     ("tobillo", "flexion"): (-50, 30, f"{AAOS}; {WIKEM}"),  # positiva, dorsal
     ("dedos del pie", "flexion"): (-70, 45, AAOS),
+    # La bestia: brazos de persona (arriba) y patas que pisan con los dedos. En cadera y
+    # corva, 0 es el hueso en línea con el de antes (180° en el goniómetro de la fuente; en la
+    # cadera, con la recta del isquion al sacro) y va lo más amplio entre perro y persona.
+    ("pata cadera", "flexion"): (-30, 122, f"{PERRO}; {WIKEM}"),
+    ("pata cadera", "abduccion"): (-25, 45, ESTIMADO),
+    ("pata cadera", "torsion"): (-45, 50, ESTIMADO),
+    ("corva", "flexion"): (-8, 141, PERRO),
+    ("pata dedos", "flexion"): (-90, 45, ESTIMADO),
+    ("garra nudillo", "flexion"): (-80, 90, f"{JBCR}; hacia atrás, {ESTIMADO}"),  # camina en las yemas
+    ("lomo", "flexion"): (-20, 25, ESTIMADO),  # cada una de sus dos articulaciones
+    ("cruz", "flexion"): (-60, 45, ESTIMADO),  # la base del cuello, y otro tanto a la mitad
+    ("nuca", "flexion"): (-15, 100, ESTIMADO),  # 0, la cara en línea con el cuello
+    ("quijada", "flexion"): (0, 40, ESTIMADO),
 }
 
 

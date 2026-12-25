@@ -1,0 +1,1186 @@
+{
+ "version": 13,
+ "fps": 24,
+ "resolucion": [
+  2600,
+  700
+ ],
+ "semilla": 7,
+ "fondo": "#b4bac2",
+ "assets": [
+  {
+   "id": "kushim-perfil-cabeza",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "cabeza",
+   "hash": "sha256:280f5b683be0f0d6fd3ba507e870a51d1287e6fb310308343b651920b9f8f9fe"
+  },
+  {
+   "id": "kushim-perfil-cabeza-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-cabeza.malla.json",
+   "hash": "sha256:ab1279a92bfd59ce94ce437ce53c477952bc89f9b3c53289899bff8e8149181b"
+  },
+  {
+   "id": "kushim-perfil-ojos",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "ojos",
+   "hash": "sha256:7609b23450848ffbb8cca5a57e17070d4d63a7c744fe23936100b1df1f8f66d4"
+  },
+  {
+   "id": "kushim-perfil-ojos-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-ojos.malla.json",
+   "hash": "sha256:5017a5e1f6ea97d081d29f258547554a6e2efa5c8032456e27aba046baa6f985"
+  },
+  {
+   "id": "kushim-perfil-barba",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "barba",
+   "hash": "sha256:79381d0541cbcef08978e755ce4afd104ad91c4499741956fb5cec0ce26aae5c"
+  },
+  {
+   "id": "kushim-perfil-barba-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-barba.malla.json",
+   "hash": "sha256:c8bbe96ffe2ed7382ea00e17e0c6fa4af74beb96e86815acac2aaf2b37a99fc3"
+  },
+  {
+   "id": "kushim-perfil-pelo",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "pelo",
+   "hash": "sha256:e421bd2a3098defabaa985ede0d1998514fd69c89a469a2439cd4c01da9108b0"
+  },
+  {
+   "id": "kushim-perfil-pelo-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-pelo.malla.json",
+   "hash": "sha256:f3cfc563e6d757f54b2dc223825efe62f47eb6c01c7325763d2da385d94cc962"
+  },
+  {
+   "id": "kushim-perfil-cola",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "cola",
+   "hash": "sha256:4b3215a91f86fb22b44dde0a9d6c3330f247b63cf9b3e0a5026feef8041027d1"
+  },
+  {
+   "id": "kushim-perfil-cola-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-cola.malla.json",
+   "hash": "sha256:6120288f6ca420f1c058b6793811c8cd6dcbfe2687d830a2ecd68a4cd08ec976"
+  },
+  {
+   "id": "kushim-perfil-atadura",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "atadura",
+   "hash": "sha256:386e3037937f74ea3743e2d9887ac00423550d58d2dbd6a6b65b8bc7e1791b49"
+  },
+  {
+   "id": "kushim-perfil-atadura-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-atadura.malla.json",
+   "hash": "sha256:b5307837e2a893d47951e40517ad18b137b17ef7334f95dc9f4dcaae85082c71"
+  },
+  {
+   "id": "kushim-perfil-peinado",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "peinado",
+   "hash": "sha256:2802af1ee4cf8b5c3b7b4d613893f6262b1db3addf1d6ed0ad36695ba78635b4"
+  },
+  {
+   "id": "kushim-perfil-peinado-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-peinado.malla.json",
+   "hash": "sha256:d8b652faf5833b6e489e22562fb3b0ae14a44e96f8b0409569432592a21e460c"
+  },
+  {
+   "id": "kushim-perfil-mechas-barba",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "mechas-barba",
+   "hash": "sha256:a045aea3c5d5814228af012f27f8768477867c9c9b80684c025a273acca58dc2"
+  },
+  {
+   "id": "kushim-perfil-mechas-barba-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-mechas-barba.malla.json",
+   "hash": "sha256:2f2ef474c45ac29a4ea61eca5dee40438db93d1bd048112d43126a265519a2a5"
+  },
+  {
+   "id": "kushim-perfil-bigote",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "bigote",
+   "hash": "sha256:367b9e218dc6fe20a337c5e1f8bf322bc20f477b7d58bac1607def26cee2ae21"
+  },
+  {
+   "id": "kushim-perfil-bigote-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-bigote.malla.json",
+   "hash": "sha256:604ed591dd1bfdd122b15e2b0302905f69338221b9a63b7be830b292d44d6fb0"
+  },
+  {
+   "id": "kushim-perfil-cejas",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "cejas",
+   "hash": "sha256:717eb2863bb0a8312c8c2c7aab84da7c8fb67b44e875201d3d2b04c4b91038cf"
+  },
+  {
+   "id": "kushim-perfil-cejas-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-cejas.malla.json",
+   "hash": "sha256:e3aea3b3d1c0ad39277578db9d37878f346f0202961d346357f694178c8fc098"
+  }
+ ],
+ "escenas": [
+  {
+   "id": "hoja",
+   "nombre": "Hoja de modelo: kushim",
+   "tomas": [
+    {
+     "id": "vistas",
+     "duracion": 0.041666666666666664,
+     "capas": [
+      {
+       "id": "kushim-perfil",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.8430000000000001,
+        "colores_originales": true,
+        "x": -0.4008653846153846,
+        "y": 0.017214285714285717
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 2.6,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 8,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 45,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cabeza",
+          "fuente": "kushim-perfil-cabeza",
+          "origen": [
+           202,
+           62
+          ],
+          "malla": "kushim-perfil-cabeza-malla",
+          "padre": null,
+          "pivote": [
+           456.0,
+           542.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "kushim-perfil-ojos",
+          "origen": [
+           590,
+           342
+          ],
+          "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "barba",
+          "fuente": "kushim-perfil-barba",
+          "origen": [
+           447,
+           484
+          ],
+          "malla": "kushim-perfil-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "pelo",
+          "fuente": "kushim-perfil-pelo",
+          "origen": [
+           195,
+           53
+          ],
+          "malla": "kushim-perfil-pelo-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cola",
+          "fuente": "kushim-perfil-cola",
+          "origen": [
+           109,
+           462
+          ],
+          "malla": "kushim-perfil-cola-malla",
+          "padre": "cabeza",
+          "pivote": [
+           182.4,
+           478.0
+          ],
+          "onda": {
+           "direccion": 95,
+           "amplitud": 32.0,
+           "largo": 560.0,
+           "velocidad": 0.7,
+           "fase": 0.2
+          }
+         },
+         {
+          "id": "atadura",
+          "fuente": "kushim-perfil-atadura",
+          "origen": [
+           132,
+           426
+          ],
+          "malla": "kushim-perfil-atadura-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "peinado",
+          "fuente": "kushim-perfil-peinado",
+          "origen": [
+           185,
+           34
+          ],
+          "malla": "kushim-perfil-peinado-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "mechas-barba",
+          "fuente": "kushim-perfil-mechas-barba",
+          "origen": [
+           445,
+           602
+          ],
+          "malla": "kushim-perfil-mechas-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "bigote",
+          "fuente": "kushim-perfil-bigote",
+          "origen": [
+           691,
+           568
+          ],
+          "malla": "kushim-perfil-bigote-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cejas",
+          "fuente": "kushim-perfil-cejas",
+          "origen": [
+           638,
+           316
+          ],
+          "malla": "kushim-perfil-cejas-malla",
+          "padre": "cabeza"
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "pieza": "cabeza",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "onda",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "dobla",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "kushim-tres-cuartos",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.8430000000000001,
+        "colores_originales": true,
+        "x": -0.2008653846153846,
+        "y": 0.017214285714285717
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 2.6,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 8,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 45,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cabeza",
+          "fuente": "kushim-perfil-cabeza",
+          "origen": [
+           202,
+           62
+          ],
+          "malla": "kushim-perfil-cabeza-malla",
+          "padre": null,
+          "pivote": [
+           456.0,
+           542.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "kushim-perfil-ojos",
+          "origen": [
+           590,
+           342
+          ],
+          "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "barba",
+          "fuente": "kushim-perfil-barba",
+          "origen": [
+           447,
+           484
+          ],
+          "malla": "kushim-perfil-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "pelo",
+          "fuente": "kushim-perfil-pelo",
+          "origen": [
+           195,
+           53
+          ],
+          "malla": "kushim-perfil-pelo-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cola",
+          "fuente": "kushim-perfil-cola",
+          "origen": [
+           109,
+           462
+          ],
+          "malla": "kushim-perfil-cola-malla",
+          "padre": "cabeza",
+          "pivote": [
+           182.4,
+           478.0
+          ],
+          "onda": {
+           "direccion": 95,
+           "amplitud": 32.0,
+           "largo": 560.0,
+           "velocidad": 0.7,
+           "fase": 0.2
+          }
+         },
+         {
+          "id": "atadura",
+          "fuente": "kushim-perfil-atadura",
+          "origen": [
+           132,
+           426
+          ],
+          "malla": "kushim-perfil-atadura-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "peinado",
+          "fuente": "kushim-perfil-peinado",
+          "origen": [
+           185,
+           34
+          ],
+          "malla": "kushim-perfil-peinado-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "mechas-barba",
+          "fuente": "kushim-perfil-mechas-barba",
+          "origen": [
+           445,
+           602
+          ],
+          "malla": "kushim-perfil-mechas-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "bigote",
+          "fuente": "kushim-perfil-bigote",
+          "origen": [
+           691,
+           568
+          ],
+          "malla": "kushim-perfil-bigote-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cejas",
+          "fuente": "kushim-perfil-cejas",
+          "origen": [
+           638,
+           316
+          ],
+          "malla": "kushim-perfil-cejas-malla",
+          "padre": "cabeza"
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "pieza": "cabeza",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -45,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -45,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "onda",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "dobla",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "kushim-frente",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.8430000000000001,
+        "colores_originales": true,
+        "x": -0.0008653846153846154,
+        "y": 0.017214285714285717
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 2.6,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 8,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 45,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cabeza",
+          "fuente": "kushim-perfil-cabeza",
+          "origen": [
+           202,
+           62
+          ],
+          "malla": "kushim-perfil-cabeza-malla",
+          "padre": null,
+          "pivote": [
+           456.0,
+           542.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "kushim-perfil-ojos",
+          "origen": [
+           590,
+           342
+          ],
+          "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "barba",
+          "fuente": "kushim-perfil-barba",
+          "origen": [
+           447,
+           484
+          ],
+          "malla": "kushim-perfil-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "pelo",
+          "fuente": "kushim-perfil-pelo",
+          "origen": [
+           195,
+           53
+          ],
+          "malla": "kushim-perfil-pelo-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cola",
+          "fuente": "kushim-perfil-cola",
+          "origen": [
+           109,
+           462
+          ],
+          "malla": "kushim-perfil-cola-malla",
+          "padre": "cabeza",
+          "pivote": [
+           182.4,
+           478.0
+          ],
+          "onda": {
+           "direccion": 95,
+           "amplitud": 32.0,
+           "largo": 560.0,
+           "velocidad": 0.7,
+           "fase": 0.2
+          }
+         },
+         {
+          "id": "atadura",
+          "fuente": "kushim-perfil-atadura",
+          "origen": [
+           132,
+           426
+          ],
+          "malla": "kushim-perfil-atadura-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "peinado",
+          "fuente": "kushim-perfil-peinado",
+          "origen": [
+           185,
+           34
+          ],
+          "malla": "kushim-perfil-peinado-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "mechas-barba",
+          "fuente": "kushim-perfil-mechas-barba",
+          "origen": [
+           445,
+           602
+          ],
+          "malla": "kushim-perfil-mechas-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "bigote",
+          "fuente": "kushim-perfil-bigote",
+          "origen": [
+           691,
+           568
+          ],
+          "malla": "kushim-perfil-bigote-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cejas",
+          "fuente": "kushim-perfil-cejas",
+          "origen": [
+           638,
+           316
+          ],
+          "malla": "kushim-perfil-cejas-malla",
+          "padre": "cabeza"
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "pieza": "cabeza",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -90,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -90,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "onda",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "dobla",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "kushim-tres-cuartos-lejano",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.8430000000000001,
+        "colores_originales": true,
+        "x": 0.19913461538461538,
+        "y": 0.017214285714285717
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 2.6,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 8,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 45,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cabeza",
+          "fuente": "kushim-perfil-cabeza",
+          "origen": [
+           202,
+           62
+          ],
+          "malla": "kushim-perfil-cabeza-malla",
+          "padre": null,
+          "pivote": [
+           456.0,
+           542.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "kushim-perfil-ojos",
+          "origen": [
+           590,
+           342
+          ],
+          "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "barba",
+          "fuente": "kushim-perfil-barba",
+          "origen": [
+           447,
+           484
+          ],
+          "malla": "kushim-perfil-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "pelo",
+          "fuente": "kushim-perfil-pelo",
+          "origen": [
+           195,
+           53
+          ],
+          "malla": "kushim-perfil-pelo-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cola",
+          "fuente": "kushim-perfil-cola",
+          "origen": [
+           109,
+           462
+          ],
+          "malla": "kushim-perfil-cola-malla",
+          "padre": "cabeza",
+          "pivote": [
+           182.4,
+           478.0
+          ],
+          "onda": {
+           "direccion": 95,
+           "amplitud": 32.0,
+           "largo": 560.0,
+           "velocidad": 0.7,
+           "fase": 0.2
+          }
+         },
+         {
+          "id": "atadura",
+          "fuente": "kushim-perfil-atadura",
+          "origen": [
+           132,
+           426
+          ],
+          "malla": "kushim-perfil-atadura-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "peinado",
+          "fuente": "kushim-perfil-peinado",
+          "origen": [
+           185,
+           34
+          ],
+          "malla": "kushim-perfil-peinado-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "mechas-barba",
+          "fuente": "kushim-perfil-mechas-barba",
+          "origen": [
+           445,
+           602
+          ],
+          "malla": "kushim-perfil-mechas-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "bigote",
+          "fuente": "kushim-perfil-bigote",
+          "origen": [
+           691,
+           568
+          ],
+          "malla": "kushim-perfil-bigote-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cejas",
+          "fuente": "kushim-perfil-cejas",
+          "origen": [
+           638,
+           316
+          ],
+          "malla": "kushim-perfil-cejas-malla",
+          "padre": "cabeza"
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "pieza": "cabeza",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": -135,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": -135,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "onda",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "dobla",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "kushim-espalda",
+       "tipo": "volumen",
+       "parametros": {
+        "muestras": 1024,
+        "terminos": 1024,
+        "avance": 1.0,
+        "grosor": 4.0,
+        "color": "#f2ead8",
+        "epiciclos": false,
+        "color_epiciclos": "#8f88b880",
+        "escala": 0.8430000000000001,
+        "colores_originales": true,
+        "x": 0.39913461538461537,
+        "y": 0.017214285714285717
+       },
+       "volumen": {
+        "grosor": 1.0,
+        "brillo": false,
+        "borde": false,
+        "luz_azimut": 35,
+        "luz_altura": 35,
+        "sombra": "#a19eaa",
+        "color_luz": "#ffffff",
+        "tinta": "#101014",
+        "bandas": 4,
+        "contorno": 2.6,
+        "acabado": "pintado",
+        "temblor": 0.8,
+        "hervor": 12,
+        "linea_tinta": true,
+        "rayado": {
+         "espacio": 8,
+         "angulo": 35,
+         "umbral": 0.3,
+         "cruzado": true,
+         "curva": 45,
+         "papel": 1,
+         "negro": 0.85,
+         "color": 0.45
+        },
+        "piezas": [
+         {
+          "id": "cabeza",
+          "fuente": "kushim-perfil-cabeza",
+          "origen": [
+           202,
+           62
+          ],
+          "malla": "kushim-perfil-cabeza-malla",
+          "padre": null,
+          "pivote": [
+           456.0,
+           542.0
+          ]
+         },
+         {
+          "id": "ojos",
+          "fuente": "kushim-perfil-ojos",
+          "origen": [
+           590,
+           342
+          ],
+          "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "barba",
+          "fuente": "kushim-perfil-barba",
+          "origen": [
+           447,
+           484
+          ],
+          "malla": "kushim-perfil-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "pelo",
+          "fuente": "kushim-perfil-pelo",
+          "origen": [
+           195,
+           53
+          ],
+          "malla": "kushim-perfil-pelo-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cola",
+          "fuente": "kushim-perfil-cola",
+          "origen": [
+           109,
+           462
+          ],
+          "malla": "kushim-perfil-cola-malla",
+          "padre": "cabeza",
+          "pivote": [
+           182.4,
+           478.0
+          ],
+          "onda": {
+           "direccion": 95,
+           "amplitud": 32.0,
+           "largo": 560.0,
+           "velocidad": 0.7,
+           "fase": 0.2
+          }
+         },
+         {
+          "id": "atadura",
+          "fuente": "kushim-perfil-atadura",
+          "origen": [
+           132,
+           426
+          ],
+          "malla": "kushim-perfil-atadura-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "peinado",
+          "fuente": "kushim-perfil-peinado",
+          "origen": [
+           185,
+           34
+          ],
+          "malla": "kushim-perfil-peinado-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "mechas-barba",
+          "fuente": "kushim-perfil-mechas-barba",
+          "origen": [
+           445,
+           602
+          ],
+          "malla": "kushim-perfil-mechas-barba-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "bigote",
+          "fuente": "kushim-perfil-bigote",
+          "origen": [
+           691,
+           568
+          ],
+          "malla": "kushim-perfil-bigote-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "cejas",
+          "fuente": "kushim-perfil-cejas",
+          "origen": [
+           638,
+           316
+          ],
+          "malla": "kushim-perfil-cejas-malla",
+          "padre": "cabeza"
+         }
+        ]
+       },
+       "pistas": [
+        {
+         "parametro": "giro",
+         "pieza": "cabeza",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 90,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 90,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "onda",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0.05,
+           "curva": "ease-in-out"
+          }
+         ]
+        },
+        {
+         "parametro": "dobla",
+         "pieza": "cola",
+         "keyframes": [
+          {
+           "t": 0,
+           "valor": 0,
+           "curva": "ease-in-out"
+          },
+          {
+           "t": 0.0417,
+           "valor": 0,
+           "curva": "ease-in-out"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

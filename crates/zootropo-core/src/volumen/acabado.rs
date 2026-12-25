@@ -9,6 +9,7 @@
 //!   «Image Enhancement by Unsharp Masking the Depth Buffer», 2006).
 //! - Todo en un orden fijo y sin funciones del sistema, como el resto del núcleo.
 
+use super::muneco::Pieza;
 use super::{Estilo, MUESTREO};
 use crate::hilos;
 
@@ -153,7 +154,8 @@ pub fn difuminar<const N: usize>(datos: &mut Vec<[f32; N]>, w: usize, h: usize, 
 
 /// Ilumina la figura (`color` trae el color del dibujo). Donde todo el pixel es de una
 /// pieza se ilumina una vez, en `pintura`; en las orillas, cada muestra, en `color`.
-/// `lado`: del muñeco, en muestras. `fondos`: qué piezas no reciben sombra de otras.
+/// `lado`: del muñeco, en muestras. Un fondo no recibe sombra de otras piezas
+/// y una con luz propia se queda del color de su dibujo.
 #[allow(clippy::too_many_arguments)]
 pub fn iluminar(
     m: &Muestras,
@@ -164,7 +166,7 @@ pub fn iluminar(
     lado: f64,
     e: &Estilo,
     pintura: &mut Pintura,
-    fondos: &[bool],
+    piezas: &[Pieza],
 ) {
     let (w, h) = (zona.ancho(), zona.alto());
     let s = MUESTREO;
@@ -242,7 +244,7 @@ pub fn iluminar(
     hilos::repartir(filas, |(y, fila): (usize, &mut [[f32; 1]])| {
         for (x, tapado) in fila.iter_mut().enumerate() {
             let i = y * w + x;
-            if propia[i][4] == 0.0 || fondos[cerca[i].1 as usize - 1] {
+            if propia[i][4] == 0.0 || piezas[cerca[i].1 as usize - 1].fondo {
                 continue;
             }
             let z0 = (propia[i][3] / propia[i][4]) as f64;
@@ -347,7 +349,7 @@ pub fn iluminar(
             t *= 1.0 - 0.9 * sombreado;
         }
         let id = cerca[y as usize * w + x as usize].1;
-        let oclusion = if bandas >= 2 && f[4] > 0.0 && !fondos[id as usize - 1] {
+        let oclusion = if bandas >= 2 && f[4] > 0.0 && !piezas[id as usize - 1].fondo {
             escalon(0.0, 1.0, (f[3] / f[4] - z) / escala_oclusion)
         } else {
             0.0
@@ -401,7 +403,7 @@ pub fn iluminar(
                 for sx in 0..s {
                     let (mx, my) = (x * s + sx, y * s + sy);
                     let i = my * wm + mx;
-                    if !entero && (m.id[i] == 0 || m.id[i] == TINTA) {
+                    if !entero && (m.id[i] == 0 || m.id[i] == TINTA || piezas[m.id[i] as usize - 1].luz_propia) {
                         continue;
                     }
                     let g = zona.global(mx, my);
@@ -425,7 +427,9 @@ pub fn iluminar(
                     }
                 }
             }
-            if entero {
+            if entero && piezas[pid as usize - 1].luz_propia {
+                colores[x] = base;
+            } else if entero {
                 colores[x] = pintar(x as f32 + 0.5, y as f32 + 0.5, base, n, z);
                 bordes[x] = borde(base, contraluz);
             }

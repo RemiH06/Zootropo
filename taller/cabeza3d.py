@@ -323,11 +323,45 @@ def juntar(formas):
     return np.concatenate(V), np.concatenate(T)
 
 
+def puntos(V, T):
+    """Puntos dentro de cada triángulo, siempre los mismos."""
+    w = np.random.default_rng(0).dirichlet((1, 1, 1), 40)
+    return np.einsum("nk,tkd->tnd", w, V[T]).reshape(-1, 3)
+
+
 def espalda(V, T, y, z, cerca=14):
     """Lo más atrás (x) de la superficie a la altura `y` y la profundidad `z`."""
-    w = np.random.default_rng(0).dirichlet((1, 1, 1), 40)  # puntos dentro de cada triángulo, siempre los mismos
-    Q = np.einsum("nk,tkd->tnd", w, V[T]).reshape(-1, 3)
+    Q = puntos(V, T)
     return float(Q[(np.abs(Q[:, 1] - y) < cerca) & (np.abs(Q[:, 2] - z) < cerca), 0].min())
+
+
+def adelante(V, T, cerca=14):
+    """La función (y, z) → lo más adelante (x) de la superficie ahí."""
+    Q = puntos(V, T)
+    return lambda y, z: float(Q[(np.abs(Q[:, 1] - y) < cerca) & (np.abs(Q[:, 2] - z) < cerca), 0].max())
+
+
+# El hueco del ojo en la malla: centro (x, y, |z|) y radio de la esfera que lo llena, medidos
+# entre su fondo (x = 0.325) y el filo de los párpados (0.432).
+OJO, RADIO_OJO = (0.378, -0.108, 0.112), 0.052
+
+
+def ojos(V, lados=28):
+    """Los dos globos en su cuenca de la cabeza ajustada `V`: la malla solo trae los
+    párpados. Cada uno sigue a su hueco, con la transformación afín que mejor lleva los
+    vértices que lo rodean a donde los dejó el ajuste. Devuelve ((vértices, triángulos),
+    centro, radio), con el centro y el radio en el perfil, para pintar el iris."""
+    M, _ = _malla()
+    formas = []
+    for lado in (1, -1):
+        c = np.array(OJO) * [1, 1, lado]
+        cerca = np.linalg.norm(M - c, axis=1) < 1.3 * RADIO_OJO
+        A = np.linalg.lstsq(np.c_[M[cerca], np.ones(cerca.sum())], V[cerca], rcond=None)[0]
+        perfil = [(c[1] - RADIO_OJO * math.cos(math.pi * i / 14), RADIO_OJO * max(math.sin(math.pi * i / 14), 0.01)) for i in range(15)]
+        E, T = torno(perfil, c[0], c[2], lados)
+        formas.append((np.c_[E, np.ones(len(E))] @ A, T))
+    E = formas[0][0]
+    return juntar(formas), tuple((E.min(0) + E.max(0))[:2] / 2), float(np.ptp(E[:, 1]) / 2)
 
 
 def torno(perfil, centro, z, lados=12):

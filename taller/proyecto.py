@@ -28,13 +28,13 @@ def recortar(m):
     """(nombre, [x, y], PNG) de cada capa, de abajo a arriba y al tamaño del lienzo."""
     salida = []
     for nombre, c in m.capas:
-        im = c.im.resize((m.ancho, m.alto), Image.LANCZOS)
+        im = c.im.resize((c.ancho, c.alto), Image.LANCZOS)
         caja = im.getbbox()
         if m.piezas.get(nombre.replace(" ", "-"), {}).get("completa"):
             im, caja = im.convert("RGB"), (0, 0, m.ancho, m.alto)
         buf = io.BytesIO()
         im.crop(caja).save(buf, "PNG", optimize=True)
-        salida.append((nombre, list(caja[:2]), buf.getvalue()))
+        salida.append((nombre, [caja[0] + c.x0, caja[1] + c.y0], buf.getvalue()))
     return salida
 
 
@@ -137,7 +137,7 @@ def capa(ident, tipo, pistas, parametros, **bloque_):
 
 def caja_de(m, y_tope=None):
     """Caja de las piezas de un motivo en su lienzo."""
-    cajas = [c.im.getbbox() for n, c in m.capas if not n.startswith("detalle ")]
+    cajas = [[v + SS * o for v, o in zip(c.im.getbbox(), (c.x0, c.y0) * 2)] for n, c in m.capas if not n.startswith("detalle ")]
     x0, y0, x1, y1 = (f(q[k] for q in cajas) / SS for k, f in enumerate((min, min, max, max)))
     return x0, y0, x1, min(y1, y_tope or y1)
 

@@ -62,6 +62,8 @@ pub struct Pieza {
     malla: Option<(Arc<MallaRigida>, f64)>,
     /// Un fondo que llena su imagen (un cielo): las demás no le hacen sombra.
     pub(super) fondo: bool,
+    /// Da luz en vez de recibirla (un ojo que brilla): ni se sombrea ni se raya.
+    pub(super) luz_propia: bool,
     /// z del plano medio, en pixeles del lienzo.
     pub profundidad: f64,
     /// Ventaja en la prueba de profundidad, en la dirección de la vista: cuánto más
@@ -180,6 +182,8 @@ pub struct EntradaPieza {
     pub malla: Option<Arc<MallaRigida>>,
     /// Ondea: al doblarse no sigue la superficie de su padre.
     pub suelta: bool,
+    /// Da luz en vez de recibirla: se ve de su color, sin sombra ni rayado.
+    pub luz_propia: bool,
 }
 
 /// Un muñeco: sus piezas de abajo a arriba, girando sobre el centro de su caja.
@@ -264,6 +268,7 @@ impl Muneco {
                 (Some(_), Some(_)) => 0.0,
                 _ => prueba[i] - d,
             };
+            pieza.luz_propia = e.luz_propia;
             pieza.padre = e.padre;
             // Sin ciclos: los padres ya se recorrieron arriba.
             let mut j = i;
@@ -438,6 +443,7 @@ impl Pieza {
             rigida: false,
             malla: None,
             fondo: false,
+            luz_propia: false,
             profundidad,
             sesgo: 0.0,
             pivote: [0.0, 0.0, profundidad],
@@ -477,6 +483,7 @@ impl Pieza {
             rigida: true,
             malla: (!m.esqueleto.vacio()).then(|| (m.clone(), grosor)),
             fondo: false,
+            luz_propia: false,
             profundidad,
             sesgo: 0.0,
             pivote: [0.0, 0.0, profundidad],

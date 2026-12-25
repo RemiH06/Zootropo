@@ -574,6 +574,7 @@ mod piezas {
                 pivote: None,
                 malla: None,
                 suelta: false,
+                luz_propia: false,
                 detalles: if i == 2 {
                     vec![Detalle {
                         imagen: Base::nueva(ojos.clone(), false),
@@ -793,6 +794,7 @@ mod piezas {
                 pivote: None,
                 malla,
                 suelta: false,
+                luz_propia: false,
                 detalles: Vec::new(),
             }])
             .unwrap()
@@ -838,6 +840,7 @@ mod piezas {
                 pivote: None,
                 malla,
                 suelta,
+                luz_propia: false,
                 detalles: Vec::new(),
             };
             let m = Muneco::nuevo(vec![
@@ -961,4 +964,25 @@ fn el_rayado_solo_oscurece_la_sombra() {
     assert!(mal.validar().unwrap_err().0.contains("rayado.papel"));
     mal.rayado = Some(Rayado { negro: -0.1, ..Rayado::default() });
     assert!(mal.validar().unwrap_err().0.contains("rayado.negro"));
+    mal.rayado = Some(Rayado { color: 1.5, ..Rayado::default() });
+    assert!(mal.validar().unwrap_err().0.contains("rayado.color"));
+}
+
+/// `rayado.color`: en papel, un color con esa saturación sale igual que sin rayado, y uno
+/// con menos se vuelve papel. El disco (200, 60, 40) tiene 0.8.
+#[test]
+fn el_rayado_conserva_el_color_saturado() {
+    let dibujo = |rayado: Option<Rayado>| {
+        let (mut p, assets) = proyecto(&volumen_json(&ParametrosVolumen { rayado, ..ParametrosVolumen::default() }), "");
+        p.escenas[0].tomas[0].capas[0].parametros.colores_originales = true;
+        Renderizador::preparar(&p, "t", &assets, AJUSTES).unwrap().dibujar(0).data().to_vec()
+    };
+    let con = |color: f64| dibujo(Some(Rayado { papel: 1.0, negro: 0.85, color, ..Rayado::default() }));
+    let distintos = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
+    let normal = dibujo(None);
+    assert_eq!(distintos(&con(0.5), &normal), 0);
+    assert_eq!(distintos(&con(0.85), &con(0.0)), 0);
+    assert!(distintos(&con(0.0), &normal) > 100);
+    let sin = serde_json::to_string(&Rayado::default()).unwrap();
+    assert!(!sin.contains("color"), "{sin}");
 }

@@ -65,6 +65,12 @@ pub struct Rayado {
     /// papel, la oscuridad ya va estirada. 0: sin negro lleno.
     #[serde(skip_serializing_if = "es_cero")]
     pub negro: f64,
+    /// Desde qué saturación (0 a 1) un color del dibujo se queda como es: ni se raya, ni se
+    /// vuelve papel, ni cuenta al estirar lo oscuro. Lo que queda por estirar puede ser solo
+    /// tinta o solo claro: la tinta no se vuelve papel ni lo claro negro lleno. Para lo que
+    /// sobrevive en una página en blanco y negro. 0: ninguno.
+    #[serde(skip_serializing_if = "es_cero")]
+    pub color: f64,
 }
 
 impl Default for Rayado {
@@ -77,6 +83,7 @@ impl Default for Rayado {
             curva: 45.0,
             papel: 0.0,
             negro: 0.0,
+            color: 0.0,
         }
     }
 }
@@ -210,6 +217,10 @@ pub struct PiezaVolumen {
     /// recorta. Los de una malla con huesos van en su asset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limites: Option<Limites>,
+    /// Da luz en vez de recibirla (un ojo que brilla, una llama): se ve del color de su
+    /// dibujo, sin sombra ni rayado. El halo lo pone `cine.resplandor`.
+    #[serde(default, skip_serializing_if = "es_falso")]
+    pub luz_propia: bool,
 }
 
 /// La onda que recorre una pieza de tela, del pivote a la punta suelta.
@@ -317,6 +328,7 @@ impl PiezaVolumen {
             onda: None,
             malla: None,
             limites: None,
+            luz_propia: false,
         }
     }
 }
@@ -383,6 +395,9 @@ impl ParametrosVolumen {
             }
             if !(0.0..=1.0).contains(&r.negro) {
                 return Err(error!("volumen: rayado.negro = {} fuera de 0 a 1", r.negro));
+            }
+            if !(0.0..=1.0).contains(&r.color) {
+                return Err(error!("volumen: rayado.color = {} fuera de 0 a 1", r.color));
             }
             if !(0.0..1.0).contains(&r.umbral) {
                 return Err(error!("volumen: rayado.umbral = {} fuera de 0 a menos de 1", r.umbral));
@@ -473,6 +488,9 @@ impl ParametrosVolumen {
                     "volumen: pieza {}: «piel» es para una pieza sólida con padre",
                     p.id
                 ));
+            }
+            if p.detalle && p.luz_propia {
+                return Err(error!("volumen: {}: un detalle no lleva «luz_propia», es de su pieza", p.id));
             }
             if p.detalle && !p.relieve.is_empty() {
                 return Err(error!(
@@ -770,6 +788,7 @@ fn armar(p: &ParametrosVolumen, bases: &Bases, mallas: &Mallas) -> Result<(Vec<S
             piel: pieza.piel,
             malla: pieza.malla.as_ref().map(|m| mallas[m].clone()),
             suelta: pieza.onda.is_some(),
+            luz_propia: pieza.luz_propia,
         })
         .collect();
     Ok((solidas.iter().map(|q| q.id.clone()).collect(), Muneco::nuevo(entradas)?))

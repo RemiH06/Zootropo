@@ -4,6 +4,7 @@
 use super::lienzo::{Estilo, Puesta};
 use super::pose::{normalizar, punto3};
 use super::{MUESTREO, acabado};
+use crate::color::saturacion;
 use crate::hilos;
 use crate::ruido::ruido;
 
@@ -137,6 +138,8 @@ impl Pasada<'_> {
             ..
         } = *self;
         let (_, desde, hasta) = tam;
+        // Desde qué saturación un color no se raya; en 0, ninguno.
+        let conserva = estilo.rayado.map_or(0.0, |r| r.color as f32);
         for p in puestas.iter().rev() {
             let (pieza, id) = (p.pieza, p.id);
             let tex = &pieza.textura;
@@ -181,7 +184,11 @@ impl Pasada<'_> {
                         let u = b[0] * uv[0][0] + b[1] * uv[1][0] + b[2] * uv[2][0];
                         let w = b[0] * uv[0][1] + b[1] * uv[1][1] + b[2] * uv[2][1];
                         let z = b[0] * alto[0] + b[1] * alto[1] + b[2] * alto[2];
-                        let claro = (0.3 * base[0] as f32 + 0.59 * base[1] as f32 + 0.11 * base[2] as f32) / 255.0;
+                        let claro = if pieza.luz_propia || conserva > 0.0 && saturacion(base) >= conserva {
+                            0.0
+                        } else {
+                            (0.3 * base[0] as f32 + 0.59 * base[1] as f32 + 0.11 * base[2] as f32) / 255.0
+                        };
                         raya[propia.local(i)] = [u as f32, w as f32, z as f32, claro];
                     }
                     if pintado {
@@ -196,7 +203,7 @@ impl Pasada<'_> {
                         ids[l] = id;
                         color[i] = base;
                     } else {
-                        color[i] = sombrear(base, nn, luz, medio, estilo, !lisa);
+                        color[i] = if pieza.luz_propia { base } else { sombrear(base, nn, luz, medio, estilo, !lisa) };
                     }
                 });
             }

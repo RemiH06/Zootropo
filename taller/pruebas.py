@@ -4,6 +4,7 @@
 """
 import functools
 import math
+import random
 import unittest
 from unittest import mock
 from collections import defaultdict
@@ -13,6 +14,7 @@ from taller.lienzo import Motivo, suave
 from taller import manos
 from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
+from taller.pruebas_bestia import Bestia  # noqa: F401 (para que corra con las demás)
 
 # Otra figura: más alta, de piernas largas, con el pie más grande y en otro lugar.
 ALTA = Medidas(metro=660, suelo=1640, cadera=(1040, 980), rodilla=(1040, 1300), tobillo=(1040, 1588), talon=(-31, 52), bola=(82, 46))
@@ -801,6 +803,74 @@ class Caminar(unittest.TestCase):
         cara = U[np.abs(U[:, 1] - y) < 12, 2].max()
         self.assertGreater(boca / cara, 0.25)
         self.assertLess(boca / cara, 0.5)
+
+    def test_los_ojos_llenan_su_cuenca(self):
+        """El globo queda detrás de los párpados y delante del fondo de la cuenca: visto de
+        frente, entre los párpados hay ojo y no hueco, y encima del párpado hay piel. Sin
+        globo (contraprueba) ahí se ve el fondo, medio globo más atrás."""
+        import numpy as np
+        from taller import cabeza3d
+        from taller.personajes import kushim
+        V, T = kushim.cabeza_3d()
+        (E, S), (cx, cy), r = cabeza3d.ojos(V)
+        izquierdo = E[E[:, 2] > 0]
+        z = (izquierdo[:, 2].min() + izquierdo[:, 2].max()) / 2
+        piel, ojo = (cabeza3d.adelante(*malla, 3) for malla in ((V, T), (E, S)))
+        self.assertGreater(ojo(cy, z), piel(cy, z) + r / 2)
+        for y in (cy - 0.6 * r, cy + 0.6 * r):
+            self.assertGreater(piel(y, z), ojo(y, z))
+
+    def test_los_volumenes_del_cuerpo_son_cerrados(self):
+        """Cada lado de triángulo tiene su pareja en sentido contrario (no hay huecos) y el
+        volumen es positivo en todos: el núcleo no pinta la cara de atrás, y una pieza que
+        junta dos volúmenes al revés se vería por dentro."""
+        import math
+        import numpy as np
+        from taller import cuerpo3d as C
+        A = C.cortes([(0, 50, -50, 40), (100, 60, -60, 50), (200, 40, -40, 30)])
+        pelo = C.pelaje(C.peluche([(0, 0, 0), (30, 0, 0)], [(1, 0, 0), (0, 0, 1)], 20, 8, random.Random(1)), lambda t: 1 - t)
+        for nombre, (V, T) in dict(tubo=C.tubo(A), pared=C.pared(A[:, :20], A[:, :20] * [0.9, 1, 0.9]), pelaje=pelo,
+                                   cordon=C.cordon([(0, 0, 0), (50, 0, 10), (100, 0, 40)], 8), caja=C.caja((5, 0, 0), np.eye(3), (10, 20, 30))).items():
+            _, junto = np.unique(np.round(V, 6), axis=0, return_inverse=True)  # la caja repite vértices en sus filos
+            T_ = junto.reshape(-1)[T]
+            lados = [(int(t[i]), int(t[i - 2])) for t in T_ for i in range(3)]
+            self.assertEqual(len(lados), len(set(lados)), nombre)
+            self.assertEqual({(b, c) for c, b in lados}, set(lados), nombre)
+            a, b, c = (V - V.mean(0))[T].transpose(1, 0, 2)
+            self.assertGreater(np.einsum("ij,ij->i", a, np.cross(b, c)).sum(), 0, nombre)
+        self.assertTrue(math.isclose(C.encima(*C.caja((0, 0, 0), np.eye(3), (10, 20, 30)), 1, 2, -1), -30))
+        self.assertIsNone(C.encima(*C.caja((0, 0, 0), np.eye(3), (10, 20, 30)), 50, 2))
+
+    def test_la_caja_justa_da_la_misma_imagen(self):
+        """Una pieza de malla con la imagen de su caja sale igual, y en el mismo lugar, que
+        con la del lienzo entero."""
+        from taller.lienzo import Motivo
+        from taller.proyecto import caja_de, recortar
+        malla = dict(vertices=[[40.0, 30.0, 0], [90.5, 30.0, 0], [60.0, 80.2, 5]], triangulos=[[0, 1, 2]])
+        salidas = []
+        for justa in (False, True):
+            m = Motivo(200, 150)
+            c = m.pieza("a", malla=malla, justa=justa)
+            c.forma([(38, 28), (93, 28), (60, 84)], "#c08040").velo([(50, 30), (70, 30), (60, 60)], "#203040", 0.5, 3).linea([(50, 40), (70, 50)], 3, "#ffffff")
+            salidas.append((recortar(m), caja_de(m), c.im.size))
+        self.assertEqual(salidas[0][:2], salidas[1][:2])
+        self.assertLess(salidas[1][2][0], salidas[0][2][0])
+
+    def test_solo_la_magia_de_kushim_sobrevive_en_color(self):
+        """`rayado.color` conserva por saturación: la magia pasa el corte de `estilo.MAR` y
+        ningún otro color de Kushim, que se quedaría sin rayar."""
+        from taller.estilo import MAR
+        from taller.paleta import rgb
+        from taller.personajes import kushim, kushim_cuerpo as B
+        saturacion = lambda c: (max(rgb(c)) - min(rgb(c))) / max(max(rgb(c)), 1)
+        corte = MAR.luz["rayado"]["color"]
+        self.assertEqual(corte, MAR.cine["color"])
+        for c in (B.AZUL, B.PURPURA, B.TATUAJE):
+            self.assertGreater(saturacion(c), corte)
+        colores = {n: v for q in (kushim, B) for n, v in vars(q).items() if isinstance(v, str) and v.startswith("#") and n not in ("AZUL", "PURPURA", "TATUAJE")}
+        self.assertGreater(len(colores), 12)
+        for n, v in colores.items():
+            self.assertLess(saturacion(v), corte - 0.1, n)
 
 
 if __name__ == "__main__":

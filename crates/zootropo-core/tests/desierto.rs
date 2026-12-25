@@ -139,6 +139,30 @@ fn el_cine_no_toca_un_cuadro_transparente() {
     assert_eq!(dibujar(cine, true), dibujar("", true));
 }
 
+/// `cine.color`: brilla la barra roja (saturación 0.8) y no lo gris, y el halo tiñe hacia
+/// ella en vez de aclarar parejo. Con una saturación que nada alcanza no cambia nada.
+#[test]
+fn el_resplandor_por_color_solo_sale_de_lo_saturado() {
+    let cuadro = |resplandor: f64, color: f64| {
+        let cine = format!(
+            r#", "cine": {{ "resplandor": {resplandor:?}, "umbral": 0.3, "color": {color:?}, "vineta": 0.0, "grano": 0.0, "contraste": 0.0 }}"#
+        );
+        cuadros(&proyecto("", "", "", &cine).unwrap(), &[0]).remove(0)
+    };
+    let apagado = cuadro(0.0, 0.7);
+    assert_eq!(cuadro(3.0, 0.95), apagado);
+    let brilla = cuadro(3.0, 0.7);
+    let mut cambian = 0;
+    let gris = |c: &[u8]| zootropo_core::color::saturacion([c[0], c[1], c[2], c[3]]) < 0.7;
+    for (a, b) in apagado.chunks(4).zip(brilla.chunks(4)).filter(|(a, b)| a != b && gris(a)) {
+        cambian += 1;
+        // El rojo le saca al azul por lo menos lo de antes: se tiñe.
+        assert!(b[0] as i32 - b[2] as i32 >= a[0] as i32 - a[2] as i32 - 1, "{a:?} -> {b:?}");
+    }
+    assert!(cambian > 100, "{cambian}");
+    assert!(proyecto("", "", "", r#", "cine": { "color": 1.2 }"#).unwrap_err().contains("color"));
+}
+
 /// La cámara en cero y un efecto de imprenta encima: la página de manga de `docs/estilo.md`.
 fn impreso(efectos: &str) -> String {
     format!(r#", "cine": {{ "resplandor": 0.0, "vineta": 0.0, "grano": 0.0, "contraste": 0.0, "efectos": {efectos} }}"#)

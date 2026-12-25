@@ -18,6 +18,9 @@ const EMPUJE_CONTORNO: f64 = 0.004;
 /// El casco solo asoma donde la superficie se ve casi de canto; las caras cuya normal
 /// apunta hacia atrás más que esto (componente z) no se dibujan.
 const CASCO_OCULTO: f64 = 0.5;
+/// Con `rayado.color` lo que se estira puede ser solo tinta o solo claro: lo más oscuro que
+/// esto no sale papel ni lo más claro negro lleno.
+const MEDIO_TONO: f64 = 0.75;
 /// Cajones del histograma con que se estira la oscuridad del rayado con papel.
 const CAJONES: usize = 1024;
 /// Radio con que se suaviza la altura que dobla el rayado, en lados del muñeco.
@@ -174,7 +177,6 @@ impl Lienzo {
         hilos::repartir(franjas, |f| pasada.franja(f));
 
         if pintado {
-            let fondos: Vec<bool> = muneco.piezas.iter().map(|p| p.fondo).collect();
             acabado::iluminar(
                 muestras,
                 zona,
@@ -184,7 +186,7 @@ impl Lienzo {
                 muneco.lado * k,
                 estilo,
                 pintura,
-                &fondos,
+                &muneco.piezas,
             );
             if estilo.pinceladas > 0.0 {
                 let trazos: Vec<_> = (0u32..)
@@ -312,7 +314,10 @@ fn rayar(r: &Rayado, m: &acabado::Muestras, zona: acabado::Zona, color: &mut [[u
         let mut suma = 0;
         cuenta.iter().position(|&n| { suma += n; suma > meta }).unwrap_or(CAJONES - 1) as f64 / (CAJONES - 1) as f64
     };
-    let (bajo, alto) = (cuantil(0.05), cuantil(0.95));
+    let (mut bajo, mut alto) = (cuantil(0.05), cuantil(0.95));
+    if r.color > 0.0 {
+        (bajo, alto) = (bajo.min(MEDIO_TONO), alto.max(MEDIO_TONO));
+    }
     let estira = |o: f64| {
         let e = if alto > bajo { ((o - bajo) / (alto - bajo)).clamp(0.0, 1.0) } else { o };
         o + (e - o) * r.papel
@@ -416,6 +421,10 @@ fn cascos(
 ) -> Vec<Vec<([f64; 3], bool)>> {
     let ancho = estilo.contorno * MUESTREO as f64;
     let empuje = EMPUJE_CONTORNO * muneco.lado * camara.k;
+    // En lo más delgado que unas seis líneas (un mechón, una garra) también asoman las caras
+    // que miran atrás: sin ellas la línea sale cortada. Solo con la línea en tinta, para no
+    // mover los cuadros de antes.
+    let oculto = if estilo.linea_tinta { 1.0 } else { CASCO_OCULTO };
     // Una vuelta del temblor cada tanto del lado del muñeco: unas 20 a lo largo de él.
     let paso = (muneco.lado * TEMBLOR_PASO).max(1.0);
     (0u32..)
@@ -443,7 +452,7 @@ fn cascos(
                         ancho
                     };
                     let q = [p[0] + n[0] * ancho, p[1] + n[1] * ancho, p[2] + n[2] * ancho - empuje];
-                    (q, n[2] < -CASCO_OCULTO)
+                    (q, n[2] < -oculto)
                 })
                 .collect()
         })

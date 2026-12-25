@@ -50,6 +50,13 @@ impl Rgba {
     }
 }
 
+/// Saturación de un color, de 0 (gris) a 1, como en HSV: cuánto le falta al canal más
+/// chico para llegar al más grande.
+pub fn saturacion([r, g, b, _]: [u8; 4]) -> f32 {
+    let (alto, bajo) = (r.max(g).max(b), r.min(g).min(b));
+    if alto == 0 { 0.0 } else { (alto - bajo) as f32 / alto as f32 }
+}
+
 // Oklab (Björn Ottosson, 2020, dominio público). Potencias y raíz cúbica de `libm`
 // para que dé los mismos bits en nativo y en WASM.
 

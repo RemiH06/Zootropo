@@ -47,12 +47,16 @@ def espejo(puntos, eje):
 
 
 class Capa:
-    def __init__(self, ancho, alto):
+    """La imagen de una pieza: todo el lienzo o, con `x0` y `y0`, solo una caja de él que
+    empieza ahí (lo que se pinte afuera se pierde)."""
+
+    def __init__(self, ancho, alto, x0=0, y0=0):
+        self.ancho, self.alto, self.x0, self.y0 = ancho, alto, x0, y0
         self.im = Image.new("RGBA", (ancho * SS, alto * SS), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.im)
 
     def forma(self, puntos, color):
-        self.d.polygon([(x * SS, y * SS) for x, y in puntos], fill=color)
+        self.d.polygon([((x - self.x0) * SS, (y - self.y0) * SS) for x, y in puntos], fill=color)
         return self
 
     def linea(self, puntos, grueso, color, afinar=False):
@@ -64,13 +68,13 @@ class Capa:
             for k in range(m + 1):
                 t = k / m
                 r = grueso / 2 * (max(0.12, 1 - (i + t) / (n - 1)) if afinar else 1)
-                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                x, y = x0 + (x1 - x0) * t - self.x0, y0 + (y1 - y0) * t - self.y0
                 self.d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=color)
         return self
 
     def velo(self, puntos, color, fuerza, radio):
         """Mancha difusa que no se sale de lo ya pintado."""
-        q = [(x * SS, y * SS) for x, y in puntos]
+        q = [((x - self.x0) * SS, (y - self.y0) * SS) for x, y in puntos]
         r = max(0.3, radio * SS)
         # Solo la caja de la mancha: en un lienzo grande, lo demás es tiempo perdido.
         x0, y0 = (max(0, int(min(p[k] for p in q) - 3 * r)) for k in (0, 1))
@@ -90,7 +94,7 @@ class Capa:
     def pixeles(self):
         """(capa, k, ox, oy): un punto (x, y) del dibujo cae en el pixel
         ((ox + x k) SS, (oy + y k) SS) de la imagen de la capa."""
-        return self, 1.0, 0.0, 0.0
+        return self, 1.0, 0.0 - self.x0, 0.0 - self.y0
 
     def dentro(self, dibujar):
         """Lo que pinte `dibujar` solo se queda donde la capa ya tenía pintura."""
@@ -106,8 +110,16 @@ class Motivo:
         self.duracion, self.escala, self.fondo = duracion, escala, fondo
         self.capas, self.piezas, self.volumen, self.pistas = [], {}, {}, []
 
-    def pieza(self, nombre, **ajustes):
-        c = Capa(self.ancho, self.alto)
+    def pieza(self, nombre, justa=False, **ajustes):
+        """`justa`: con `malla`, su imagen solo cubre la caja de la malla (8 px de más),
+        que es lo único que se lee de ella. Un lienzo entero por pieza no cabe en memoria
+        con treinta piezas."""
+        caja = (self.ancho, self.alto)
+        if justa:
+            xs, ys, _ = zip(*ajustes["malla"]["vertices"])
+            x0, y0 = math.floor(min(xs)) - 8, math.floor(min(ys)) - 8
+            caja = (math.ceil(max(xs)) + 8 - x0, math.ceil(max(ys)) + 8 - y0, x0, y0)
+        c = Capa(*caja)
         self.capas.append((nombre, c))
         self.piezas[nombre.replace(" ", "-")] = ajustes
         return c
@@ -152,15 +164,15 @@ class Pluma:
 
     def pixeles(self):
         assert self.ky == self.k, "la mano no se estira"
-        return self.capa, self.k, self.ox, self.oy
+        return self.capa, self.k, self.ox - self.capa.x0, self.oy - self.capa.y0
 
 
 def previa(m, ruta, fondo="#d8c070"):
     """Las capas de un motivo apiladas como están en el dibujo, y al lado su silueta en
     negro."""
-    im = Image.new("RGBA", m.capas[0][1].im.size, (0, 0, 0, 0))
+    im = Image.new("RGBA", (m.ancho * SS, m.alto * SS), (0, 0, 0, 0))
     for _, c in m.capas:
-        im.alpha_composite(c.im)
+        im.alpha_composite(c.im, (c.x0 * SS, c.y0 * SS))
     im = im.resize((m.ancho, m.alto), Image.LANCZOS)
     negro = Image.new("RGBA", im.size, (0, 0, 0, 255))
     negro.putalpha(im.getchannel("A"))

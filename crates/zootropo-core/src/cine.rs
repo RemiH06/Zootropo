@@ -1,6 +1,8 @@
 //! Acabado de cámara de una toma: lo que la lente y la película le hacen a la luz, sobre
 //! el cuadro ya compuesto, y luego lo de imprenta (`efectos`). Sin él los pixeles no cambian.
 
+use crate::capas::es_cero;
+use crate::color::saturacion;
 use crate::efectos::Efectos;
 use crate::hilos;
 use crate::raster::Imagen;
@@ -15,6 +17,11 @@ pub struct ParametrosCine {
     /// Cuánta luz de lo muy claro se derrama, y desde qué claridad (0 a 1).
     pub resplandor: f64,
     pub umbral: f64,
+    /// Con más de 0, solo brilla lo que tiene al menos esta saturación (0 a 1), y `umbral`
+    /// mide su canal más claro. El halo tiñe en vez de sumar luz: en una página en blanco y
+    /// negro se ve también sobre el papel, y el papel no brilla.
+    #[serde(skip_serializing_if = "es_cero")]
+    pub color: f64,
     /// Cuánto se oscurecen las esquinas.
     pub vineta: f64,
     pub grano: f64,
@@ -31,6 +38,7 @@ impl Default for ParametrosCine {
         ParametrosCine {
             resplandor: 0.5,
             umbral: 0.7,
+            color: 0.0,
             vineta: 0.35,
             grano: 0.03,
             contraste: 0.2,
@@ -44,6 +52,7 @@ impl ParametrosCine {
         for (nombre, v, tope) in [
             ("resplandor", self.resplandor, 4.0),
             ("umbral", self.umbral, 0.99),
+            ("color", self.color, 1.0),
             ("vineta", self.vineta, 1.0),
             ("grano", self.grano, 1.0),
             ("contraste", self.contraste, 1.0),
@@ -65,25 +74,38 @@ const REDUCE: usize = 4;
 pub fn aplicar(p: &ParametrosCine, cuadro: u64, [ancho, alto]: [usize; 2], pixeles: &mut [u8]) {
     // Resplandor: lo muy claro se derrama, cerca y lejos.
     let (w, h) = (ancho.div_ceil(REDUCE), alto.div_ceil(REDUCE));
-    let mut brillo = vec![[0.0f32; 3]; w * h];
+    // r, g, b y cuánto brilla, que solo cuenta con `color`.
+    let mut brillo = vec![[0.0f32; 4]; w * h];
     if p.resplandor > 0.0 {
         for (i, c) in pixeles.chunks_exact(4).enumerate() {
             let q = &mut brillo[i / ancho / REDUCE * w + i % ancho / REDUCE];
-            let l = (0.3 * c[0] as f32 + 0.59 * c[1] as f32 + 0.11 * c[2] as f32) / 255.0;
+            let l = if p.color <= 0.0 {
+                (0.3 * c[0] as f32 + 0.59 * c[1] as f32 + 0.11 * c[2] as f32) / 255.0
+            } else if saturacion([c[0], c[1], c[2], c[3]]) >= p.color as f32 {
+                c[0].max(c[1]).max(c[2]) as f32 / 255.0
+            } else {
+                0.0
+            };
             let pasa = escalon(p.umbral as f32, 1.0, l) / (REDUCE * REDUCE) as f32;
             for k in 0..3 {
                 q[k] += c[k] as f32 * pasa;
             }
+            q[3] += pasa;
         }
         let mut lejos = brillo.clone();
         difuminar(&mut brillo, w, h, (h / 60).max(1), 3);
         difuminar(&mut lejos, w, h, (h / 12).max(1), 3);
         for (a, b) in brillo.iter_mut().zip(&lejos) {
+            if p.color > 0.0 {
+                *a = [0, 1, 2, 3].map(|k| 0.5 * (a[k] + b[k]));
+                continue;
+            }
             // Lo lejano se entibia, como la luz que rebota dentro de la película.
             *a = [
                 0.45 * a[0] + 0.62 * b[0],
                 0.45 * a[1] + 0.50 * b[1],
                 0.45 * a[2] + 0.36 * b[2],
+                0.0,
             ];
         }
     }
@@ -101,11 +123,22 @@ pub fn aplicar(p: &ParametrosCine, cuadro: u64, [ancho, alto]: [usize; 2], pixel
                     (f as usize, (f as usize + 1).min(n - 1), f.fract())
                 };
                 let ((x0, x1, tx), (y0, y1, ty)) = (en(x, w), en(y, h));
-                for k in 0..3 {
+                let halo = |k: usize| {
                     let a = brillo[y0 * w + x0][k] * (1.0 - tx) + brillo[y0 * w + x1][k] * tx;
                     let b = brillo[y1 * w + x0][k] * (1.0 - tx) + brillo[y1 * w + x1][k] * tx;
-                    let s = ((a * (1.0 - ty) + b * ty) * p.resplandor as f32).min(255.0);
-                    q[k] = 255.0 - (255.0 - q[k]) * (255.0 - s) / 255.0;
+                    a * (1.0 - ty) + b * ty
+                };
+                if p.color > 0.0 {
+                    let cuanto = halo(3);
+                    let tine = (cuanto * p.resplandor as f32).min(1.0);
+                    for (k, q) in q.iter_mut().enumerate() {
+                        *q += (halo(k) / cuanto.max(1e-6) - *q) * tine;
+                    }
+                } else {
+                    for (k, q) in q.iter_mut().enumerate() {
+                        let s = (halo(k) * p.resplandor as f32).min(255.0);
+                        *q = 255.0 - (255.0 - *q) * (255.0 - s) / 255.0;
+                    }
                 }
             }
             let (dx, dy) = (x as f64 + 0.5 - ancho as f64 / 2.0, y as f64 + 0.5 - alto as f64 / 2.0);
