@@ -17,7 +17,7 @@
   {
    "id": "kushim-perfil-cabeza-malla",
    "ruta": "../muestras/escena/kushim-cabeza-cabeza.malla.json",
-   "hash": "sha256:ab1279a92bfd59ce94ce437ce53c477952bc89f9b3c53289899bff8e8149181b"
+   "hash": "sha256:b55e68fcc9f81d63032eb0223fff05a03dfed3fe0cd7bdd151256f2d6cd1ac5a"
   },
   {
    "id": "kushim-perfil-ojos",
@@ -28,7 +28,29 @@
   {
    "id": "kushim-perfil-ojos-malla",
    "ruta": "../muestras/escena/kushim-cabeza-ojos.malla.json",
-   "hash": "sha256:5017a5e1f6ea97d081d29f258547554a6e2efa5c8032456e27aba046baa6f985"
+   "hash": "sha256:8243016cd3e82cbed665a9e2470a9a780b7389de6312c388afa66c7ec8160f53"
+  },
+  {
+   "id": "kushim-perfil-boca",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "boca",
+   "hash": "sha256:74dd56925c8037a8f786ae436b4191146cd04b9c1f10ebae96d45d926e7a8d54"
+  },
+  {
+   "id": "kushim-perfil-boca-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-boca.malla.json",
+   "hash": "sha256:06e79a6bc2cb783bbc90a1805fd807eaaba69378b2d26c373063bc59aefb0b94"
+  },
+  {
+   "id": "kushim-perfil-dientes",
+   "ruta": "../muestras/escena/kushim-cabeza.ora",
+   "capa": "dientes",
+   "hash": "sha256:8e96593762382af19d9852277b111173ec1156d1edfadbdd7f1ce82a7dbbd536"
+  },
+  {
+   "id": "kushim-perfil-dientes-malla",
+   "ruta": "../muestras/escena/kushim-cabeza-dientes.malla.json",
+   "hash": "sha256:7bd725fe975753d7c193c482ce4e393270fdda0c36987ba1708d5cbda3bd5ff5"
   },
   {
    "id": "kushim-perfil-barba",
@@ -39,7 +61,7 @@
   {
    "id": "kushim-perfil-barba-malla",
    "ruta": "../muestras/escena/kushim-cabeza-barba.malla.json",
-   "hash": "sha256:c8bbe96ffe2ed7382ea00e17e0c6fa4af74beb96e86815acac2aaf2b37a99fc3"
+   "hash": "sha256:c385b8cf22730220c800418fa16398336f65b2a905b28282b4fa948736bd0ba4"
   },
   {
    "id": "kushim-perfil-pelo",
@@ -94,7 +116,7 @@
   {
    "id": "kushim-perfil-mechas-barba-malla",
    "ruta": "../muestras/escena/kushim-cabeza-mechas-barba.malla.json",
-   "hash": "sha256:2f2ef474c45ac29a4ea61eca5dee40438db93d1bd048112d43126a265519a2a5"
+   "hash": "sha256:a2e2cf56bd4a3920fe78404d98b2fbf9ea6eeae5a1399e9e4080187159d18e21"
   },
   {
    "id": "kushim-perfil-bigote",
@@ -116,7 +138,7 @@
   {
    "id": "kushim-perfil-cejas-malla",
    "ruta": "../muestras/escena/kushim-cabeza-cejas.malla.json",
-   "hash": "sha256:e3aea3b3d1c0ad39277578db9d37878f346f0202961d346357f694178c8fc098"
+   "hash": "sha256:34eed2b46849268e154c5dc413565d9333158bf72d7188d9aabcdfdea01bcdc2"
   }
  ],
  "escenas": [
@@ -192,6 +214,26 @@
            342
           ],
           "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "boca",
+          "fuente": "kushim-perfil-boca",
+          "origen": [
+           586,
+           643
+          ],
+          "malla": "kushim-perfil-boca-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "dientes",
+          "fuente": "kushim-perfil-dientes",
+          "origen": [
+           687,
+           627
+          ],
+          "malla": "kushim-perfil-dientes-malla",
           "padre": "cabeza"
          },
          {
@@ -405,6 +447,26 @@
           "padre": "cabeza"
          },
          {
+          "id": "boca",
+          "fuente": "kushim-perfil-boca",
+          "origen": [
+           586,
+           643
+          ],
+          "malla": "kushim-perfil-boca-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "dientes",
+          "fuente": "kushim-perfil-dientes",
+          "origen": [
+           687,
+           627
+          ],
+          "malla": "kushim-perfil-dientes-malla",
+          "padre": "cabeza"
+         },
+         {
           "id": "barba",
           "fuente": "kushim-perfil-barba",
           "origen": [
@@ -612,6 +674,26 @@
            342
           ],
           "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "boca",
+          "fuente": "kushim-perfil-boca",
+          "origen": [
+           586,
+           643
+          ],
+          "malla": "kushim-perfil-boca-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "dientes",
+          "fuente": "kushim-perfil-dientes",
+          "origen": [
+           687,
+           627
+          ],
+          "malla": "kushim-perfil-dientes-malla",
           "padre": "cabeza"
          },
          {
@@ -825,6 +907,26 @@
           "padre": "cabeza"
          },
          {
+          "id": "boca",
+          "fuente": "kushim-perfil-boca",
+          "origen": [
+           586,
+           643
+          ],
+          "malla": "kushim-perfil-boca-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "dientes",
+          "fuente": "kushim-perfil-dientes",
+          "origen": [
+           687,
+           627
+          ],
+          "malla": "kushim-perfil-dientes-malla",
+          "padre": "cabeza"
+         },
+         {
           "id": "barba",
           "fuente": "kushim-perfil-barba",
           "origen": [
@@ -1032,6 +1134,26 @@
            342
           ],
           "malla": "kushim-perfil-ojos-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "boca",
+          "fuente": "kushim-perfil-boca",
+          "origen": [
+           586,
+           643
+          ],
+          "malla": "kushim-perfil-boca-malla",
+          "padre": "cabeza"
+         },
+         {
+          "id": "dientes",
+          "fuente": "kushim-perfil-dientes",
+          "origen": [
+           687,
+           627
+          ],
+          "malla": "kushim-perfil-dientes-malla",
           "padre": "cabeza"
          },
          {

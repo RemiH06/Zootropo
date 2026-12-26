@@ -94,14 +94,13 @@ class Correr(unittest.TestCase):
     def test_kushim_no_pasa_sus_limites(self):
         """Ninguna pista de la carrera necesita que el núcleo la recorte."""
         from taller.personajes.kushim_carrera import correr
-        from taller.personajes.kushim_cuerpo import brazo, cuerpo
+        from taller.personajes.kushim_cuerpo import cuerpo
         piezas = cuerpo(0.6).piezas
         for p in correr(0.6, 24):
             valores = [k["valor"] for k in p["keyframes"]]
             if "hueso" in p:
-                lado = 1 if p["pieza"].endswith("cercano") else -1
-                h = next(h for h in brazo(lado)["huesos"] if h["id"] == p["hueso"])
-                limite = h[p["parametro"]]["limite"]
+                h = next(h for h in piezas[p["pieza"]]["malla"]["huesos"] if h["id"] == p["hueso"])
+                limite = h[p["parametro"]].get("limite")
             else:
                 limite = piezas[p["pieza"]].get("limites", {}).get(p["parametro"])
             if limite:

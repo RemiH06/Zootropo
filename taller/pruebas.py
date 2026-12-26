@@ -16,6 +16,7 @@ from taller.calco import MUYBRIDGE, Calco
 from taller.movimiento import Caminata, rotar
 from taller.pruebas_bestia import Bestia  # noqa: F401 (para que corra con las demás)
 from taller.pruebas_carrera import Correr  # noqa: F401 (igual)
+from taller.pruebas_kushim import Kushim  # noqa: F401 (igual)
 
 # Otra figura: más alta, de piernas largas, con el pie más grande y en otro lugar.
 ALTA = Medidas(metro=660, suelo=1640, cadera=(1040, 980), rodilla=(1040, 1300), tobillo=(1040, 1588), talon=(-31, 52), bola=(82, 46))

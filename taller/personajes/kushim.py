@@ -17,6 +17,7 @@ from taller.cabeza3d import adelante, mecha
 from taller.cara import OREJA, oreja
 from taller.lienzo import Motivo, Pluma, suave
 from taller.paleta import mezcla
+from taller.personajes import kushim_gesto
 from taller.pincel import mechones, perfil_mechon, trazo
 
 TINTA = "#101014"
@@ -202,7 +203,8 @@ def cabeza(m, k, ox, oy, padre, pivote, lejos=False, cola=True):
 
     def pieza(nombre, forma, color, abierta=False, **a):
         a = {"padre": "cabeza", **a}
-        c = Pluma(m.pieza(nombre, malla=cabeza3d.asset(*forma, k, ox, oy, centro if abierta else None), justa=True, **a), k, ox, oy)
+        malla = kushim_gesto.poner(nombre, cabeza3d.asset(*forma, k, ox, oy, centro if abierta else None), k, ox, oy)
+        c = Pluma(m.pieza(nombre, malla=malla, justa=True, **a), k, ox, oy)
         return c.forma(cabeza3d.envolvente(*forma), color)
 
     def pelos(nombre, lista, tonos, semilla, tinta=0, perfil=perfil_mechon, **a):
@@ -223,6 +225,9 @@ def cabeza(m, k, ox, oy, padre, pivote, lejos=False, cola=True):
     globos, (cx, cy), r = cabeza3d.ojos(V)
     c = pieza("ojos", globos, "#e4ded8")
     c.forma([(cx + r * 0.84, cy - r), (cx + r * 1.2, cy - r), (cx + r * 1.2, cy + r), (cx + r * 0.84, cy + r)], "#1c2a3c")  # iris: ve al frente
+    # Lo de adentro de la boca, que solo asoma si la quijada baja.
+    for nombre, forma, color in zip(("boca", "dientes"), kushim_gesto.boca(), (TINTA, "#efe9dd")):
+        pieza(nombre, forma, color)
     pelo, barba = vestido()
     c = pieza("barba", barba, BARBA[1], abierta=True)
     azar = random.Random(3)

@@ -21,7 +21,7 @@ from taller.esqueleto import limitar
 from taller.figura import CINTURA, DIBUJO, HOMBRO
 from taller.lienzo import Motivo, Pluma, elipse
 from taller.paleta import mezcla
-from taller.personajes import kushim, kushim_capucha
+from taller.personajes import kushim, kushim_capucha, kushim_faldon
 from taller.personajes.kushim import PIEL, PIEL_LUZ
 from taller.pincel import perfil_mechon
 
@@ -44,46 +44,12 @@ MANOS = mezcla(PIEL, PIEL_LUZ, 0.35)  # como la cara
 # La espalda de arriba va echada atrás y el cuello adelante: un poco encorvado.
 TORSO = [(704, 1044, 972, 38), (714, 1050, 952, 62), (728, 1054, 932, 84), (746, 1057, 918, 97), (776, 1060, 911, 98), (816, 1060, 914, 91),
          (856, 1056, 924, 83), (892, 1049, 936, 77), (918, 1045, 942, 74), (940, 1047, 942, 77)]
-FALDA = [(914, 1046, 941, 75), (960, 1054, 933, 82), (1030, 1063, 922, 91), (1110, 1070, 912, 97), (1190, 1075, 903, 101), (1262, 1078, 896, 104)]
-COLA = 74  # cuánto más larga es la parka atrás que adelante
-GRUESO = 8
 
 
 def _pliegue_torso(y, a):
     """La tela que el cinturón junta: se arruga cerca de él y se alisa hacia el pecho."""
     cerca = np.clip((y - 800) / 120, 0, 1)
     return 3.0 * cerca * np.sin(9 * a + 0.03 * y) + 1.6 * np.sin(0.11 * y + 2 * a)
-
-
-def _pliegue_falda(y, a):
-    baja = np.clip((y - 930) / 330, 0, 1)
-    return baja * (7.5 * np.cos(7 * a + 0.5) + 3.5 * np.cos(13 * a - 0.8)) + (1 - baja) * 2.6 * np.sin(12 * a)
-
-
-def _falda(lado):
-    """Un paño del faldón, del corte de enfrente al de atrás: (malla, orilla de abajo,
-    orilla de enfrente), las orillas como (puntos, hacia afuera)."""
-    nudos = entre(FALDA, 7)
-    t = np.clip((nudos[:, 0] - 960) / 300, 0, 1)
-    # Se abre adelante y atrás, para dar el paso.
-    desde, hasta = np.radians(2 + 15 * t), math.pi - np.radians(1 + 9 * t)
-    s = np.linspace(0, 1, 40)[None]
-    a = lado * (desde[:, None] + (hasta - desde)[:, None] * s)
-    c, z = cuerpo3d.vuelta(a, 2.3)
-    y, delante, atras, ancho = nudos.T[:, :, None]
-
-    # Atrás baja más, y la orilla de la piel sale dispareja.
-    baja = t[:, None] ** 1.5 * (COLA * ((1 - np.cos(a)) / 2) ** 1.4 + 6 * np.sin(5 * a + lado) + 4 * np.sin(11 * a))
-
-    def rejilla(mete):
-        mas = _pliegue_falda(y, a) - mete
-        return np.stack([(delante + atras) / 2 + ((delante - atras) / 2 + mas) * c - 0.12 * baja, y + baja, (ancho + mas) * z], -1)
-    fuera = rejilla(0.0)
-    dentro = rejilla(GRUESO)
-    V, T = pared(fuera, dentro)
-    sale = np.stack([c, np.zeros_like(c), z], -1)
-    # Del lado izquierdo la rejilla corre al revés: sus caras también.
-    return (V, T if lado > 0 else T[:, ::-1]), (fuera[-1], sale[-1]), (fuera[:, 0], sale[:, 0])
 
 
 # --- Capucha caída sobre los hombros ----------------------------------------------------
@@ -380,15 +346,8 @@ def cuerpo(duracion, malla=True, actua=None, puesta=False, libro=True):
     pierna(pon, "lejana", -1, azar)
     pierna(pon, "cercana", 1, azar)
     pon("torso", tubo(cortes(TORSO, 56, 2.4, pliegue=_pliegue_torso)), PARKA, padre="cadera", pivote=list(CINTURA))
-    panos = [_falda(lado) for lado in (1, -1)]
-    pon("faldon", cabeza3d.juntar([p[0] for p in panos]), PARKA, padre="cadera", pivote=[997, 920])
-    pelo = []
-    for _, (orilla, sale), (frente, hacia) in panos:
-        # El pelo de adentro asoma por la orilla: una fila, más larga atrás.
-        densa = cuerpo3d.repartir(np.c_[orilla, sale], 84)
-        for i, q in enumerate(densa):
-            pelo += peluche([q[:3] - [0, 5 + 5 * (i % 2), 0]], [q[3:]], 20 + 14 * i / len(densa), 9, azar, sale=0.32)
-    pon("piel faldon", pelaje(pelo, perfil_mechon), PELO_PARKA, padre="faldon", pivote=[997, 920])
+    for nombre, a, color, padre in zip(kushim_faldon.PIEZAS, kushim_faldon.mallas(azar), (PARKA, PELO_PARKA), ("cadera", "faldon")):
+        franja(Pluma(m.pieza(nombre.replace("-", " "), malla=a, justa=True, padre=padre, pivote=[997, 920])), a, color)
 
     pon("cuello", tubo(cortes([(650, 1034, 962, 27), (700, 1034, 958, 30), (738, 1040, 950, 42)], 28, 2.0)), PIEL, padre="torso", piel=True, pivote=list(CUELLO))
     k, ox, oy = CABEZA

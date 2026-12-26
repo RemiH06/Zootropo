@@ -8,6 +8,7 @@ from taller.actuacion import pista
 from taller.carrera import MUYBRIDGE_60, Carrera
 from taller.esqueleto import angulos_de_la_mano
 from taller.figura import DIBUJO
+from taller.personajes import kushim_faldon
 
 CARRERA = Carrera(DIBUJO, MUYBRIDGE_60, velocidad=5.0, ciclo=0.60, pelvis=(4.0, 5.0), dedos=True, echa=6.0)
 # Lo que gira el torso para que la base del cuello vaya adelante de la cadera como en la
@@ -21,7 +22,7 @@ ABRE = 14.0  # grados que los brazos se separan del cuerpo: los codos libran la 
 
 def correr(duracion, fps, inicio=0.0):
     """Las pistas, cuadro a cuadro: piernas y cadera, el torso echado adelante, la cabeza
-    al frente y los dos brazos."""
+    al frente, los dos brazos y el faldón que las sigue."""
     k = CARRERA.claves(duracion, fps, inicio)
     for pieza, v in (("torso", INCLINA - CARRERA.balanceo), ("cuello", CABEZA), ("cabeza", CABEZA)):
         k["rotacion", pieza] = [(0, v)]
@@ -36,4 +37,4 @@ def correr(duracion, fps, inicio=0.0):
                 huesos.setdefault(q, []).append((i / fps, round(float(v), 3)))
         for pieza in (f"brazo-{lado}", f"anillos-{lado}"):
             salida += [dict(pista(g, *v, pieza=pieza, curva="lineal"), hueso=h) for (h, g), v in huesos.items()] + brazo3d.pose(pieza, fijos)
-    return salida
+    return salida + kushim_faldon.sigue(salida, duracion, fps, CARRERA.velocidad, CARRERA.ciclo)
